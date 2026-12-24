@@ -8,6 +8,7 @@ const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const MAG = 16
 const Beacon = preload("res://scripts/beacon.gd")
+const Vault = preload("res://scripts/vault.gd")
 var bags = {}
 var ecology = Life.new()
 var damage = {}
@@ -586,20 +587,19 @@ func tick(dt):
 			state.result = "EXTRACTED"
 
 # Solo saves contain plain values, including the off-screen simulation and every stack.
-func save_run(path):
-	var file = FileAccess.open(path,FileAccess.WRITE)
-	if not file: return false
-	var pack=bags[0]
-	file.store_var([1,state,rng.state,timer,serial,paths,damage,pack.order,pack.stacks,
-		ecology.minds,ecology.next_id,ecology.clock,ecology.population,ecology.raid])
-	file.flush()
-	return file.get_error()==OK
+func pack():
+	return [1,state,rng.state,timer,serial,paths,damage,bags[0].order,bags[0].stacks,
+		ecology.minds,ecology.next_id,ecology.clock,ecology.population,ecology.raid]
+
+func save_run(path,meta={}):
+	return Vault.write(path,pack(),meta)
 
 func read_run(path):
-	var file=FileAccess.open(path,FileAccess.READ)
-	if not file: return false
-	var data=file.get_var(false)
-	if not data is Array or data.size()!=14 or data[0]!=1: return false
+	return unpack(Vault.recover(path).data)
+
+# Validate before touching anything, so a bad file leaves this run as it was.
+func unpack(data):
+	if not Vault.valid(data): return false
 	state=data[1]
 	Salvage.restore(state)
 	for survivor in state.players.values():

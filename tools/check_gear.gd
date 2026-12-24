@@ -80,7 +80,7 @@ func _initialize():
 	check(copy.state.players[1].worn==equipped and store.order==copy.bags[0].order,"Save mismatch")
 	p.erase("worn")
 	check(r.save_run(path) and copy.read_run(path) and copy.state.players[1].worn==Gear.EMPTY,"Legacy save migration failed")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Run.Vault.erase(path)
 	print("Checked crafting, drops, refits, storage, damage links, save and migration")
 	# Compare pixels across the entire three-angle strip, independent of texture IDs.
 	for shape in 20:

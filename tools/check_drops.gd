@@ -102,7 +102,7 @@ func _initialize():
 	s.erase("drops")
 	for a in s.life.values()+s.mobs.values(): a.erase("kit")
 	check(run.save_run(path) and resumed.read_run(path),"Legacy save load")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Run.Vault.erase(path)
 	check(resumed.state.drops.is_empty() and resumed.state.mobs[run.serial].has("kit") and resumed.state.life[1].has("kit"),"Missing legacy defaults")
 	print("Checked individual pickup, storage, range, stale requests, partial saves and migration")
 

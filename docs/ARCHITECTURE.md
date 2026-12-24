@@ -9,7 +9,8 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | Module | Owns | Useful entry points |
 | --- | --- | --- |
 | [main.gd](../scripts/main.gd) | Screen transitions, input, co-op transport, launch options | `_ready`, `command`, `_physics_process`, `broadcast`, `sync` |
-| [run.gd](../scripts/run.gd) | Authoritative world, combat, crafting, construction and persistence | `tick`, `fight`, `interact`, `action`, `build`, `save_run` |
+| [run.gd](../scripts/run.gd) | Authoritative world, combat, crafting, construction and run state for saving | `tick`, `fight`, `interact`, `action`, `build`, `pack`, `unpack` |
+| [vault.gd](../scripts/vault.gd) | Save slots, file format, verification and recovery | `write`, `recover`, `read`, `valid` |
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
@@ -88,7 +89,16 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 
 ## Save format
 
-`user://skydive.sav` uses `FileAccess.store_var`. The version-one reader expects a 14-element array and calls `get_var(false)`.
+[vault.gd](../scripts/vault.gd) owns the files. `Run.pack` returns a 14-element array and `Run.unpack` restores it. A version-two file wraps that array in a checked container. All numbers are little endian.
+
+| Bytes | Contents |
+| --- | --- |
+| 0–3 | `SKYD` |
+| 4–15 | Container version, header size and body size as 32-bit integers |
+| 16–47 | SHA-256 of the header and body |
+| 48 onward | Encoded header dictionary, then the encoded run array |
+
+The header holds the name, run ID, slot, save time, seed, play time and objective fields, so the slot list does not decode a whole world. Version-one files contain the array written by `FileAccess.store_var`. They still load, and the next save upgrades them. Objects are never decoded.
 
 | Array offsets | Contents |
 | --- | --- |
@@ -97,9 +107,13 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 | 7–8 | Solo item order and stack counts |
 | 9–13 | Ecology minds, next entity ID, update clock, population timer and raid timer |
 
-Player dictionaries now include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state.
+Player dictionaries include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state.
 
-On load, the game rebuilds the forest, applies revisions, refreshes the visible Armory page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed. The current writer overwrites one file directly. There is no general migration pipeline or automatic fallback slot. Back up a known-good save before experimenting.
+`Vault.write` validates the array, writes `<slot>.tmp`, reads it back, renames the current slot to `.bak` and renames the side file into place. A damaged slot never replaces a good backup. `Vault.recover` tries the slot, then `.tmp`, then `.bak`. A verified `.tmp` can only exist when a write stopped before the last rename, so it is the newest copy. A file from a later container version is reported and left alone.
+
+`Vault.valid` checks the fields every revision has written. Integers and floats are interchangeable there because some timers reset to whole numbers. Keep new fields optional and give them a default in `Run.unpack`. Add a fixture before changing the meaning of an existing field.
+
+The random run ID links an autosave to its slot. F5 writes without asking only while the slot holds the same run. On load, the game rebuilds the forest, applies revisions, refreshes the visible Armory page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed.
 
 ## Presentation and assets
 

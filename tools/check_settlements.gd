@@ -15,7 +15,7 @@ func roundtrip(r):
 	var path="user://camp-check-%d-%d.tmp"%[OS.get_process_id(),Time.get_ticks_usec()]
 	var loaded=Run.new(1)
 	check(r.save_run(path) and loaded.read_run(path),"Could not load camp save")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Run.Vault.erase(path)
 	return loaded
 
 func simulation():

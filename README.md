@@ -20,7 +20,7 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 - **How should I fight?** Press **Tab** and combine a job, a passive trait and an active skill. Try Gunner, Quickdraw and Sentry. Press **F** to deploy the turret.
 - **Should we leave or stay?** The gold markers lead to the fuses. Before activating the radio you can hunt, farm, trade or [defend a campfire](docs/PLAYING.md#campfire-defense). One living teammate inside the extraction ring after the countdown wins for everyone.
 
-> **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
+> **Solo runs autosave** every two minutes and when you leave. Press **F5 in the solo game window** to save to one of three named slots. Press **F9 on the title screen** to pick a run and resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
 ## Watch a settlement grow
 
@@ -63,6 +63,12 @@ Press **V** to change your camera without affecting teammates. All views share t
 | ![Overhead view of a fuse case and nearby zombies](docs/images/overhead.png) | ![Isometric view of the forest and a boarded cabin](docs/images/isometric.png) |
 | **First person** | **Third person** |
 | ![First-person view of Cinderhorn in the rain](docs/images/first-person.png) | ![Third-person view of the warning ring during the siege](docs/images/third-person.png) |
+
+## Come back to your settlement
+
+Each slot shows the run's name, seed, play time, level and objective before you load it. Every save is checked before it replaces the last one, and the previous copy stays beside it. [How saves and recovery work](docs/SETUP.md#saves-and-backups).
+
+![The Load Run screen with an autosave and three slots](docs/images/saves.png)
 
 ## Find an answer
 

@@ -39,7 +39,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
 | L | Toggle local weather and lighting effects |
-| F5, F9 | Save during solo play or pause, load from the title screen |
+| F5, F9 | Save during solo play or pause, choose a run to load from the title screen |
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |
 
