@@ -12,7 +12,7 @@ Skydive has a playable rescue mission and an optional boss fight. The next prior
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | Faction activity, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
-| Co-op | Direct host plus up to three guests, shared objectives and revives | Two instances verified on loopback. A disconnected guest loses their character |
+| Co-op | Direct host plus up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
 | Persistence | Manual solo save and resume | One slot, direct overwrite, no fallback |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
 

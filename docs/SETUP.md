@@ -24,7 +24,7 @@ $env:GODOT_EXE = 'D:\Games\Godot\Godot_v4.4.1-stable_win64.exe'
 & '.\Play Skydive.cmd'
 ```
 
-The launcher uses the imported ridge texture as its first-run check. If you update the project and files look stale, open the editor and let it reimport the changed assets.
+The launcher uses the imported survivor sprite sheet as its first-run check. If you update the project and files look stale, open the editor and let it reimport the changed assets.
 
 ## Reproduce a layout
 

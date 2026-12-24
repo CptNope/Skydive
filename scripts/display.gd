@@ -16,6 +16,12 @@ var state = {}
 var map
 var mode = ""
 var art = {}
+const Looks=preload("res://scripts/looks.gd")
+const Sprites=preload("res://scripts/sprites.gd")
+var wardrobe=Sprites.new()
+var facing={}
+var walking_until={}
+var style_until=0.
 var buttons = []
 var selected = 0
 var screen = "menu"
@@ -40,10 +46,8 @@ const Life = preload("res://scripts/life.gd")
 
 func load_art():
 	fx.setup(art)
+	wardrobe.setup()
 	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","logo","ridge","radio","rock","hut","type"]
-	for i in 7:
-		for j in 3:
-			names.append("actor%d_%d"%[i,j])
 	for i in 6:
 		names.append("tile"+str(i))
 		if i<3:
@@ -117,10 +121,10 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"]]
+		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P","WARDROBE"]]
 		for i in rows.size():
-			label(x,126+i*11,rows[i][0],IVORY)
-			label(x+105,126+i*11,rows[i][1],DIM)
+			label(x,120+i*11,rows[i][0],IVORY)
+			label(x+105,120+i*11,rows[i][1],DIM)
 		button(x,286,223,"BACK")
 	if screen=="host":
 		label(x,95,"UP TO FOUR SURVIVORS",GOLD)
@@ -143,6 +147,10 @@ func title_screen():
 	label(x,178,status,RED)
 
 func update_camera(dt):
+	if shown.size()>512:
+		shown.clear()
+		facing.clear()
+		walking_until.clear()
 	for group in ["mobs","players","life"]:
 		for id in state[group]:
 			var p = state[group][id]
@@ -150,6 +158,11 @@ func update_camera(dt):
 			var target = p.pos
 			if (mode=="CLIENT" or group=="life") and shown.has(key) and target.distance_to(shown[key])<60:
 				target = shown[key].lerp(target,minf(1,dt*25))
+			if group!="players" and dt>0:
+				var delta=target-shown.get(key,target)
+				if delta.length_squared()>.0025:
+					facing[key]=delta.normalized()
+					walking_until[key]=state.time+.18
 			shown[key] = target
 	camera = (shown[str(local_id)+"players"]-Vector2(320,190)).round()
 
@@ -158,30 +171,35 @@ func shadow(p,w):
 	box(p.x-w+3,p.y-5,w*2-6,2,Color("0c192291"))
 	box(p.x-w+3,p.y+3,w*2-6,2,Color("0c192291"))
 
-func draw_actor(p,a,human):
+func draw_person(p,atlas,aim,frame,size=40,color=Color.WHITE):
+	var angle=Sprites.facing(aim)
+	var left=angle==1 and aim.x<0
+	var rect=Rect2(p.x-size*.5,p.y-size*.925,(-size if left else size),size)
+	if frame==7: rect.position.y=p.y-size*.78
+	draw_texture_rect_region(atlas,rect,Sprites.region(angle,frame),color)
+
+func draw_actor(p,a,human,id):
 	var sprite = a.slot if human else 4+a.kind
-	var moving = a.moving if human else true
-	var left = a.aim.x<0 if human else a.left
-	var frame = 1+int(state.time*8+sprite)%2 if moving else 0
-	var tex = art["actor%d_%d"%[sprite,frame]]
-	var w = 30 if sprite==6 else 24
-	var h = 37 if sprite==6 else 30
-	if a.has("boss"):
-		tex=art["horn"+str(frame)]
-		w=44
-		h=54
+	var frame=Sprites.pose(state.time,a.moving if human else walking_until.get(str(id)+"mobs",0.)>state.time,id%17)
 	var flash = a.hurt>0.6 if human else a.hit>0.0
+	var color=Color(2,1.45,1.4) if flash else Color.WHITE
 	if human and a.hp<=0:
-		draw_texture_rect(tex,Rect2(p.x-12,p.y-13,24,14),false,Color("ff9282"))
-		center(p.x,p.y-25,"+ P"+str(sprite+1),RED)
-		box(p.x-14,p.y-16,28*a.revive/1.6,2,MINT)
+		draw_person(p,wardrobe.player(a),a.aim,7,40,Color("ff9282"))
+		center(p.x,p.y-30,"+ P"+str(sprite+1),RED)
+		box(p.x-14,p.y-21,28*a.revive/1.6,2,MINT)
 		return
-	var rect = Rect2(p.x-w/2,p.y-h+2-int(frame==1),-w if left else w,h)
-	draw_texture_rect(tex,rect,false,Color(2,1.45,1.4) if flash else Color.WHITE)
+	if a.has("boss"):
+		var tex=art["horn"+str(1+int(state.time*8)%2)]
+		draw_texture_rect(tex,Rect2(p.x-22,p.y-52,-44 if a.left else 44,54),false,color)
+	elif not human:
+		var aim=facing.get(str(id)+"mobs",Vector2.LEFT if a.left else Vector2.RIGHT)
+		draw_person(p,wardrobe.resident(a.kind,id,true),aim,frame,48 if a.kind==2 else 40,color)
 	if human:
-		var start = p-Vector2(0,11)
-		outfit(p,a)
-		weapon(start,a.gun,a.aim,1)
+		var start=p-Vector2(0,13)
+		var behind=a.aim.y<-.65
+		if behind: weapon(start+Vector2(10,-4),a.gun,a.aim,1)
+		draw_person(p,wardrobe.player(a),a.aim,frame,40,color)
+		if not behind: weapon(start,a.gun,a.aim,1)
 		if a.shield>0: draw_arc(start,19,0,TAU,20,MINT,1)
 		if a.swing>0:
 			draw_arc(start,32,a.aim.angle()-1.2,a.aim.angle()+1.2,12,IVORY,2)
@@ -189,9 +207,9 @@ func draw_actor(p,a,human):
 			box(p.x-12,p.y+5,24,3,DARK)
 			box(p.x-12,p.y+5,24*(1.0-a.reload/1.15),2,GOLD)
 		if state.players.size()>1:
-			box(p.x-10,p.y-44,20,12,DARK)
-			center(p.x,p.y-42,"P"+str(sprite+1),PALETTE[sprite])
-			box(p.x-10,p.y-33,20*a.hp/100.0,2,MINT)
+			box(p.x-10,p.y-53,20,12,DARK)
+			center(p.x,p.y-51,"P"+str(sprite+1),PALETTE[sprite])
+			box(p.x-10,p.y-42,20*a.hp/100.0,2,MINT)
 
 func ground():
 	box(0,0,640,360,Color("16232c"))
@@ -231,18 +249,18 @@ func ground():
 		items.append([map.pos(c)-camera,"loot"+str(state.loot[c])])
 	for group in ["players","mobs","life"]:
 		for id in state[group]:
-			items.append([shown[str(id)+group].round()-camera,group,state[group][id]])
+			items.append([shown[str(id)+group].round()-camera,group,state[group][id],id])
 	items.sort_custom(func(a,b):return a[0].y<b[0].y)
 	for item in items:
 		var p = item[0]
 		if p.x< -60 or p.x>700 or p.y< -8 or p.y>460: continue
 		var key = item[1]
-		shadow(p,10 if item.size()==3 else art[key].get_width()*0.39)
-		if item.size()==3:
+		shadow(p,10 if item.size()>=3 else art[key].get_width()*0.39)
+		if item.size()>=3:
 			if key=="construction": draw_build(p,item[2])
-			elif key=="life": creature(p,item[2])
+			elif key=="life": creature(p,item[2],item[3])
 			else:
-				draw_actor(p,item[2],key=="players")
+				draw_actor(p,item[2],key=="players",item[3])
 				if key=="mobs":
 					if item[2].burn>0: box(p.x-3,p.y-33,7,4,RED)
 					if item[2].ice>0: box(p.x-5,p.y-32,10,3,Color("73daff"))
@@ -368,7 +386,7 @@ func hud():
 	box(10,70,121,15,PANEL)
 	label(16,74,"V / "+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
 	box(463,306,167,18,PANEL)
-	label(470,312,"TAB KIT / B BUILD / M MAP",IVORY)
+	label(470,312,"TAB KIT / P STYLE / B BUILD",IVORY)
 	var note = prompt(p)
 	if note!="":
 		box(218,293,204,21,PANEL)
@@ -462,45 +480,15 @@ func weapon(at,g,dir,sz):
 	box(2,-1,2,2,Color(Gear.COLORS[g[4]]))
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
-func outfit(p,a):
-	var x=p.x
-	var y=p.y-26
-	var c=PALETTE[a.slot]
-	match a.job:
-		0: box(x-6,y+3,16,2,c)
-		1: box(x-8,y-1,15,6,Color("585566"))
-		2:
-			box(x-5,y,12,6,IVORY)
-			box(x-1,y,2,6,RED)
-			box(x-3,y+2,6,2,RED)
-		3:
-			box(x-8,y,16,8,Color("39485a"))
-			box(x-4,y+5,11,2,GOLD)
-		4:
-			box(x-6,y,13,5,DARK)
-			box(x-4,y+1,4,3,MINT)
-			box(x+2,y+1,4,3,MINT)
-		5:
-			box(x-10,y+2,21,3,Color("d8aa52"))
-			box(x-6,y-2,12,4,GOLD)
-		6: box(x-10,y+3,17,3,RED)
-		7:
-			box(x-9,y+3,19,2,Color("bc91ee"))
-			box(x-5,y-2,11,5,Color("694583"))
-			box(x-2,y-5,6,5,Color("694583"))
-	box(x-8,y+15,3,4,Color(Gear.TINT[a.skill]))
-
-func creature(p,a):
+func creature(p,a,id):
 	var k=a.kind
 	var col=Color(Life.COLORS[k])
 	var rect=Rect2(p-Vector2(12,28),Vector2(-24 if a.left else 24,30))
 	if k<3:
-		draw_texture_rect(art["actor%d_%d"%[[1,3,0][k],1+int(elapsed*4)%2]],rect,false)
-		box(p.x-6,p.y-24,13,4,col)
-		box(p.x-7,p.y-13,14,4,col.darkened(0.4))
-		if k==2: box(p.x-6,p.y-16,13,4,DARK)
-		box(p.x-25,p.y-40,50,11,PANEL)
-		center(p.x,p.y-38,Life.NAMES[k],col)
+		var aim=facing.get(str(id)+"life",Vector2.LEFT if a.left else Vector2.RIGHT)
+		draw_person(p,wardrobe.resident(k,id,false),aim,Sprites.pose(state.time*.63,walking_until.get(str(id)+"life",0.)>state.time,id%17))
+		box(p.x-25,p.y-48,50,11,PANEL)
+		center(p.x,p.y-46,Life.NAMES[k],col)
 	elif k<5:
 		rect.position.x-=7
 		rect.size.x=-38 if a.left else 38
@@ -565,9 +553,9 @@ func book():
 	label(64,30,"FIELD KIT",IVORY,2)
 	label(224,32,"LV %d   XP %d/%d   ARMOR %d   /   "%[p.lv,p.xp,25+p.lv*5,p.armor]+("PAUSED" if mode=="SOLO" else "LIVE"),GOLD)
 	label(564,32,"[X]",IVORY)
-	for i in 4:
-		box(58+i*131,51,129,23,GOLD if book_tab==i else Color("333448"))
-		center(123+i*131,59,["1  BUILD","2  ARMORY","3  WORKBENCH","4  DISTRICT"][i],DARK if book_tab==i else IVORY)
+	for i in 5:
+		box(58+i*105,51,103,23,GOLD if book_tab==i else Color("333448"))
+		center(109+i*105,59,["1  BUILD","2  ARMORY","3  WORKBENCH","4  DISTRICT","5  WARDROBE"][i],DARK if book_tab==i else IVORY)
 	var hint=""
 	match book_tab:
 		0:
@@ -622,12 +610,57 @@ func book():
 			label(281,241,"E HARVEST / G AT FIRE TO DEFEND",DIM)
 			label(281,261,Gear.title(p.gun)+" / "+Gear.ELEMENTS[p.gun[2]]+" / "+Gear.MODS[p.gun[3]],GOLD)
 			hint="CLICK OR ENTER TO CRAFT   /   CROPS GROW DURING PLAY"
+		4:
+			style_page(p)
+			hint="CHANGE WITH ARROWS   /   R PRESETS   /   F10 EXPORT PNG   /   P CLOSE"
 		3:
 			atlas(p)
 			hint="GOLD ARROWS LEAD TO FUSES   /   GREEN LEADS TO THE RADIO"
 	box(65,295,510,1,Color("49485c"))
 	label(65,304,hint,DIM)
-	label(65,322,p.msg if p.notice>0 else "TAB  /  BACK TO FIELD",MINT)
+	if book_tab==4:
+		label(65,322,status if elapsed<style_until and status!="" else "SHIFT + F1-F3   SAVE LOOK     /     F1-F3   LOAD LOOK",MINT)
+	else:
+		label(65,322,p.msg if p.notice>0 else "TAB  /  BACK TO FIELD",MINT)
+
+func style_page(p):
+	var texture=wardrobe.player(p,true)
+	var style=p.style
+	var fabric=Looks.COAT[style[5]]
+	var trim=Looks.TRIM[style[7]]
+	var accent=Looks.dye(trim,3)
+	box(65,82,252,207,Color("202439"))
+	for i in 9:
+		box(65,85+20*i,252,1,Color("292d43"))
+	for i in 12:
+		box(74+i*21,82,1,182,Color("292d43"))
+	label(76,92,"P"+str(p.slot+1)+"  /  "+Gear.JOBS[p.job],GOLD)
+	label(248,92,"PREVIEW",accent)
+	# Large animated front and two additional angles, anchored on the same floor.
+	var frame=Sprites.pose(elapsed*.7,true)
+	for view in [1,2,0]:
+		var x=[190,102,278][view]
+		var size=160 if view==0 else 80
+		var w=37 if view==0 else 21
+		box(x-w,237,w*2,6,Color("111727"))
+		draw_texture_rect_region(texture,Rect2(x-size/2,240-size*.925,size,size),Sprites.region(view,frame))
+		center(x,252,["FRONT","SIDE","BACK"][view],IVORY)
+	for i in 4:
+		box(75+29*i,271,29,8,Looks.dye(fabric,i))
+		box(191+29*i,271,29,8,Looks.dye(trim,i))
+	for i in Looks.FIELDS.size():
+		var y=82+21*i
+		var active=selected==i
+		book_row(326,y,249,Looks.FIELDS[i],DIM,21)
+		var choice=Looks.OPTIONS[i][style[i]]
+		if i==3 and style[i]==0: choice="AUTO / "+Gear.JOBS[p.job]
+		label(419,y+6,choice,DARK if active else IVORY)
+		label(546,y+6,"< >",DARK if active else GOLD)
+		if i in [0,2,5,7]:
+			var ramp={0:Looks.SKIN[style[0]],2:Looks.HAIR[style[2]],5:fabric,7:trim}[i]
+			box(529,y+5,10,10,DARK)
+			box(530,y+6,8,8,Looks.dye(ramp,2))
+	book_row(326,272,249,"SHUFFLE    /    RIGHT CLICK TO RESET",MINT,19)
 
 func draw_build(p,a):
 	var x=p.x-16
@@ -734,10 +767,12 @@ func first_person_gun():
 	box(398,279,13,5,Color(Gear.COLORS[g[4]]))
 	for j in 6:
 		box(331-j*3,278+j*10,43,11,DARK)
-		box(335-j*3,278+j*10,29,8,Color("af6748"))
-	box(287,329,79,36,PALETTE[p.slot].darkened(0.32))
+		box(335-j*3,278+j*10,29,8,Looks.dye(Looks.SKIN[p.style[0]],1))
+	box(287,329,79,36,Looks.dye(Looks.COAT[p.style[5]],1))
 	box(435,311,70,51,DARK)
-	box(441,318,51,43,PALETTE[p.slot].darkened(0.44))
+	box(441,318,51,43,Looks.dye(Looks.COAT[p.style[5]],0))
+	box(296,331,65,6,Looks.dye(Looks.TRIM[p.style[7]],2))
+	box(444,320,45,5,Looks.dye(Looks.TRIM[p.style[7]],1))
 	if p.delay>p.stats[1]*0.72 and p.swing<=0:
 		box(344,205-h,32,17,GOLD)
 		box(353,197-h,13,30,IVORY)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Looks=preload("res://scripts/looks.gd")
 const Forest = preload("res://scripts/forest.gd")
 const SPAWN = Forest.BASE + Vector2(0,50)
 const IDLE = [Vector2.ZERO,Vector2.RIGHT,0]
@@ -34,7 +35,7 @@ func join(id):
 	for slot in 4:
 		if slot in used:
 			continue
-		state.players[id] = {"slot":slot,"pos":SPAWN+Vector2([0,-26,26,46][slot],0),
+		state.players[id] = {"slot":slot,"style":Looks.fresh(slot),"pos":SPAWN+Vector2([0,-26,26,46][slot],0),
 			"hp":100,"clip":MAG,"reserve":80,"aim":Vector2.RIGHT,"moving":false,"reload":0.0,
 			"delay":0.0,"hurt":0.0,"energy":100.0,"swing":0.0,"revive":0.0,"kits":1,"med":0.0,
 			"msg":"","notice":0.0,"kills":0}
@@ -251,6 +252,10 @@ func craft(p,i):
 	Gear.update(p)
 	Gear.xp(p,2)
 
+func dress(id,style):
+	if not state.players.has(id) or state.result!="" or not Looks.valid(style): return
+	if state.players[id].hp>0: state.players[id].style=style.duplicate()
+
 func action(id,tab,index,alt=false):
 	if not state.players.has(id) or state.result!="": return
 	var p=state.players[id]
@@ -270,6 +275,7 @@ func action(id,tab,index,alt=false):
 				message(p,store.take(p,index,alt))
 				if p.msg!="": cue("click",p.pos)
 		2: craft(p,index)
+		4: Looks.change(p,index,alt)
 
 func skill(p):
 	if p.cooldown>0: return
@@ -565,6 +571,9 @@ func read_run(path):
 	var data=file.get_var(false)
 	if not data is Array or data.size()!=14 or data[0]!=1: return false
 	state=data[1]
+	for survivor in state.players.values():
+		if not Looks.valid(survivor.get("style",null)):
+			survivor.style=Looks.fresh(survivor.slot)
 	Beacon.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	map=Forest.new(state.seed)
@@ -661,4 +670,3 @@ func cue(k,at,param=1.0):
 	state.sound_id+=1
 	state.sounds.append([state.sound_id,state.time,k,at,param])
 	if state.sounds.size()>40: state.sounds.pop_front()
-

@@ -22,6 +22,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 | Launch | Start from a clean source tree and enter solo play | All textures load, the survivor moves and the opening objective is visible. |
 | Cameras | Press V through four modes, turn and fire. Enter and exit B from each. | Aim follows the chosen view. Construction uses overhead and restores the selected camera. |
 | Loadout | Change all three character rows and use F. Switch skills during cooldown. | The selected effects apply. Switching skills does not grant another immediate activation. |
+| Wardrobe | Press P, cycle each row, use R, shuffle, save and recall F1, then press F10. | Skin, colors and pack match in every angle. The exported transparent PNG measures 120 × 320. The job is unchanged. |
 | Armory | Craft weapons, search by two terms, compare the selected gun, equip and scrap a spare. | Filtered rows match both terms. The old gun is stored and only one selected copy is scrapped. |
 | Economy | Harvest a tree and a rock using tools. Place a bed, sow corn and collect it. | Direct yield is five wood and five stone. The bed halves the 25-second timer and harvesting returns seeds. |
 | Terrain | Dig a pond, place a bridge, remove it and fill the pond. Build and toggle a gate. | Collision changes in that order. The gate cannot close on an occupant. |
@@ -59,4 +60,6 @@ For a stress check, record mob count, number of structures, frame time, encoded 
 
 Development checks on the initial Windows build exercised 100 generated layouts for fuse reachability, three automated extractions, two-instance loopback, a save with more than 15,000 weapons, boss rewards and a captured game mix. These were development runs outside this repository. They do not run on every push.
 
-Still to verify systematically are four simultaneous players, separate-machine LAN behavior, long sessions with dense building, save recovery after interruption, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).
+A later four-instance loopback exercise used four distinct outfits and a wave with more than 40 zombies. All instances received the same four appearances. The two-instance regression also checked extraction and restart.
+
+Still to verify systematically are full four-player missions, separate-machine LAN behavior, long sessions with dense building, save recovery after interruption, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).

@@ -7,7 +7,7 @@ if not exist "%GODOT_EXE%" (
  pause
  exit /b 1
 )
-if not exist ".godot\imported\ridge.png-*.ctex" (
+if not exist ".godot\imported\survivors.png-*.ctex" (
  "%GODOT_EXE%" --headless --path "%~dp0." --import
  if errorlevel 1 exit /b 1
 )

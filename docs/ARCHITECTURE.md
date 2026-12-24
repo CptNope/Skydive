@@ -14,6 +14,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
 | [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
+| [looks.gd](../scripts/looks.gd) and [sprites.gd](../scripts/sprites.gd) | Cosmetic choices, dye ramps and the [sprite compositor](SPRITES.md) | `valid`, `change`, `compose`, `fetch` |
 | [display.gd](../scripts/display.gd) | World sprites, field kit, menus, HUD and placement | `_draw`, `ground`, `hud`, `book`, `build_mode` |
 | [perspective.gd](../scripts/perspective.gd) | Spatial cameras, terrain mesh and sprite pools | `setup`, `set_view`, `refresh` |
 | [effects.gd](../scripts/effects.gd) | Weather overlay, attack warnings, lighting and hit feedback | `sky`, `action`, `status` |
@@ -42,12 +43,12 @@ Godot ENet listens on UDP 24771 with a maximum of three clients. The host remain
 
 | Path | Delivery | Payload and behavior |
 | --- | --- | --- |
-| `hello` then `begin` | Reliable, default channel | Host creates a player and sends initial state. Client rebuilds the seeded district and applies changes. |
+| `hello` then `begin` | Reliable, default for hello and channel 1 for begin | Host creates a player and sends initial state. Client rebuilds the seeded district and applies changes. |
 | `steer` | Unreliable ordered, channel 2 | Motion, aim and ten action bits at a target interval of 0.032 seconds. Host limits motion and checks finite vectors. |
 | `request_action`, `search_inventory`, `request_build` | Reliable, channel 3 | Discrete kit, inventory and building actions. The host checks the sender. Equipping and scrapping also compare the expected weapon with the current row. |
-| `sync` | Unreliable, channel 1 | Whole-state snapshots at a target interval of 0.049 seconds. Fragments carry a frame ID, index, count and decoded size. |
+| `sync` and `ack_snapshot` | Reliable, channel 1 | Compressed world snapshots at a target interval of 0.049 seconds. Each guest confirms its frame ID. |
 
-`broadcast` serializes the state using `var_to_bytes`, compresses it with Zstandard and splits the result into 1,100-byte pieces. A newer frame discards incomplete older pieces. The receiver accepts up to 64 pieces and 131,072 decoded bytes, then checks the seed and simulation time. These are hard receive limits. A large world can exceed them. Check serialized size before expanding replicated state.
+`broadcast` serializes the state using `var_to_bytes`, compresses it with Zstandard and sends it as one reliable RPC per guest. ENet handles fragmentation. Each guest can have at most two unacknowledged frames. The host skips updates for a guest at that limit and sends fresh state once space returns. Other guests continue receiving frames. The limits are 70,400 compressed bytes and 131,072 decoded bytes. The receiver checks frame order, seed and simulation time. A large world can exceed them. Check serialized size before expanding replicated state.
 
 Each sound event has a monotonically increasing ID, time, cue, position and parameter. The host retains up to 40 events for about 0.36 seconds. The listener drops previously played IDs. Sound samples stay local. The protocol has no version handshake or player account identity.
 
@@ -67,6 +68,8 @@ To add a weapon frame, update the frame table and random index range, review fra
 | 2–6 | Random generator state, spawn timer, mob serial, path records and partially damaged props |
 | 7–8 | Solo weapon order and stack counts |
 | 9–13 | Ecology minds, next entity ID, update clock, population timer and raid timer |
+
+Player dictionaries now include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state.
 
 On load, the game rebuilds the forest, applies revisions, refreshes the visible weapon page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed. The current writer overwrites one file directly. There is no general migration pipeline or automatic fallback slot. Back up a known-good save before experimenting.
 

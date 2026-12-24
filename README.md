@@ -22,6 +22,12 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 
 > **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
+## Design your survivor
+
+Press **P** for the [Wardrobe](docs/SPRITES.md). Browse twelve outfits with **R**, then adjust hair, clothing, colors and equipment. Save three favorites with **Shift + F1–F3** or export a transparent sprite sheet with **F10**. The squad sees your selections in co-op.
+
+![Survivors, faction members and zombies from the modular sprite atlas](docs/images/roster.png)
+
 ## Four views of one district
 
 Press **V** to change your camera without affecting teammates. All views share the same horizontal combat and collision rules. Construction temporarily uses overhead placement.
@@ -48,4 +54,4 @@ Press **V** to change your camera without affecting teammates. All views share t
 
 ## Project status
 
-This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Two instances have been tested on loopback. Four separate machines and public internet play have not been verified. There is no PvP mode, account service, matchmaking, persistent multiplayer world or packaged browser game.
+This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Four instances have been tested together on loopback for appearance sync. Four separate machines and public internet play have not been verified. There is no PvP mode, account service, matchmaking, persistent multiplayer world or packaged browser game.

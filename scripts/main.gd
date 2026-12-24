@@ -11,12 +11,15 @@ var connect_at = 0.0
 var ready_ids = {}
 var roll_seed = 0
 var frame_id = 0
+var preset = -1
 var received = -1
-var pieces = {}
-const CHUNK = 1100
+const MAX_COMPRESSED=70400
+const MAX_DECODED=131072
 
 func _ready():
 	get_tree().auto_accept_quit=false
+	# All commands and snapshots go through the host. Guests never RPC one another.
+	multiplayer.server_relay=false
 	randomize()
 	load_art()
 	add_child(mixer)
@@ -77,7 +80,6 @@ func reset_net():
 	state = {}
 	mixer.reset()
 	received = -1
-	pieces.clear()
 	ready_ids.clear()
 	last_input.clear()
 	mode = ""
@@ -85,6 +87,8 @@ func reset_net():
 	buffered = 0
 	net_time = 0
 	shown.clear()
+	facing.clear()
+	walking_until.clear()
 
 func start_run(kind):
 	reset_net()
@@ -107,6 +111,8 @@ func new_world():
 	state = run.state
 	map = run.map
 	shown.clear()
+	facing.clear()
+	walking_until.clear()
 	run.join(1)
 	for id in ready_ids:
 		run.join(id)
@@ -148,56 +154,65 @@ func hello():
 	var id = multiplayer.get_remote_sender_id()
 	if not run or ready_ids.has(id) or run.state.players.size()>=4:
 		return
-	ready_ids[id] = true
+	ready_ids[id] = []
 	run.join(id)
 	begin.rpc_id(id,state)
 	print("Joined ",id," players ",state.players.size())
 
-@rpc("authority","call_remote","reliable")
+@rpc("authority","call_remote","reliable",1)
 func begin(snapshot):
 	if mode!="CLIENT":
+		return
+	if not snapshot.players.has(local_id) or not Looks.valid(snapshot.players[local_id].get("style",null)):
+		reset_net()
+		page("join")
+		status="MATCH THE HOST GAME VERSION"
 		return
 	state = snapshot
 	mixer.reset(state.get("sound_id",0))
 	map = Forest.new(state.seed)
 	map.apply_changes(state)
 	shown.clear()
+	facing.clear()
+	walking_until.clear()
 	page("play")
 	print("Synced seed ",state.seed," players ",state.players.size())
 
-# A dropped fragment costs just one frame. A newer frame always supersedes it.
+# Keep snapshots ordered with begin(). Limit the reliable backlog independently
+# per guest. A slow client skips simulation ticks and receives fresh state next.
 func broadcast():
-	if ready_ids.is_empty():
-		return
-	frame_id += 1
-	var raw = var_to_bytes(state)
-	var data = raw.compress(FileAccess.COMPRESSION_ZSTD)
-	var count = ceili(float(data.size())/CHUNK)
-	for index in count:
-		var part = data.slice(index*CHUNK,(index+1)*CHUNK)
-		for id in ready_ids:
-			sync.rpc_id(id,frame_id,index,count,raw.size(),part)
+	if ready_ids.is_empty(): return
+	var targets=[]
+	for id in ready_ids:
+		if ready_ids[id].size()<2 and peer.get_peer(id).get_state()==ENetPacketPeer.STATE_CONNECTED:
+			targets.append(id)
+	if targets.is_empty(): return
+	var raw=var_to_bytes(state)
+	if raw.size()>MAX_DECODED: return
+	var data=raw.compress(FileAccess.COMPRESSION_ZSTD)
+	if data.size()>MAX_COMPRESSED: return
+	frame_id+=1
+	for id in targets:
+		if rpc_id(id,"sync",frame_id,raw.size(),data)==OK:
+			ready_ids[id].append(frame_id)
 
-@rpc("authority","call_remote","unreliable",1)
-func sync(frame:int,index:int,count:int,decoded:int,chunk:PackedByteArray):
-	if mode!="CLIENT" or state.is_empty() or frame<received:
-		return
-	if count<1 or count>64 or index<0 or index>=count or decoded>131072 or decoded<1 or chunk.size()>CHUNK:
-		return
-	if frame>received:
-		received = frame
-		pieces.clear()
-	pieces[index] = chunk
-	if pieces.size()!=count:
-		return
-	var compressed = PackedByteArray()
-	for i in count:
-		if not pieces.has(i): return
-		compressed.append_array(pieces[i])
-	var snapshot = bytes_to_var(compressed.decompress(decoded,FileAccess.COMPRESSION_ZSTD))
+@rpc("authority","call_remote","reliable",1)
+func sync(frame:int,decoded:int,compressed:PackedByteArray):
+	if mode!="CLIENT" or state.is_empty(): return
+	ack_snapshot.rpc_id(1,frame)
+	if frame<=received or decoded<1 or decoded>MAX_DECODED or compressed.size()>MAX_COMPRESSED: return
+	var raw=compressed.decompress(decoded,FileAccess.COMPRESSION_ZSTD)
+	if raw.size()!=decoded: return
+	var snapshot=bytes_to_var(raw)
 	if snapshot is Dictionary and snapshot.seed==state.seed and snapshot.time>=state.time:
-		state = snapshot
+		received=frame
+		state=snapshot
 		map.apply_changes(state)
+
+@rpc("any_peer","call_remote","reliable",1)
+func ack_snapshot(frame:int):
+	var id=multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id): ready_ids[id].erase(frame)
 
 @rpc("any_peer","call_remote","unreliable_ordered",2)
 func steer(motion:Vector2,aim:Vector2,flags:int):
@@ -298,6 +313,9 @@ func choose(i):
 func request_action(tab:int,index:int,alt:bool,expected:Array):
 	var id = multiplayer.get_remote_sender_id()
 	if run and ready_ids.has(id):
+		if tab==4 and index==-1:
+			run.dress(id,expected)
+			return
 		if tab==1 and index>=0:
 			var rows=state.players[id].stock
 			if index>=rows.size() or rows[index][0]!=expected: return
@@ -334,7 +352,43 @@ func open_book(tab):
 	buffered=0
 	state.players[local_id].notice=0.
 
+func apply_style(style):
+	if run:
+		run.dress(1,style)
+	else:
+		request_action.rpc_id(1,4,-1,false,style)
+
+func style_key(event):
+	var k=event.keycode
+	var p=state.players[local_id]
+	if event.echo: return
+	if k==KEY_R:
+		preset=posmod(preset+1,Looks.PRESETS.size())
+		apply_style(Looks.PRESETS[preset])
+		status="LOOK %02d / "%(preset+1)+Looks.NAMES[preset]
+	elif k>=KEY_F1 and k<=KEY_F3:
+		var slot=k-KEY_F1
+		if event.shift_pressed:
+			status="SAVED TO F%d"%(slot+1) if Looks.favorite(slot,p.style) else "COULD NOT SAVE PRESET"
+		else:
+			var style=Looks.favorite(slot)
+			if style!=null:
+				apply_style(style)
+				status="LOADED F%d"%(slot+1)
+			else: status="EMPTY SLOT  /  SHIFT + F%d TO SAVE"%(slot+1)
+	elif k==KEY_F10:
+		var filename="look-%d-%d.png"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()]
+		var result=wardrobe.player(p,true).get_image().save_png("user://"+filename)
+		status="EXPORTED USER://"+filename.to_upper() if result==OK else "PNG EXPORT FAILED"
+	else: return
+	style_until=elapsed+3.
+
 func book_input(event):
+	if book_tab==4 and event is InputEventKey and event.pressed:
+		if event.keycode in [KEY_R,KEY_F1,KEY_F2,KEY_F3,KEY_F10]:
+			style_key(event)
+			return
+		if event.echo and event.keycode in [KEY_P,KEY_TAB]: return
 	if book_tab==1:
 		if event is InputEventMouseButton and event.pressed and Rect2(65,79,225,18).has_point(event.position):
 			editing_search=true
@@ -367,13 +421,13 @@ func book_input(event):
 			return
 	if event is InputEventKey and event.pressed:
 		var k=event.keycode
-		if k in [KEY_ESCAPE,KEY_TAB,KEY_B,KEY_C,KEY_M]:
+		if k in [KEY_ESCAPE,KEY_TAB,KEY_B,KEY_C,KEY_M,KEY_P]:
 			page("play")
-		elif k>=KEY_1 and k<=KEY_4:
+		elif k>=KEY_1 and k<=KEY_5:
 			open_book(k-KEY_1)
 		elif k==KEY_LEFT or k==KEY_RIGHT:
 			if book_tab==1: inventory_action(-1,k==KEY_LEFT)
-			elif book_tab==0: inventory_action(selected,k==KEY_LEFT)
+			elif book_tab in [0,4]: inventory_action(selected,k==KEY_LEFT)
 		elif buttons.size()>0:
 			if k in [KEY_W,KEY_UP]: selected=posmod(selected-1,buttons.size())
 			if k in [KEY_S,KEY_DOWN]: selected=(selected+1)%buttons.size()
@@ -384,8 +438,8 @@ func book_input(event):
 		if Rect2(563,20,25,24).has_point(m):
 			page("play")
 			return
-		if Rect2(58,51,524,23).has_point(m):
-			open_book(int((m.x-58)/131))
+		if Rect2(58,51,525,23).has_point(m):
+			open_book(int((m.x-58)/105))
 			return
 		if book_tab==1 and (event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] or Rect2(63,263,225,18).has_point(m)):
 			inventory_action(-1,event.button_index==MOUSE_BUTTON_WHEEL_UP or (event.button_index==MOUSE_BUTTON_LEFT and m.x<175))
@@ -395,7 +449,9 @@ func book_input(event):
 			if buttons[i].has_point(event.position):
 				selected=i
 				if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
-					inventory_action(i,event.button_index==MOUSE_BUTTON_RIGHT)
+					var reverse=event.button_index==MOUSE_BUTTON_RIGHT
+					if book_tab==4 and i<9 and event.position.x>=542 and event.position.x<556: reverse=true
+					inventory_action(i,reverse)
 				break
 
 var next_build=0.0
@@ -463,8 +519,8 @@ func _input(event):
 			back()
 			return
 		if screen=="play":
-			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I] and not event.echo:
-				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3}[event.keycode])
+			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P] and not event.echo:
+				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4}[event.keycode])
 				return
 			if event.keycode==KEY_L and not event.echo: fx.effects=not fx.effects
 			if event.keycode==KEY_G and not event.echo: buffered |= 256

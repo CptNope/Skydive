@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Survivor wardrobe
+
+- Added a [modular sprite sheet](docs/SPRITES.md) with nine appearance choices, twelve outfits, three local favorites and transparent PNG export. Press **P** in a run.
+- Added front, side and back poses, an animated wardrobe preview, faction outfits, infected variants and matching colors in first person.
+- Added an optional batch exporter for the 18 catalog sheets and a source pattern generator for artists.
+- Stored appearances in solo saves with a fallback for older characters. Co-op uses a revised protocol for bounded reliable updates. All players should run this revision together.
+
 ## Handbook update
 
 - Added a quick start with screenshots of all four cameras and a [searchable handbook](https://cptnope.github.io/Skydive/).

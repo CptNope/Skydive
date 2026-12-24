@@ -33,13 +33,14 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | G | Start the optional defense beside a campfire |
 | B | Enter or leave construction |
 | Tab, I, C, M | Open character, armory, workbench or district map |
+| P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
 | L | Toggle local weather and lighting effects |
 | F5, F9 | Save during solo play or pause, load from the title screen |
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |
 
-**Inside the field kit** use 1–4 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
+**Inside the field kit** use 1–5 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
 
 **Inside construction** the mouse buttons change roles. Left places a piece, right harvests or dismantles. Use 1–9, 0 or the wheel to select tools. See [the construction table](FIELDCRAFT.md#construction-tools).
 

@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Co-op
 
-A host plays alongside up to three clients. Every player runs a separate game instance. The game uses Godot ENet over **UDP 24771**. Use the same project revision on every machine. Two instances on the same Windows computer have been tested. Separate-machine LAN and four-player sessions still need validation.
+A host plays alongside up to three clients. Every player runs a separate game instance. The game uses Godot ENet over **UDP 24771**. Use the same project revision on every machine. A four-instance Windows loopback test verified character appearance updates during a zombie wave. Two instances were tested through extraction and restart. Separate-machine LAN and a full four-player run still need validation. The Wardrobe update changes the network protocol. Update all players together.
 
 ## Same computer
 

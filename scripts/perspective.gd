@@ -1,7 +1,7 @@
 extends SubViewport
 # All distances in this viewport are in map cells. Combat remains on the shared ground plane.
 const F=preload("res://scripts/forest.gd")
-const Gear=preload("res://scripts/gear.gd")
+const Sprites=preload("res://scripts/sprites.gd")
 const Life=preload("res://scripts/life.gd")
 var cam=Camera3D.new()
 var static_root=Node3D.new()
@@ -19,7 +19,6 @@ var art
 var materials={}
 var points={}
 var cabins={}
-var backs={}
 var boxes={}
 var shadow_tex
 var view=1
@@ -180,11 +179,13 @@ func homes(map,s):
 			if k in [3,5,9]:
 				for i in 5: cube(structures,p+Vector3(0,0.04,i*0.2-0.4),Vector3(1,0.01,0.03),"624039")
 
-func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.):
+func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rect2()):
 	if sprites.size()<=index: sprites.append(billboard(self))
 	var sp=sprites[index]
 	sp.visible=true
-	sp.texture=art[tex]
+	sp.region_enabled=region.size.x>0
+	if sp.region_enabled: sp.region_rect=region
+	sp.texture=tex if tex is Texture2D else art[tex]
 	sp.flip_h=flip
 	sp.position=point(p,h)
 	sp.modulate=color
@@ -261,32 +262,39 @@ func refresh(game,mode,dir):
 			var color=Color.WHITE
 			var factor=1.
 			var flip=false
-			var key=""
-			if group=="players":
-				key="actor%d_%d"%[a.slot,f if a.moving else 0]
-				flip=a.aim.x<0
-				if mode==3 and id==game.local_id:
-					key=back_sprite(key,a)
-					flip=false
-				if a.hp==0: factor=0.52
-				if a.shield>0: color=Color("87efeb")
+			var key
+			var region=Rect2()
+			var lift=0.45
+			if group=="players" or (group=="life" and a.kind<3) or (group=="mobs" and not a.has("boss")):
+				var player=group=="players"
+				var forward=a.aim if player else game.facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
+				forward=forward.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
+				var angle=Sprites.facing(forward)
+				flip=angle==1 and forward.x<0
+				var row=Sprites.pose(s.time*(.63 if group=="life" else 1.),a.moving if player else game.walking_until.get(str(id)+group,0.)>s.time,id%17)
+				lift=.53
+				if player:
+					key=game.wardrobe.player(a,true)
+					if a.hp==0:
+						row=7
+						lift=.34
+					if a.shield>0: color=Color("87efeb")
+				else:
+					key=game.wardrobe.resident(a.kind,id,group=="mobs")
+					if group=="mobs" and a.kind==2: factor=1.3
+				region=Sprites.region(angle,row)
 			elif group=="mobs":
 				flip=a.left
-				key="actor%d_%d"%[a.kind+4,f]
-				if a.kind==2: factor=1.35
-				if a.has("boss"):
-					key="horn"+str(f)
-					factor=1.62
-				if a.ice>0: color=Color("96eeff")
-				if a.hit>0 or a.burn>0: color=Color(2,0.75,0.65)
+				key="horn"+str(f)
+				factor=1.62
 			else:
 				flip=a.left
-				key=["actor1_","actor3_","actor0_","deer","boar","loot1"][a.kind]
-				if a.kind<3:
-					key+=str(f)
-					color=Color(Life.COLORS[a.kind])
+				key=["deer","boar","loot1"][a.kind-3]
+			if group=="mobs":
+				if a.ice>0: color=Color("96eeff")
+				if a.hit>0 or a.burn>0: color=Color(2,0.75,0.65)
 			shade(pos)
-			show_sprite(key,pos,0.45*factor,flip,color,factor)
+			show_sprite(key,pos,lift*factor,flip,color,factor,region)
 	for i in range(index,sprites.size()): sprites[i].visible=false
 	for i in range(shade_count,shadows.size()): shadows[i].visible=false
 	for i in s.shots.size():
@@ -300,23 +308,3 @@ func refresh(game,mode,dir):
 		obj.rotation.y=atan2(b.x-a.x,b.z-a.z)
 		obj.scale=Vector3(0.025,0.025,maxf(0.01,a.distance_to(b)))
 	for i in range(s.shots.size(),tracers.size()): tracers[i].visible=false
-
-func back_sprite(key,p):
-	var name_key=key+"back%d_%d_%d_%d"%[p.job,p.gun[0],p.gun[1],p.gun[2]]
-	if art.has(name_key): return name_key
-	var image=art[key].get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	image.fill_rect(Rect2i(0,0,24,21),Color.TRANSPARENT)
-	var jacket=["f69036","5bdad3","b593fd","efd949"][p.slot]
-	var hat=[jacket,"565865","fff2d8","445465","a35e34","d9a647","bc3839","9a65bb"][p.job]
-	var ink="191b28"
-	var rows=[
-		[6,1,12,13,ink],[4,4,16,7,ink],[6,4,12,5,hat],[8,2,8,3,hat],
-		[7,8,10,2,"55303a"],[5,10,14,2,ink],[5,12,14,2,jacket],
-		[3,14,18,7,ink],[4,14,16,5,jacket],[6,13,12,9,ink],
-		[7,14,10,7,"754436"],[8,14,8,2,"bb7650"],[7,17,10,1,"362435"],
-		[11,16,2,3,"d6a15a"],[18,9,4,9,ink],[19,10,2,6,Gear.MAKERS[p.gun[1]][4]],
-		[19,8,2,2,Gear.TINT[p.gun[2]]]]
-	for row in rows: image.fill_rect(Rect2i(row[0],row[1],row[2],row[3]),Color(row[4]))
-	art[name_key]=ImageTexture.create_from_image(image)
-	return name_key
