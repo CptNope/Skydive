@@ -1,0 +1,10 @@
+# Local Godot data
+.godot/
+*.tmp
+*.sav
+*.log
+export_credentials.cfg
+.env
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,664 @@
+extends RefCounted
+const Forest = preload("res://scripts/forest.gd")
+const SPAWN = Forest.BASE + Vector2(0,50)
+const IDLE = [Vector2.ZERO,Vector2.RIGHT,0]
+const Gear = preload("res://scripts/gear.gd")
+const Life = preload("res://scripts/life.gd")
+const MAG = 16
+const Beacon = preload("res://scripts/beacon.gd")
+var bags = {}
+var ecology = Life.new()
+var damage = {}
+var map
+var state
+var controls = {}
+var rng = RandomNumberGenerator.new()
+var timer = 1.5
+var serial = 0
+var paths = {}
+
+func _init(world_seed):
+	map = Forest.new(world_seed)
+	rng.seed = world_seed
+	state = {"seed":world_seed,"time":0.0,"players":{},"mobs":{},"loot":map.supplies.duplicate(),
+		"cells":0,"hold":-1.0,"result":"","kills":0,"shots":[],"blood":[],"life":{},"feed":[],"builds":{},"build_rev":0,"lost":0,"food":2,"stolen":0,"plots":{},"version":0,"broken":PackedByteArray()}
+	state.broken.resize(Forest.N*Forest.N)
+	Beacon.init(state)
+	state.merge({"sounds":[],"sound_id":0})
+	ecology.populate(self)
+
+func join(id):
+	var used = []
+	for p in state.players.values():
+		used.append(p.slot)
+	for slot in 4:
+		if slot in used:
+			continue
+		state.players[id] = {"slot":slot,"pos":SPAWN+Vector2([0,-26,26,46][slot],0),
+			"hp":100,"clip":MAG,"reserve":80,"aim":Vector2.RIGHT,"moving":false,"reload":0.0,
+			"delay":0.0,"hurt":0.0,"energy":100.0,"swing":0.0,"revive":0.0,"kits":1,"med":0.0,
+			"msg":"","notice":0.0,"kills":0}
+		var p = state.players[id]
+		Gear.init_player(p,rng)
+		Beacon.init_player(p)
+		bags[slot] = Gear.new()
+		bags[slot].add_gun(p,rng)
+		controls[id] = IDLE
+		return
+
+func leave(id):
+	controls.erase(id)
+	state.players.erase(id)
+
+func message(p,t):
+	p.msg = t
+	p.notice = 1.5
+
+func spawn():
+	var players = state.players.values().filter(func(p):return p.hp>0)
+	if players.is_empty():
+		return
+	var target = players[rng.randi_range(0,players.size()-1)]
+	for i in 20:
+		var at = target.pos + Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(240,370)
+		if not map.open(at) or players.any(func(p):return p.pos.distance_to(at)<205):
+			continue
+		var kind = 0
+		var roll = rng.randf()
+		if roll < 0.22 and state.time>15:
+			kind = 1
+		elif roll>0.84 and state.time>30:
+			kind = 2
+		undead(at,kind)
+		break
+
+func undead(at,kind):
+	serial+=1
+	state.mobs[serial]={"pos":at,"kind":kind,"hp":[2.,1.,5.][kind]*(1+minf(1.2,state.time/350.0)),"hit":0.,"left":false,"ice":0.,"burn":0.}
+	paths[serial]={"next":at,"cool":0.}
+
+func hurt(p,amount):
+	if p.hurt>0 or p.shield>0 or p.hp==0 or p.dash>0: return
+	if p.job==3: amount=roundi(amount*0.7)
+	var block=mini(amount,p.armor)
+	p.armor-=block
+	p.hp=maxi(0,p.hp-amount+block)
+	p.hurt=0.82
+	cue("bite",p.pos)
+
+func zap(id,power,p):
+	if not state.mobs.has(id): return
+	var z=state.mobs[id]
+	z.hp-=power
+	if p!=null:
+		state.hits.append([state.time,z.pos,power,p.slot,z.hp<=0])
+		if state.hits.size()>30: state.hits.pop_front()
+	z.hit=0.04 if z.has("boss") else 0.12
+	if z.hp>0: return
+	state.mobs.erase(id)
+	cue("roar" if z.has("boss") else "death",z.pos,[1.,1.16,.78][z.kind])
+	paths.erase(id)
+	if p!=null:
+		state.kills+=1
+		p.kills+=1
+		Gear.xp(p,4)
+		if p.trait==6: p.hp=mini(100,p.hp+3)
+	state.blood.append([z.pos,state.time])
+	if state.blood.size()>50: state.blood.pop_front()
+	var c=map.cell(z.pos)
+	if rng.randf()<0.26 and not state.loot.has(c):
+		state.loot[c]=[1,1,2,3,4,5,7][rng.randi_range(0,6)]
+
+func strike_cell(c,amount,tool=false,worker=null):
+	if not map.terrain.has(c): return
+	if state.builds.has(c):
+		hit_build(c,amount,worker)
+		return
+	if tool:
+		if state.plots.has(c):
+			state.plots.erase(c)
+			return
+		if state.loot.has(c):
+			if state.loot[c]==0:
+				state.lost+=1
+				ecology.news(self,"FUSE BROKEN / REBUILD AT RADIO")
+			if state.loot[c]==4: state.loot.erase(c)
+			else: state.loot[c]=4
+			return
+		for id in state.life:
+			if map.cell(state.life[id].pos)==c:
+				ecology.hit(self,id,4)
+				return
+	c=map.owners.get(c,c)
+	if map.scars.has(c) or (not tool and not map.objects.has(c)): return
+	var key=map.objects.get(c,"soil")
+	var hp={"rock":8,"hut":18,"radio":25,"soil":2}.get(key,5)
+	damage[c]=damage.get(c,0.)+amount
+	if damage[c]<hp: return
+	if worker!=null:
+		if key.begins_with("fir"):
+			worker.bag[5]+=5
+			message(worker,"+5 WOOD")
+		elif key=="rock":
+			worker.bag[6]+=5
+			message(worker,"+5 STONE")
+		elif key=="hut":
+			worker.bag[5]+=10
+			worker.bag[6]+=5
+			message(worker,"+10 WOOD / +5 STONE")
+		elif key=="soil":
+			worker.bag[6]+=1
+			message(worker,"+1 STONE")
+		Gear.xp(worker,1)
+	damage.erase(c)
+	map.destroy(c)
+	state.broken[c.y*Forest.N+c.x]=1
+	state.version=map.revision
+	if key=="radio": ecology.news(self,"RADIO DOWN / HOLD E TO REBUILD")
+	elif not state.loot.has(c) and key!="soil":
+		state.loot[c]=3 if key=="hut" else 4
+
+func fight(p,melee):
+	var g=p.gun
+	cue("swing" if melee else "gun",p.pos,1.0 if melee else g[0])
+	if melee:
+		p.delay=0.46
+		p.swing=0.19
+	else:
+		if g[3]!=4 or rng.randf()>0.2: p.clip-=1
+		p.delay=p.stats[1]*(0.68 if p.haste>0 else 1.)
+	var shots=1 if melee else p.stats[4]+(1 if g[3]==7 and rng.randf()<0.25 else 0)
+	for j in shots:
+		var dir=p.aim.rotated((j-(shots-1)*0.5)*(0.045 if g[3]==5 else 0.085))
+		var max_range=42. if melee else p.stats[3]
+		var reach=map.trace(p.pos,dir,max_range)
+		var impact=p.pos+dir*reach
+		var hits=[]
+		for group in ["mobs","life"]:
+			for id in state[group]:
+				var a=state[group][id]
+				if group=="life" and a.kind in [0,1,5]: continue
+				var diff=a.pos-p.pos
+				var dist=diff.length()
+				if melee:
+					if dist<42 and (dist<15 or diff.normalized().dot(dir)>0.18) and map.trace(p.pos,diff.normalized(),dist)>=dist:
+						hits.append([id,group])
+				elif dist<reach and (dist<10 or (diff.dot(dir)>0 and absf(diff.cross(dir))<11)):
+					reach=dist
+					hits=[[id,group]]
+		if not melee:
+			state.shots.append([p.pos,p.pos+dir*reach,state.time,Gear.TINT[g[2]]])
+		if hits.is_empty() and reach<max_range:
+			strike_cell(map.cell(impact),2. if melee else p.stats[0])
+		for hit in hits:
+			var id=hit[0]
+			var power=(4.0 if p.job==6 else 2.0) if melee else p.stats[0]
+			if hit[1]=="life":
+				ecology.hit(self,id,power,p)
+				continue
+			if not state.mobs.has(id): continue
+			var z=state.mobs[id]
+			if not melee:
+				match g[2]:
+					1: z.ice=1.7
+					2: z.burn=1.8
+					3,5:
+						for other in state.mobs.keys():
+							if id==other: continue
+							var a=state.mobs[other]
+							if a.pos.distance_to(z.pos)<(90 if g[2]==3 else 48):
+								state.shots.append([z.pos,a.pos,state.time,Gear.TINT[g[2]]])
+								zap(other,power*0.66,p)
+								if g[2]==3: break
+					4: p.hp=mini(100,p.hp+1)
+			zap(id,power,p)
+			if z.has("boss"): continue
+			for i in (5 if melee else 1):
+				z.pos=map.slide(z.pos,p.pos.direction_to(z.pos)*4)
+
+func craft(p,i):
+	if i<0 or i>=Gear.RECIPES.size(): return
+	var cost=Gear.cost(p,i)
+	for j in cost.size():
+		if p.bag[j]<cost[j]:
+			message(p,"NEED "+Gear.MATERIALS[j])
+			return
+	var c=map.cell(p.pos)
+	if i>=10 and (state.plots.has(c) or state.loot.has(c) or (state.builds.has(c) and state.builds[c][0]!=5)):
+		message(p,"MOVE TO AN EMPTY TILE")
+		return
+	if i==3 and p.gun[4]>=4:
+		message(p,"ALREADY MYTHIC")
+		return
+	for j in cost.size(): p.bag[j]-=cost[j]
+	message(p,Gear.RECIPES[i][0]+" READY")
+	match i:
+		0: message(p,bags[p.slot].add_gun(p,rng))
+		1: p.gun[2]=(p.gun[2]+1)%Gear.ELEMENTS.size()
+		2: p.gun[3]=(p.gun[3]+1)%Gear.MODS.size()
+		3: p.gun[4]+=1
+		4: p.reserve+=40
+		5: p.kits+=1
+		6:
+			p.hp=mini(100,p.hp+45)
+			p.haste=25.
+		7: p.armor=mini(100,p.armor+50)
+		8: ecology.add(self,5,p.pos,45.)
+		9: p.bag[4]+=4
+		10,11:
+			state.plots[c]=[i-10,state.time+(25 if i==10 else 20)*(0.5 if state.builds.has(c) else 1.),false]
+			message(p,"PLANTED / E TO HARVEST WHEN RIPE")
+	Gear.update(p)
+	Gear.xp(p,2)
+
+func action(id,tab,index,alt=false):
+	if not state.players.has(id) or state.result!="": return
+	var p=state.players[id]
+	if p.hp==0: return
+	var store=bags[p.slot]
+	match tab:
+		0:
+			if index<0 or index>2: return
+			var field=["job","trait","skill"][index]
+			p[field]=posmod(p[field]+(-1 if alt else 1),6 if index==2 else 8)
+			Gear.update(p)
+		1:
+			if index==-1:
+				p.page=posmod(p.page+(-1 if alt else 1),p.pages)
+				store.refresh(p)
+			else:
+				message(p,store.take(p,index,alt))
+				if p.msg!="": cue("click",p.pos)
+		2: craft(p,index)
+
+func skill(p):
+	if p.cooldown>0: return
+	p.cooldown=18.
+	message(p,Gear.SKILLS[p.skill])
+	match p.skill:
+		0,4:
+			for id in state.mobs.keys():
+				var a=state.mobs[id]
+				if a.pos.distance_to(p.pos)>145: continue
+				state.shots.append([p.pos,a.pos,state.time,"8cecfb"])
+				if p.skill==0: zap(id,5.,p)
+				else:
+					a.ice=6.
+					a.hit=3.
+			if p.skill==0:
+				for id in state.life.keys():
+					var a=state.life[id]
+					if a.kind==2 and a.pos.distance_to(p.pos)<145: ecology.hit(self,id,6.,p)
+		1:
+			for a in state.players.values():
+				if a.hp>0 and a.pos.distance_to(p.pos)<200: a.hp=mini(100,a.hp+50)
+		2: p.haste=6.
+		3: p.shield=5.
+		5: ecology.add(self,5,p.pos,15.)
+
+func interact(p,dt):
+	for other in state.players.values():
+		if other.hp==0 and p.pos.distance_to(other.pos)<43:
+			other.revive += dt*(2 if p.job==2 else 1)
+			if other.revive>=1.6:
+				other.hp = 60
+				other.hurt = 2.0
+				other.revive = 0.0
+				message(other,"BACK ON YOUR FEET")
+			return
+	for c in state.loot:
+		if p.pos.distance_to(map.pos(c))>32:
+			continue
+		match state.loot[c]:
+			0:
+				state.cells += 1
+				message(p,"FUSE RECOVERED")
+				cue("radio",p.pos)
+			1:
+				p.reserve += 32
+				cue("click",p.pos)
+				message(p,"+32 ROUNDS")
+			2:
+				p.kits += 1
+				message(p,"+1 MEDKIT")
+			3: message(p,bags[p.slot].add_gun(p,rng))
+			_:
+				var item=state.loot[c]-4
+				if item==3: item=4
+				var qty=4 if p.trait==5 else 2
+				p.bag[item]+=qty
+				message(p,"+"+str(qty)+" "+Gear.MATERIALS[item])
+		Gear.xp(p,3)
+		state.loot.erase(c)
+		return
+	for c in state.plots:
+		if p.pos.distance_to(map.pos(c))<34:
+			var plot=state.plots[c]
+			if state.time<plot[1]:
+				message(p,"GROWING  %dS"%ceili(plot[1]-state.time))
+				return
+			state.plots.erase(c)
+			p.bag[3 if plot[0]==0 else 1]+=6 if p.job==5 else 3
+			p.bag[4]+=2
+			Gear.xp(p,5)
+			message(p,"CROP HARVESTED / +2 SEEDS")
+			return
+	for c in state.builds:
+		var gate=state.builds[c]
+		if gate[0] in [2,10] and p.pos.distance_to(map.pos(c))<43:
+			if p.action>0: return
+			if gate[0]==10 and occupied(c):
+				message(p,"GATE BLOCKED")
+				return
+			structure(c,10 if gate[0]==2 else 2,gate[1])
+			p.action=0.7
+			return
+	if map.scars.has(Forest.CENTER) and p.pos.distance_to(Forest.BASE)<65:
+		if state.players.values().any(func(a):return a.hp>0 and a.pos.distance_to(Forest.BASE)<30):
+			message(p,"CLEAR THE TOWER FOOTPRINT")
+			return
+		for a in state.life.values()+state.mobs.values():
+			if a.pos.distance_to(Forest.BASE)<32:
+				a.pos=SPAWN
+		map.restore()
+		state.version=map.revision
+		state.broken[Forest.CENTER.y*Forest.N+Forest.CENTER.x]=0
+		message(p,"RADIO REBUILT")
+		return
+	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65:
+		state.lost-=1
+		state.cells+=1
+		message(p,"FUSE REBUILT")
+		return
+	for a in state.life.values():
+		if p.pos.distance_to(a.pos)>40 or a.kind>1 or p.trade>0: continue
+		p.trade=3.
+		if a.kind==0:
+			if p.bag[3]<1: message(p,"WARDEN NEEDS 1 CROP")
+			else:
+				p.bag[3]-=1
+				p.reserve+=60
+				message(p,"TRADED FOR 60 ROUNDS")
+		elif state.food>0 and p.bag[0]>=1:
+			p.bag[0]-=1
+			state.food-=1
+			p.bag[3]+=2
+			message(p,"TRADED FOR 2 CROPS")
+		else: message(p,"NEED 1 SCRAP AND FARM STOCK")
+		return
+	if state.hold<0 and state.cells==3 and p.pos.distance_to(Forest.BASE)<65:
+		if not state.event.is_empty():
+			message(p,"FINISH THE BEACON DEFENSE")
+			return
+		state.hold = 45.0
+		cue("radio",p.pos)
+		message(p,"RESCUE INBOUND")
+
+func player_tick(p,cmd,dt):
+	if p.hp==0:
+		return
+	var keys = cmd[2]
+	if keys&256: Beacon.start(self,p)
+	p.recover=maxf(0.,p.recover-dt)
+	p.dash=maxf(0.,p.dash-dt)
+	if keys&512 and p.recover<=0 and p.energy>=25:
+		p.energy-=25
+		p.dash=0.21
+		p.recover=1.25
+		p.roll=cmd[0] if cmd[0]!=Vector2.ZERO else cmd[1]
+	var sprint = keys&2 and p.energy>1 and cmd[0]!=Vector2.ZERO
+	p.energy = clampf(p.energy + ((-15 if p.trait==1 else -31) if sprint else 16)*dt,0,100)
+	var motion=cmd[0]*(145 if sprint else 92)*(1.15 if p.job==0 else 1.0)*(1.35 if p.haste>0 else 1.)
+	if p.dash>0: motion=p.roll*360.
+	p.pos=map.slide(p.pos,motion*dt)
+	p.moving = cmd[0]!=Vector2.ZERO
+	p.aim = cmd[1]
+	for k in ["delay","swing","hurt","med","notice","trade","haste","shield","cooldown","action"]:
+		p[k] = maxf(p[k]-dt,0)
+	if keys&64: skill(p)
+	if keys&128 and p.action<=0:
+		p.swing=0.19
+		p.action=0.28
+		var c=map.cell(p.pos+p.aim*29)
+		strike_cell(c,4.,true,p)
+		cue("swing",p.pos,.78)
+	if keys&8:
+		interact(p,dt)
+	if keys&16 and p.kits>0 and p.hp<100 and p.med<=0:
+		p.hp = mini(100,p.hp+55)
+		p.kits -= 1
+		p.med = 1
+		message(p,"PATCHED UP")
+	if p.reload>0:
+		p.reload = maxf(0,p.reload-dt)
+		if p.reload==0:
+			var rounds = mini(p.stats[2]-p.clip,p.reserve)
+			p.clip += rounds
+			p.reserve -= rounds
+	if p.delay<=0:
+		if keys&32:
+			fight(p,true)
+		elif p.reload==0:
+			if (keys&4 or p.clip==0) and p.clip<p.stats[2] and p.reserve>0:
+				p.reload = 0.58 if p.trait==3 else 1.15
+				cue("reload",p.pos,1.65 if p.trait==3 else 1.)
+			elif keys&1 and p.clip>0:
+				fight(p,false)
+
+func mob_tick(id,z,dt):
+	z.ice=maxf(0,z.ice-dt)
+	if z.burn>0:
+		z.burn-=dt
+		z.hp-=dt*1.3
+		if z.hp<=0:
+			zap(id,1.,null)
+			return
+	z.hit = maxf(0,z.hit-dt)
+	var best = INF
+	var victim
+	for p in state.players.values():
+		var dist = p.pos.distance_to(z.pos)
+		if p.hp>0 and dist<best:
+			victim = p
+			best = dist
+	var prey=0
+	for k in state.life:
+		var a=state.life[k]
+		var dist=a.pos.distance_to(z.pos)
+		if dist<minf(148,best):
+			prey=k
+			best=dist
+			victim=a
+	if not victim: return
+	var siege=z.has("assault") and not state.event.is_empty()
+	if siege and best>42:
+		victim={"pos":map.pos(state.event.cell)}
+		best=z.pos.distance_to(victim.pos)
+		if best<23:
+			if z.hit<=0 and state.builds.has(state.event.cell):
+				hit_build(state.event.cell,3 if z.has("boss") else 1)
+				z.hit=0.88
+			return
+	if best<19 and z.hit<=0:
+		if prey:
+			ecology.hit(self,prey,2.)
+			z.hit=0.62
+			return
+		elif victim.hurt<=0:
+			hurt(victim,[14,10,25][z.kind])
+			if victim.trait==7: zap(id,1.,victim)
+	var nav = paths.get(id)
+	if nav==null: return
+	nav.cool -= dt
+	if nav.cool<=0 or (nav.next.distance_to(z.pos)<4 and best>20 and not nav.get("stuck",false)):
+		var a = map.cell(z.pos)
+		var b = map.cell(victim.pos)
+		var route = map.graph.get_point_path(a,b)
+		nav.stuck=route.is_empty()
+		if route.is_empty():
+			var d=z.pos.direction_to(victim.pos)
+			var c=map.cell(z.pos+d*21)
+			if state.builds.has(c) and z.hit<=0:
+				hit_build(c,4)
+				cue("bite",z.pos,.73)
+				z.hit=0.55
+		nav.next = route[1] if route.size()>1 else victim.pos
+		if best<50 and map.trace(z.pos,z.pos.direction_to(victim.pos),best)>=best:
+			nav.next = victim.pos
+		nav.cool = 0.32
+	var direction = z.pos.direction_to(nav.next)
+	if best<=13:
+		direction = Vector2.ZERO
+	for other in state.mobs.values():
+		var diff = z.pos-other.pos
+		if diff.length_squared()<256:
+			direction += diff.normalized()*(1.0-diff.length()/16.0)*1.3
+	if z.hit<=0:
+		z.left = direction.x<0
+		z.pos = map.slide(z.pos,direction.limit_length()*(45 if z.has("boss") else [38,76,27][z.kind])*dt*(0.32 if z.ice>0 else 1.))
+
+func tick(dt):
+	if state.result!="":
+		return
+	state.time += dt
+	while not state.sounds.is_empty() and state.time-state.sounds[0][1]>.36: state.sounds.pop_front()
+	if floori(state.time)!=floori(state.time-dt):
+		for c in state.builds:
+			if state.builds[c][0]!=4: continue
+			for p in state.players.values():
+				if p.hp>0 and p.pos.distance_to(map.pos(c))<77: p.hp=mini(100,p.hp+3)
+	while not state.shots.is_empty() and state.time-state.shots[0][2]>0.105:
+		state.shots.pop_front()
+	for id in state.players:
+		var p = state.players[id]
+		if p.hp==0:
+			p.revive = maxf(0,p.revive-dt*0.3)
+		player_tick(p,controls[id],dt)
+	Beacon.update(self)
+	ecology.update(self,dt)
+	timer -= dt
+	if timer<=0 and state.mobs.size()<52 and state.event.is_empty():
+		spawn()
+		timer = (0.51 if state.hold>=0 else maxf(0.7,2.25-state.time*0.012))/(1+0.50*(state.players.size()-1))
+	for id in state.mobs.keys():
+		mob_tick(id,state.mobs[id],dt)
+	if not state.players.values().any(func(p):return p.hp>0):
+		state.result = "SIGNAL LOST"
+	elif state.hold>=0 and not map.scars.has(Forest.CENTER):
+		state.hold = maxf(0,state.hold-dt)
+		if state.hold==0 and state.players.values().any(func(p):return p.hp>0 and p.pos.distance_to(Forest.BASE)<92):
+			state.result = "EXTRACTED"
+
+# Solo saves contain plain values, including the off-screen simulation and every stack.
+func save_run(path):
+	var file = FileAccess.open(path,FileAccess.WRITE)
+	if not file: return false
+	var pack=bags[0]
+	file.store_var([1,state,rng.state,timer,serial,paths,damage,pack.order,pack.stacks,
+		ecology.minds,ecology.next_id,ecology.clock,ecology.population,ecology.raid])
+	file.flush()
+	return file.get_error()==OK
+
+func read_run(path):
+	var file=FileAccess.open(path,FileAccess.READ)
+	if not file: return false
+	var data=file.get_var(false)
+	if not data is Array or data.size()!=14 or data[0]!=1: return false
+	state=data[1]
+	Beacon.init(state)
+	state.merge({"sounds":[],"sound_id":0})
+	map=Forest.new(state.seed)
+	map.apply_changes(state)
+	rng.state=data[2]
+	timer=data[3]
+	serial=data[4]
+	paths=data[5]
+	damage=data[6]
+	bags[0]=Gear.new()
+	bags[0].order=data[7]
+	bags[0].stacks=data[8]
+	bags[0].refresh(state.players[1])
+	controls[1]=IDLE
+	ecology.minds=data[9]
+	ecology.next_id=data[10]
+	ecology.clock=data[11]
+	ecology.population=data[12]
+	ecology.raid=data[13]
+	return true
+
+func structure(c,type,hp=0):
+	if type<0:
+		state.builds.erase(c)
+	else:
+		state.builds[c]=[type,hp if hp>0 else Forest.TOOLS[type][4]]
+	map.set_structure(c,type)
+	state.build_rev+=1
+	map.build_rev=state.build_rev
+
+func hit_build(c,amount,worker=null):
+	var a=state.builds[c]
+	if a[0]==6: return
+	a[1]-=amount
+	if a[1]>0: return
+	var t=Forest.TOOLS[a[0]]
+	if worker!=null:
+		worker.bag[5]+=t[1]
+		worker.bag[6]+=t[2]
+		worker.bag[0]+=t[3]
+		message(worker,"MATERIALS RECOVERED")
+	structure(c,6 if a[0]==9 else -1)
+
+func occupied(c):
+	var at=map.pos(c)
+	for a in state.players.values()+state.life.values()+state.mobs.values():
+		var diff=(a.pos-at).abs()
+		if diff.x<22 and diff.y<22: return true
+	return false
+
+func build(id,c,i,remove):
+	if not state.players.has(id) or i<0 or i>=10 or not map.terrain.has(c): return
+	var p=state.players[id]
+	if p.hp==0 or state.result!="" or p.action>0: return
+	if map.pos(c).distance_to(p.pos)>137:
+		message(p,"OUT OF REACH")
+		return
+	p.action=0.16
+	if remove:
+		p.swing=0.16
+		strike_cell(c,9.,true,p)
+		cue("swing",p.pos,.82)
+		return
+	var old=state.builds.get(c,[-1])[0]
+	if map.objects.has(c) or (map.blocked.has(c) and old<0) or c==Forest.CENTER or state.plots.has(c) or state.loot.has(c):
+		message(p,"CLEAR THE TILE FIRST")
+		return
+	if old>=0 and not (i==8 or (old==6 and i==9) or (old==8 and i!=8)):
+		message(p,"REMOVE WITH RIGHT CLICK")
+		return
+	if i==9 and old!=6:
+		message(p,"BRIDGE NEEDS WATER")
+		return
+	if i==8 and old not in [6,7,-1]:
+		message(p,"FILL PONDS OR BANKS")
+		return
+	var t=Forest.TOOLS[i]
+	if t[5] and occupied(c):
+		message(p,"TILE OCCUPIED")
+		return
+	if t[1]>p.bag[5] or t[2]>p.bag[6] or t[3]>p.bag[0]:
+		message(p,"NEED MORE MATERIALS")
+		return
+	p.bag[5]-=t[1]
+	p.bag[6]-=t[2]
+	p.bag[0]-=t[3]
+	structure(c,i)
+	cue("metal",map.pos(c),.62)
+	message(p,t[0])
+	if i==4: ecology.news(self,"NEW CAMPFIRE / HEAL NEARBY")
+
+# Repeat recent cues in snapshots. Each client plays a given event ID only once.
+func cue(k,at,param=1.0):
+	state.sound_id+=1
+	state.sounds.append([state.sound_id,state.time,k,at,param])
+	if state.sounds.size()>40: state.sounds.pop_front()
+

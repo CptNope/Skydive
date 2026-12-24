@@ -1,0 +1,220 @@
+extends RefCounted
+const F=preload("res://scripts/forest.gd")
+const Beacon=preload("res://scripts/beacon.gd")
+const SEA=Color("75e3e5")
+const FIRE=Color("ff8749")
+const ASH=Color("dfcda3")
+const FAR=Vector2(-8000,-8000)
+
+var halo=GradientTexture2D.new()
+var edge=GradientTexture2D.new()
+var effects=true
+
+func setup(art):
+	for texture in [halo,edge]:
+		texture.gradient=Gradient.new()
+		texture.fill=GradientTexture2D.FILL_RADIAL
+		texture.fill_from=Vector2(0.5,0.5)
+		texture.fill_to=Vector2(1.,0.5)
+		texture.width=128
+		texture.height=128
+	halo.gradient.offsets=PackedFloat32Array([0.,0.33,0.69,1.0])
+	halo.gradient.colors=PackedColorArray([Color.WHITE,Color(1,1,1,.5),Color(1,1,1,.12),Color(1,1,1,0)])
+	edge.fill_to=Vector2.ONE
+	edge.gradient.offsets=PackedFloat32Array([0.,0.5,0.8,1.0])
+	edge.gradient.colors=PackedColorArray([Color(1,1,1,0),Color(1,1,1,.08),Color(1,1,1,.58),Color.WHITE])
+	monster(art)
+
+func monster(art):
+	# Pixel rows are mirrored to form the skull, antlers and ember ribs.
+	var palette={"#":"141628","r":"73363c","o":"e85031","y":"ffc45b","b":"452337","w":"ffe6b5","s":"988477","g":"4d4559"}
+	var rows=[
+		"..#............",
+		"..#s#......#...",
+		"..#ss#....#w#..",
+		"#..#ws#...#s#..",
+		"#s##wws###ws#..",
+		".#ssssswwss#...",
+		"..####wsss#..##",
+		".....##sw####ss",
+		"......#sw##swww",
+		"...#..##s#swwww",
+		"..#o#..##sswsww",
+		".#oy#..#rs####s",
+		".#yo#..#rs#yyyo",
+		"#yyo####rssoooo",
+		"#yo##gg##ss#rss",
+		"#or#gggg##s#sww",
+		".##gssggg##s#s#",
+		".#ggggbbrr##s#s",
+		".#ggbb##ror####",
+		".##bb#gg#byorr#",
+		"..###ggg#broyyo",
+		"..#ggggg#rr#oyy",
+		".#ggbbb##gbbroo",
+		".#gbbbr#.#ggg##",
+		".#brrro#.#bbggg",
+		".#royoo#.#bbbbb",
+		".##orrr#..#gggg",
+		".#s#ss##..#gbb#",
+		".##.##...#gggb#",
+		".........#gbbb#",
+		"........##bbrr#",
+		"........#rrooo#",
+		"........#rrrbb#",
+		".......##bbbbb#",
+		".......########"]
+	for f in 3:
+		var image=Image.create(30,37,false,Image.FORMAT_RGBA8)
+		for y in rows.size():
+			for x in 15:
+				var ch=rows[y][x]
+				if ch==".": continue
+				for side in 2:
+					var stride=int(y>27 and f==side+1)*2
+					var flame=int(x<6 and y<17 and y>7 and f==side+1)
+					image.set_pixel(x if side==0 else 29-x,y+stride-flame,Color(palette[ch]))
+		art["horn"+str(f)]=ImageTexture.create_from_image(image)
+
+func project(d,at,h=0.0):
+	if not d.spatial(): return at-d.camera-Vector2(0,h*32.)
+	var world=d.world3d
+	var q=world.point(at,h)
+	if world.cam.is_position_behind(q): return FAR
+	var pos=world.cam.unproject_position(q)
+	if not pos.is_finite() or pos.length()>2600: return FAR
+	return pos.round()
+
+func glow(d,p,r,c,strength):
+	if p.x< -r or p.x>640+r or p.y< -r or p.y>360+r: return
+	d.draw_texture_rect(halo,Rect2(p-Vector2.ONE*r,Vector2.ONE*r*2),false,Color(c,strength))
+
+func sky(d):
+	var s=d.state
+	var now=s.time
+	var cycle=d.mixer.weather(s)
+	var night=cycle[1]
+	var storm=cycle[2]
+	if not effects: return
+	d.box(0,0,640,360,Color(.11,.1,.32,.38*night))
+	d.draw_texture_rect(edge,Rect2(0,0,640,360),false,Color(.045,.03,.15,.47+night*.19))
+	var p=s.players[d.local_id]
+	var origin=project(d,p.pos,.45) if d.view_mode<2 or not d.spatial() else Vector2(320,210)
+	glow(d,origin,154,Color("ffe1ac"),.05+.065*night)
+	if night>0.1 and (not d.spatial() or d.view_mode==1):
+		var heading=project(d,p.pos+p.aim*100,.4)
+		for j in 5:
+			glow(d,origin.lerp(heading,0.45+j*0.26),30+j*13,Color("ffedc3"),.05*night)
+	for c in s.builds:
+		if s.builds[c][0]!=4 or d.map.pos(c).distance_to(p.pos)>580: continue
+		var q=project(d,d.map.pos(c),.28)
+		glow(d,q,99+6*sin(now*9),FIRE,.29+night*.12)
+		for j in 9:
+			var t=fmod(now*0.7+j*0.36,1.)
+			var v=q+Vector2(sin(j+now)*9.+t*8,-t*42)
+			d.box(v.x,v.y,2,2,Color(d.GOLD,1.-t))
+	if not d.map.scars.has(F.CENTER) and p.pos.distance_to(F.BASE)<550:
+		var pos=project(d,F.BASE,2.66)
+		glow(d,pos,31,Color("ff893d"),.44+.24*sin(5*now))
+	for c in d.map.targets:
+		if s.loot.get(c,-1)!=0 or d.map.pos(c).distance_to(p.pos)>385: continue
+		glow(d,project(d,d.map.pos(c),.24),34,d.GOLD,0.36+.10*cos(4*now))
+	for shot in s.shots:
+		var q=project(d,shot[0]+shot[0].direction_to(shot[1])*17,.42)
+		glow(d,q,42,FIRE,.44)
+	for j in 48:
+		var x=fposmod(57*j+now*6+sin(now*0.7+j)*9-d.camera.x*.28,640.)
+		var y=fposmod(89*j-now*(j%6+4)-d.camera.y*.25,360.)
+		var shine=sin(now*2+j)*.28+.4
+		d.box(x,y,1+j%2,1,Color(ASH.lerp(SEA,night),shine*(1.-storm)))
+	for j in int(storm*132):
+		var x=fposmod(j*163.-now*67.,640.)
+		var y=fposmod(j*79.+now*(310.+17*(j%7)),360.)
+		d.draw_line(Vector2(x,y),Vector2(x-1.7,y+6+j%7),Color(.76,.88,1.,.1+j%4*.035))
+
+func ring(d,at,radius,col):
+	var last=FAR
+	for j in 49:
+		var pos=project(d,at+Vector2.from_angle(j*TAU/48)*radius,.085)
+		if pos!=FAR and last!=FAR and last.distance_to(pos)<260:
+			d.draw_line(last,pos,col,2)
+		last=pos
+
+func action(d):
+	var s=d.state
+	var player=s.players[d.local_id]
+	var e=s.event
+	if not e.is_empty() and e.windup>0:
+		var t=clampf(1.-(e.windup-s.time)/Beacon.WARNING,0.,1.)
+		ring(d,e.target,Beacon.RADIUS,d.RED)
+		ring(d,e.target,t*Beacon.RADIUS,d.GOLD)
+		if player.pos.distance_to(e.target)<Beacon.RADIUS:
+			d.box(238,235,164,25,d.DARK)
+			d.center(320,241,"CTRL  /  DODGE",d.GOLD)
+			d.box(244,252,152*t,3,d.RED)
+	if s.pulse.size()>0 and s.time-s.pulse[1]<.42:
+		var t=(s.time-s.pulse[1])/.42
+		ring(d,s.pulse[0],88+t*21,Color(FIRE,1.-t))
+		glow(d,project(d,s.pulse[0]),100,FIRE,.42*(1.-t))
+	for id in s.mobs:
+		var a=s.mobs[id]
+		if a.has("boss"):
+			glow(d,project(d,a.pos,.83),57,FIRE,.21)
+	for v in s.hits:
+		var t=(s.time-v[0])/.55
+		var pos=project(d,v[1],.86)
+		if not Rect2(-12,52,668,280).has_point(pos): continue
+		var col=d.GOLD if v[4] else d.IVORY
+		if t<0.6:
+			for j in 7:
+				var q=pos+Vector2.from_angle(j*TAU/7.)*(t*42+3)
+				d.box(q.x,q.y+13+t*t*39,2,2,Color(col,1.-t))
+		if v[3]!=player.slot: continue
+		var label=("%.1f"%v[2]).trim_suffix(".0")
+		var x=pos.x+sin(v[0]*71.)*11
+		var y=pos.y-13-22*t
+		d.center(x+1,y+1,label,d.DARK)
+		d.center(x,y,label,col)
+	if player.dash>0.:
+		for i in 6:
+			var a=project(d,player.pos-player.roll*(i*6+12),.25)
+			if a!=FAR: d.box(a.x-3,a.y+i%2*4,7,2,Color(SEA,0.8-.12*i))
+	if player.reload>0:
+		d.box(280,211,80,12,d.DARK)
+		d.center(320,213,"RELOADING",d.GOLD)
+	if player.hp<=28 and player.hp>0:
+		d.draw_texture_rect(edge,Rect2(0,0,640,360),false,Color(.86,.08,.07,.35+sin(s.time*5)*.15))
+
+func status(d):
+	var s=d.state
+	var e=s.event
+	var phase=fmod(s.time,190.)
+	var season="DAY"
+	if phase>=32 and phase<67: season="DUSK"
+	if phase>=67 and phase<122: season="NIGHT"
+	if phase>=122 and phase<167: season="DAWN"
+	if not e.is_empty(): season="SIEGE"
+	d.box(555,85,75,14,d.DARK)
+	d.center(592,88,season,SEA if season=="NIGHT" else d.GOLD)
+	if not e.is_empty():
+		var hp=s.builds.get(e.cell,[4,0])[1]
+		d.box(211,10,218,26,d.PANEL)
+		var text="WAVE %d/3   FIRE %d/24   %dS"%[e.wave,hp,ceili(e.expires-s.time)]
+		if e.wave==0: text="FIRST WAVE IN %dS"%ceili(e.when-s.time)
+		d.center(320,15,text,d.IVORY)
+		d.box(219,28,202,3,Color("493445"))
+		d.box(219,28,202.*hp/24,3,FIRE)
+		if s.mobs.has(e.boss):
+			var a=s.mobs[e.boss]
+			d.box(227,36,186,21,d.DARK)
+			d.center(320,40,"CINDERHORN",d.GOLD)
+			d.box(232,51,176*a.hp/a.max_hp,3,d.RED)
+		d.marker(d.map.pos(e.cell),FIRE)
+	if s.until>s.time:
+		d.box(210,261,220,20,d.PANEL)
+		d.center(320,267,s.headline,d.GOLD)
+	var p=s.players[d.local_id]
+	d.box(10,278,151,18,d.PANEL)
+	d.label(17,284,"CTRL / DODGE",d.IVORY)
+	var ready=p.recover<=0 and p.energy>=25
+	d.label(109,284,"READY" if ready else ("TIRED" if p.energy<25 else "%.1fS"%p.recover),d.MINT if ready else d.RED)

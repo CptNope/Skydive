@@ -1,0 +1,513 @@
+extends "res://scripts/display.gd"
+const Run = preload("res://scripts/run.gd")
+const PORT = 24771
+const SAVE_PATH = "user://skydive.sav"
+var run
+var peer
+var net_time = 0.0
+var last_input = {}
+var buffered = 0
+var connect_at = 0.0
+var ready_ids = {}
+var roll_seed = 0
+var frame_id = 0
+var received = -1
+var pieces = {}
+const CHUNK = 1100
+
+func _ready():
+	get_tree().auto_accept_quit=false
+	randomize()
+	load_art()
+	add_child(mixer)
+	add_child(world3d)
+	world3d.setup(art)
+	world3d.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	multiplayer.connected_to_server.connect(_connected)
+	multiplayer.peer_disconnected.connect(_left)
+	multiplayer.connection_failed.connect(_failed)
+	multiplayer.server_disconnected.connect(_failed)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			roll_seed = int(arg.trim_prefix("--seed="))
+	if "--host-local" in OS.get_cmdline_user_args():
+		start_run("LOOPBACK")
+	elif "--join-local" in OS.get_cmdline_user_args():
+		connect_to_game()
+	elif "--solo" in OS.get_cmdline_user_args():
+		start_run("SOLO")
+
+var closing=false
+
+func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST: shutdown()
+
+func shutdown():
+	if closing: return
+	closing=true
+	set_process(false)
+	set_physics_process(false)
+	set_process_input(false)
+	mixer.silence()
+	reset_net()
+	page("menu")
+	# Give the audio thread time to release its last buffers before teardown.
+	await get_tree().create_timer(.30).timeout
+	get_tree().quit()
+
+func page(name):
+	editing_search=false
+	screen = name
+	selected = 0
+	status = ""
+	buttons.clear()
+	update_mouse()
+
+func update_mouse():
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if screen in ["play","build"] else Input.MOUSE_MODE_VISIBLE
+	if screen=="play" and view_mode>=2:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
+func reset_net():
+	if peer:
+		peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		peer = null
+	run = null
+	state = {}
+	mixer.reset()
+	received = -1
+	pieces.clear()
+	ready_ids.clear()
+	last_input.clear()
+	mode = ""
+	local_id = 1
+	buffered = 0
+	net_time = 0
+	shown.clear()
+
+func start_run(kind):
+	reset_net()
+	mode = kind
+	if kind!="SOLO":
+		peer = ENetMultiplayerPeer.new()
+		if kind=="LOOPBACK":
+			peer.set_bind_ip("127.0.0.1")
+		if peer.create_server(PORT,3)!=OK:
+			reset_net()
+			page("host")
+			status = "PORT 24771 UNAVAILABLE"
+			return
+		multiplayer.multiplayer_peer = peer
+	new_world()
+
+func new_world():
+	mixer.reset()
+	run = Run.new(roll_seed if roll_seed else randi_range(10000,99999))
+	state = run.state
+	map = run.map
+	shown.clear()
+	run.join(1)
+	for id in ready_ids:
+		run.join(id)
+		begin.rpc_id(id,state)
+	page("play")
+	print("Started ",mode," seed ",state.seed)
+
+func connect_to_game():
+	reset_net()
+	if not address.is_valid_ip_address():
+		status = "ENTER AN IPV4 ADDRESS"
+		return
+	peer = ENetMultiplayerPeer.new()
+	if peer.create_client(address,PORT)!=OK:
+		_failed()
+		return
+	mode = "CLIENT"
+	multiplayer.multiplayer_peer = peer
+	connect_at = elapsed
+	page("connecting")
+
+func _connected():
+	local_id = multiplayer.get_unique_id()
+	hello.rpc_id(1)
+
+func _failed():
+	reset_net()
+	page("join")
+	status = "HOST UNAVAILABLE OR DISCONNECTED"
+
+func _left(id):
+	if run:
+		ready_ids.erase(id)
+		last_input.erase(id)
+		run.leave(id)
+
+@rpc("any_peer","call_remote","reliable")
+func hello():
+	var id = multiplayer.get_remote_sender_id()
+	if not run or ready_ids.has(id) or run.state.players.size()>=4:
+		return
+	ready_ids[id] = true
+	run.join(id)
+	begin.rpc_id(id,state)
+	print("Joined ",id," players ",state.players.size())
+
+@rpc("authority","call_remote","reliable")
+func begin(snapshot):
+	if mode!="CLIENT":
+		return
+	state = snapshot
+	mixer.reset(state.get("sound_id",0))
+	map = Forest.new(state.seed)
+	map.apply_changes(state)
+	shown.clear()
+	page("play")
+	print("Synced seed ",state.seed," players ",state.players.size())
+
+# A dropped fragment costs just one frame. A newer frame always supersedes it.
+func broadcast():
+	if ready_ids.is_empty():
+		return
+	frame_id += 1
+	var raw = var_to_bytes(state)
+	var data = raw.compress(FileAccess.COMPRESSION_ZSTD)
+	var count = ceili(float(data.size())/CHUNK)
+	for index in count:
+		var part = data.slice(index*CHUNK,(index+1)*CHUNK)
+		for id in ready_ids:
+			sync.rpc_id(id,frame_id,index,count,raw.size(),part)
+
+@rpc("authority","call_remote","unreliable",1)
+func sync(frame:int,index:int,count:int,decoded:int,chunk:PackedByteArray):
+	if mode!="CLIENT" or state.is_empty() or frame<received:
+		return
+	if count<1 or count>64 or index<0 or index>=count or decoded>131072 or decoded<1 or chunk.size()>CHUNK:
+		return
+	if frame>received:
+		received = frame
+		pieces.clear()
+	pieces[index] = chunk
+	if pieces.size()!=count:
+		return
+	var compressed = PackedByteArray()
+	for i in count:
+		if not pieces.has(i): return
+		compressed.append_array(pieces[i])
+	var snapshot = bytes_to_var(compressed.decompress(decoded,FileAccess.COMPRESSION_ZSTD))
+	if snapshot is Dictionary and snapshot.seed==state.seed and snapshot.time>=state.time:
+		state = snapshot
+		map.apply_changes(state)
+
+@rpc("any_peer","call_remote","unreliable_ordered",2)
+func steer(motion:Vector2,aim:Vector2,flags:int):
+	var id = multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id) and motion.is_finite() and aim.is_finite():
+		run.controls[id] = [motion.limit_length(),aim.normalized(),flags&1023]
+		last_input[id] = elapsed
+
+func command():
+	if screen not in ["play","build"] or not DisplayServer.window_is_focused() and DisplayServer.get_name()!="headless":
+		return Run.IDLE
+	var motion = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var aim = (get_local_mouse_position()-(state.players[local_id].pos-camera-Vector2(0,12))).normalized()
+	if screen=="play" and view_mode==1:
+		var cursor=get_local_mouse_position()-Vector2(320,176)
+		motion=motion.rotated(-PI/4)
+		aim=Vector2(cursor.x,cursor.y/0.632).rotated(-PI/4).normalized()
+	elif screen=="play" and view_mode>=2:
+		look=look.rotated((int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)))*0.046).normalized()
+		motion=motion.rotated(look.angle()+PI/2)
+		aim=look
+	if aim==Vector2.ZERO:
+		aim = Vector2.RIGHT
+	var flags = buffered
+	buffered = 0
+	if screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): flags |= 1
+	if Input.is_key_pressed(KEY_X): flags |= 128
+	if Input.is_key_pressed(KEY_SHIFT): flags |= 2
+	if Input.is_key_pressed(KEY_R): flags |= 4
+	if Input.is_key_pressed(KEY_E): flags |= 8
+	if Input.is_key_pressed(KEY_Q): flags |= 16
+	if Input.is_key_pressed(KEY_SPACE) or (screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)): flags |= 32
+	return [motion.normalized(),aim,flags]
+
+func _physics_process(dt):
+	if screen=="connecting" and elapsed-connect_at>8:
+		_failed()
+	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book"]):
+		return
+	if screen=="build" and elapsed>=next_build and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+		construction(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
+	net_time -= dt
+	if run:
+		run.controls[1] = command()
+		for id in last_input:
+			if elapsed-last_input[id]>0.35:
+				run.controls[id] = Run.IDLE
+		run.tick(dt)
+		if peer and net_time<=0:
+			broadcast()
+			net_time = 0.049
+	elif net_time<=0:
+		var cmd = command()
+		steer.rpc_id(1,cmd[0],cmd[1],cmd[2])
+		net_time = 0.032
+	if state.result!="" and screen!="end":
+		page("end")
+
+func back():
+	match screen:
+		"book": page("play")
+		"play": page("pause")
+		"pause": page("play")
+		"connecting":
+			reset_net()
+			page("join")
+		"end":
+			reset_net()
+			page("menu")
+		_: page("menu")
+
+func choose(i):
+	match screen:
+		"menu":
+			match i:
+				0: start_run("SOLO")
+				1: page("host")
+				2: page("join")
+				3: page("help")
+				4: shutdown()
+		"host":
+			if i==2: back()
+			else: start_run(["LOOPBACK","LAN"][i])
+		"join":
+			if i==0: connect_to_game()
+			else: back()
+		"pause","end":
+			if i==0 and screen=="pause":
+				page("play")
+			elif i==0 and run:
+				new_world()
+			else:
+				reset_net()
+				page("menu")
+		_: back()
+
+@rpc("any_peer","call_remote","reliable",3)
+func request_action(tab:int,index:int,alt:bool,expected:Array):
+	var id = multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id):
+		if tab==1 and index>=0:
+			var rows=state.players[id].stock
+			if index>=rows.size() or rows[index][0]!=expected: return
+		run.action(id,tab,index,alt)
+
+@rpc("any_peer","call_remote","reliable",3)
+func search_inventory(text:String):
+	if not run or text.length()>24: return
+	var id=multiplayer.get_remote_sender_id()
+	if id==0: id=1
+	if not state.players.has(id): return
+	var p=state.players[id]
+	p.search=text.to_upper().strip_edges()
+	p.page=0
+	run.bags[p.slot].refresh(p)
+
+func submit_search():
+	editing_search=false
+	selected=0
+	if run: search_inventory(search_text)
+	else: search_inventory.rpc_id(1,search_text)
+
+func inventory_action(index,alt=false):
+	if run:
+		run.action(1,book_tab,index,alt)
+	else:
+		var rows=state.players[local_id].stock
+		var expected=rows[index][0] if book_tab==1 and index>=0 and index<rows.size() else []
+		request_action.rpc_id(1,book_tab,index,alt,expected)
+
+func open_book(tab):
+	book_tab = tab
+	page("book")
+	buffered=0
+	state.players[local_id].notice=0.
+
+func book_input(event):
+	if book_tab==1:
+		if event is InputEventMouseButton and event.pressed and Rect2(65,79,225,18).has_point(event.position):
+			editing_search=true
+			search_text=state.players[local_id].search
+			if event.position.x>265:
+				search_text=""
+				submit_search()
+			return
+		if event is InputEventKey and event.pressed:
+			if editing_search:
+				match event.keycode:
+					KEY_ESCAPE: editing_search=false
+					KEY_ENTER,KEY_KP_ENTER: submit_search()
+					KEY_BACKSPACE: search_text=search_text.left(-1)
+					KEY_DELETE: search_text=""
+					_:
+						if event.unicode>0 and search_text.length()<24 and char(event.unicode).to_upper() in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ":
+							search_text+=char(event.unicode).to_upper()
+				return
+			if event.keycode==KEY_SLASH:
+				editing_search=true
+				search_text=state.players[local_id].search
+				return
+			if event.keycode==KEY_DELETE:
+				search_text=""
+				submit_search()
+				return
+		if editing_search and event is InputEventMouseButton and event.pressed:
+			submit_search()
+			return
+	if event is InputEventKey and event.pressed:
+		var k=event.keycode
+		if k in [KEY_ESCAPE,KEY_TAB,KEY_B,KEY_C,KEY_M]:
+			page("play")
+		elif k>=KEY_1 and k<=KEY_4:
+			open_book(k-KEY_1)
+		elif k==KEY_LEFT or k==KEY_RIGHT:
+			if book_tab==1: inventory_action(-1,k==KEY_LEFT)
+			elif book_tab==0: inventory_action(selected,k==KEY_LEFT)
+		elif buttons.size()>0:
+			if k in [KEY_W,KEY_UP]: selected=posmod(selected-1,buttons.size())
+			if k in [KEY_S,KEY_DOWN]: selected=(selected+1)%buttons.size()
+			if k==KEY_ENTER and not event.echo: inventory_action(selected)
+			if k==KEY_X and book_tab==1 and not event.echo: inventory_action(selected,true)
+	if event is InputEventMouseButton and event.pressed:
+		var m=event.position
+		if Rect2(563,20,25,24).has_point(m):
+			page("play")
+			return
+		if Rect2(58,51,524,23).has_point(m):
+			open_book(int((m.x-58)/131))
+			return
+		if book_tab==1 and (event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] or Rect2(63,263,225,18).has_point(m)):
+			inventory_action(-1,event.button_index==MOUSE_BUTTON_WHEEL_UP or (event.button_index==MOUSE_BUTTON_LEFT and m.x<175))
+			return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		for i in buttons.size():
+			if buttons[i].has_point(event.position):
+				selected=i
+				if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+					inventory_action(i,event.button_index==MOUSE_BUTTON_RIGHT)
+				break
+
+var next_build=0.0
+
+func construction(remove):
+	var cell=map.cell(get_local_mouse_position()+camera)
+	next_build=elapsed+0.21
+	if run: run.build(1,cell,tool_index,remove)
+	else: request_build.rpc_id(1,cell,tool_index,remove)
+
+@rpc("any_peer","call_remote","reliable",3)
+func request_build(cell:Vector2i,index:int,remove:bool):
+	var id=multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id): run.build(id,cell,index,remove)
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F6,KEY_F7,KEY_F8]:
+		mixer.adjust(event.keycode)
+		sound_notice=elapsed+2.2
+		return
+	if screen=="play":
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:
+			view_mode=(view_mode+1)%4
+			if view_mode==2: look=state.players[local_id].aim.normalized()
+			if look==Vector2.ZERO: look=Vector2.UP
+			update_mouse()
+			return
+		if view_mode>=2 and event is InputEventMouseMotion:
+			look=look.rotated(event.screen_relative.x*0.0032).normalized()
+	if screen in ["play","build"] and event is InputEventKey and event.pressed and event.keycode==KEY_B and not event.echo:
+		page("play" if screen=="build" else "build")
+		buffered=0
+		return
+	if screen=="build":
+		if event is InputEventMouseButton and event.pressed:
+			match event.button_index:
+				MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT: construction(event.button_index==MOUSE_BUTTON_RIGHT)
+				MOUSE_BUTTON_WHEEL_UP: tool_index=posmod(tool_index-1,10)
+				MOUSE_BUTTON_WHEEL_DOWN: tool_index=(tool_index+1)%10
+		if event is InputEventKey and event.pressed:
+			if event.keycode==KEY_ESCAPE: page("play")
+			elif event.keycode>=KEY_0 and event.keycode<=KEY_9: tool_index=posmod(event.keycode-KEY_1,10)
+			elif event.keycode==KEY_E: buffered|=8
+		return
+	if screen=="book":
+		book_input(event)
+		return
+	if event is InputEventKey and event.pressed:
+		if event.keycode==KEY_F5 and mode=="SOLO" and screen in ["play","pause"] and not event.echo:
+			run.message(state.players[1],"SAVED" if run.save_run(SAVE_PATH) else "SAVE FAILED")
+			return
+		if event.keycode==KEY_F9 and screen=="menu" and not event.echo:
+			var restored=Run.new(1)
+			if restored.read_run(SAVE_PATH):
+				reset_net()
+				mode="SOLO"
+				run=restored
+				state=run.state
+				mixer.reset(state.get("sound_id",0))
+				map=run.map
+				page("play")
+			else: status="NO SOLO SAVE FOUND"
+			return
+		if event.keycode==KEY_ESCAPE and not event.echo:
+			back()
+			return
+		if screen=="play":
+			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I] and not event.echo:
+				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3}[event.keycode])
+				return
+			if event.keycode==KEY_L and not event.echo: fx.effects=not fx.effects
+			if event.keycode==KEY_G and not event.echo: buffered |= 256
+			if event.keycode==KEY_CTRL and not event.echo: buffered |= 512
+			if event.keycode==KEY_F and not event.echo: buffered |= 64
+			if event.keycode==KEY_X: buffered |= 128
+			if event.keycode==KEY_Q: buffered |= 16
+			if event.keycode==KEY_R: buffered |= 4
+			if event.keycode==KEY_E: buffered |= 8
+			if event.keycode==KEY_SPACE: buffered |= 32
+			return
+		if screen=="join":
+			if event.keycode==KEY_BACKSPACE:
+				address = address.left(-1)
+			elif event.keycode==KEY_DELETE:
+				address = ""
+			elif event.unicode>0 and char(event.unicode) in "0123456789." and address.length()<15:
+				address += char(event.unicode)
+		if buttons.size()>0:
+			if event.keycode in [KEY_UP,KEY_W]: selected = posmod(selected-1,buttons.size())
+			if event.keycode in [KEY_DOWN,KEY_S]: selected = (selected+1)%buttons.size()
+			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not event.echo: choose(selected)
+	if screen=="play":
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index==MOUSE_BUTTON_LEFT: buffered |= 1
+			if event.button_index==MOUSE_BUTTON_RIGHT: buffered |= 32
+		return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		for i in buttons.size():
+			if buttons[i].has_point(event.position):
+				selected = i
+				if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+					choose(i)
+				break
+
+func _process(dt):
+	elapsed += dt
+	mixer.update(self,dt)
+	if not state.is_empty():
+		update_camera(dt)
+	if spatial():
+		world3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		world3d.refresh(self,view_mode,look)
+	else:
+		world3d.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	queue_redraw()

@@ -1,0 +1,192 @@
+extends RefCounted
+const F = preload("res://scripts/forest.gd")
+const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
+const COLORS = ["6ee4f3","abe973","ff714f","f7b584","b28a87","ffca68"]
+var minds = {}
+var next_id = 0
+var clock = 0.0
+var population = 0.0
+var raid = 20.0
+
+func add(r,kind,pos,life=-1.):
+	next_id+=1
+	var a = {"pos":pos,"kind":kind,"hp":[14.,10.,8.,3.,5.,10.][kind],"left":false,"hit":0.0}
+	r.state.life[next_id] = a
+	minds[next_id] = {"home":pos,"target":pos,"plan":0.0,"fire":r.rng.randf(),"life":life,"route":[],"work":3.}
+	return a
+
+func populate(r):
+	for i in 3:
+		for j in 3:
+			var home = r.map.sites[1+2*i]+Vector2i(j-1,1)
+			add(r,i,r.map.pos(home))
+	add(r,0,F.BASE+Vector2(93,-36))
+	add(r,1,F.BASE+Vector2(-96,-32))
+	for i in 16:
+		add(r,3+i%2,wild(r))
+
+func wild(r):
+	for i in 40:
+		var c = Vector2i(r.rng.randi_range(2,46),r.rng.randi_range(2,46))
+		if not r.map.blocked.has(c): return r.map.pos(c)
+	return r.SPAWN
+
+func hit(r,id,damage,p=null):
+	if not r.state.life.has(id): return
+	var a = r.state.life[id]
+	a.hp-=damage
+	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
+	a.hit=0.17
+	if a.hp>0: return
+	var c = r.map.cell(a.pos)
+	if p!=null:
+		r.Gear.xp(p,6)
+		if a.kind in [3,4]:
+			p.bag[2]+=4 if p.trait==4 else 2
+			r.message(p,"GAME MEAT RECOVERED")
+		elif a.kind==2:
+			p.bag[0]+=2
+			r.message(p,r.bags[p.slot].add_gun(p,r.rng))
+	elif not r.state.loot.has(c) and a.kind!=5:
+		r.state.loot[c]=[1,5,4,6,6][a.kind]
+	r.state.life.erase(id)
+	minds.erase(id)
+
+func news(r,msg):
+	r.state.feed.push_front("%02d:%02d  "%[int(r.state.time/60),int(r.state.time)%60]+msg)
+	if r.state.feed.size()>6: r.state.feed.pop_back()
+
+func route(r,a,brain,dest):
+	brain.route = Array(r.map.graph.get_point_path(r.map.cell(a.pos),r.map.cell(dest)))
+	brain.plan = r.rng.randf_range(3.,7.)
+
+func update(r,dt):
+	clock-=dt
+	if clock>0: return
+	var step=0.10
+	clock=step-0.001
+	population-=step
+	raid-=step
+	var s = r.state
+	if population<=0:
+		population=8
+		var counts=[0,0,0,0,0,0]
+		for a in s.life.values(): counts[a.kind]+=1
+		for k in 5:
+			if counts[k]<[4,4,4,8,8][k]:
+				add(r,k,r.map.pos(r.map.sites[1+2*k]+Vector2i.DOWN) if k<3 else wild(r))
+	if raid<=0:
+		raid=r.rng.randf_range(22,37)
+		var site = r.rng.randi_range(0,2)
+		var point = r.map.pos(r.map.sites[1+site*2])
+		for j in 4:
+			var at = point+Vector2.from_angle(j*PI/2)*140
+			if r.map.open(at) and s.mobs.size()<52: r.undead(at,j%3)
+		news(r,["WARDENS UNDER SIEGE","FARM UNDER SIEGE","RAIDER CAMP OVERRUN"][site])
+	for id in s.life.keys():
+		if not s.life.has(id): continue
+		var a=s.life[id]
+		var k=a.kind
+		var b=minds[id]
+		a.hit=maxf(0,a.hit-step)
+		b.fire-=step
+		b.plan-=step
+		b.work-=step
+		if k==5:
+			b.life-=step
+			if b.life<=0:
+				minds.erase(id)
+				s.life.erase(id)
+				continue
+		var dir=Vector2.ZERO
+		var speed=[32,22,37,34,30,0][k]
+		var best=235. if k==5 else 173.
+		var target=null
+		var group=""
+		var key=0
+		for z in s.mobs:
+			var d=a.pos.distance_to(s.mobs[z].pos)
+			if d<best:
+				best=d
+				target=s.mobs[z]
+				group="z"
+				key=z
+		if k in [0,1,2,5]:
+			for other in s.life:
+				var npc=s.life[other]
+				if not ((k==2 and npc.kind!=2) or (k!=2 and npc.kind==2)): continue
+				var d=a.pos.distance_to(npc.pos)
+				if d<best:
+					best=d
+					target=npc
+					group="npc"
+					key=other
+		if k in [2,3,4]:
+			for p in s.players.values():
+				var d=a.pos.distance_to(p.pos)
+				if d<best and p.hp>0:
+					best=d
+					target=p
+					group="player"
+		if k==1 and b.work<=0:
+			b.work=8.
+			var c=r.map.cell(a.pos)
+			for plant in s.plots:
+				var crop=s.plots[plant]
+				if crop[2] and s.time>=crop[1] and r.map.pos(plant).distance_to(a.pos)<110:
+					c=plant
+					break
+			if s.plots.has(c) and s.plots[c][2] and s.time>=s.plots[c][1]:
+				s.plots.erase(c)
+				s.food+=1
+				news(r,"GROWERS STORED A HARVEST")
+			elif not s.loot.has(c) and not s.plots.has(c) and s.plots.size()<45:
+				s.plots[c]=[0,s.time+16,true]
+		if target!=null and k in [3,4] and best<112:
+			if b.fire<=0:
+				r.cue("flee" if k==3 else "boar",a.pos)
+				b.fire=5.5
+			dir=target.pos.direction_to(a.pos)
+			if k==4 and best<68:
+				dir=-dir
+				if best<18 and group=="player": r.hurt(target,8)
+			speed=78
+		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
+			a.left=target.pos.x<a.pos.x
+			if b.fire<=0:
+				b.fire=[1.0,2.2,1.5,0.,0.,0.38][k]
+				s.shots.append([a.pos,target.pos,s.time,COLORS[k]])
+				r.cue("npc",a.pos,[.95,1.05,.85,1.,1.,1.38][k])
+				if group=="z": r.zap(key,1.6,null)
+				if group=="npc": hit(r,key,1.4)
+				if group=="player": r.hurt(target,8)
+			if best<54: dir=target.pos.direction_to(a.pos)
+		elif k!=5:
+			if b.plan<=0:
+				var dest=b.home+Vector2.from_angle(r.rng.randf()*TAU)*r.rng.randf_range(32,155)
+				if k==0 and r.rng.randf()<0.4: dest=r.SPAWN
+				if k==2:
+					var distance=INF
+					for c in s.loot:
+						if s.loot[c] not in [1,3,4]: continue
+						var d=r.map.pos(c).distance_to(a.pos)
+						if d<distance:
+							dest=r.map.pos(c)
+							distance=d
+				if k in [3,4]: dest=wild(r)
+				if not r.map.open(dest): dest=b.home
+				route(r,a,b,dest)
+			if k==2:
+				var cell=r.map.cell(a.pos)
+				if s.loot.get(cell,-1) in [1,3,4]:
+					s.loot.erase(cell)
+					s.stolen+=1
+					a.hp+=2
+					news(r,"RAIDERS SEIZED A CACHE")
+					b.plan=0
+			if b.route.size()>0:
+				dir=a.pos.direction_to(b.route[0])
+				if a.pos.distance_to(b.route[0])<6: b.route.pop_front()
+		if dir!=Vector2.ZERO:
+			a.left=dir.x<0
+			a.pos=r.map.slide(a.pos,dir*speed*step)
