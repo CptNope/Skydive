@@ -12,7 +12,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
-| Co-op | Direct host plus up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
+| Co-op | Online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
 | Persistence | Three named solo slots, autosave, verified writes and automatic backup recovery | Solo only. Co-op worlds are not saved |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
 
@@ -52,6 +52,6 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 
 ## Open design questions
 
-Should competitive play live in a separate ruleset? How much of an abandoned settlement should persist? Would more districts or deeper faction stories make a second run more interesting? PvP, public servers, an endless map and a browser game remain exploratory.
+Should competitive play live in a separate ruleset? How much of an abandoned settlement should persist? Would more districts or deeper faction stories make a second run more interesting? PvP, public servers and an endless map remain exploratory.
 
 To propose a change, describe a specific moment in a run, the choice the player would gain and a way to [test the result](docs/TESTING.md).

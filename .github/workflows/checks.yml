@@ -44,3 +44,26 @@ jobs:
           export GODOT="$RUNNER_TEMP/godot/${{ matrix.binary }}"
           chmod +x "$GODOT"
           bash tools/run_checks.sh
+
+  online:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the browser version
+        run: bash tools/build_web.sh
+      - name: Play through a local relay
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx --yes wrangler@4.177.0 dev --port 8787 --ip 127.0.0.1 > relay.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8787/api/health && break; sleep 1; done
+          node online/check_relay.mjs || { cat relay.log; exit 1; }
+          .cache/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path . --script res://tools/check_online.gd 2>&1 | tee online.log | head -200
+          grep -q '^Online failures 0' online.log
+          ! grep -q 'SCRIPT ERROR' online.log

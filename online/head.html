@@ -1,0 +1,18 @@
+<meta name="description" content="Skydive is a free pixel-art zombie survival game for one to four players. Play in your browser.">
+<meta name="theme-color" content="#0f1220">
+<script>
+// The engine is larger than Cloudflare's 25 MiB file limit, so it ships gzipped
+// and is unpacked here. Everything stays a free static file.
+(() => {
+  const plain = window.fetch;
+  window.fetch = async (input, init) => {
+    const url = String(input && input.url || input);
+    if (!url.endsWith("index.wasm")) return plain(input, init);
+    const reply = await plain(url + ".pack", init);
+    if (!reply.ok) return reply;
+    return new Response(reply.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
+  };
+  // Set by the game during a run. Catches an accidental Ctrl+W.
+  addEventListener("beforeunload", (event) => { if (window.skydiveBusy) event.preventDefault(); });
+})();
+</script>

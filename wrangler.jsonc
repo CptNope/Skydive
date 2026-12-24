@@ -1,0 +1,14 @@
+{
+  // One Worker serves the browser build and the online rooms. See docs/ONLINE.md.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "skydive",
+  "main": "online/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": { "directory": "build/web" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // Other sites that may open rooms, separated by commas. Desktop builds need no entry.
+  "vars": { "ALLOWED_ORIGINS": "https://html-classic.itch.zone" },
+  "observability": { "enabled": false }
+}

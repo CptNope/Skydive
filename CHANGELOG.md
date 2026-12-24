@@ -4,6 +4,14 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Online play
+
+- Skydive runs [in the browser](https://skydive.jca2016satx.workers.dev). Solo, saves and all four cameras work there.
+- Added [online rooms](docs/ONLINE.md) with five-letter codes and invite links for browser and desktop. LAN and loopback are unchanged.
+- **T** now dodges as well as Ctrl. The browser uses T alone because Ctrl + W closes a tab.
+- If an online room drops, the host keeps the run and continues solo. Quick taps from guests are no longer lost when two commands arrive together.
+- Added [relay checks](online/check_relay.mjs) and a [four-game online test](tools/check_online.gd).
+
 ## Protected saves
 
 - Added three named solo slots and an autosave. The [Load Run screen](docs/SETUP.md#saves-and-backups) shows the seed, play time, level and objective. Existing saves appear in slot 1.

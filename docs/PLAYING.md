@@ -23,7 +23,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | WASD, Shift | Move and sprint |
 | Mouse, left button | Aim and fire. Hold to keep firing. |
 | Right button or Space | Sweep nearby targets with a melee strike, including when out of ammunition |
-| Ctrl | Dodge along movement input or, when stationary, in the aim direction |
+| Ctrl or T | Dodge along movement input or, when stationary, in the aim direction. Use T in a browser |
 | R | Reload. An empty magazine also triggers reload if you have reserve rounds. |
 | Q | Spend a medkit for up to 55 HP |
 | F | Use your active skill |

@@ -39,6 +39,10 @@ godot --headless --path . --script res://tools/check_runs.gd -- 200 10000
 
 [The district checks](../tools/check_runs.gd) generate seed 47310 and 200 more, starting at 10000. Any district with a missing or unreachable fuse is reported with its seed. A shielded test survivor then walks three districts with normal controls, collects the fuses, starts the radio, waits outside the ring and returns to be extracted.
 
+## Online regression
+
+The [online guide](ONLINE.md#test-it-locally) lists the commands. The checks workflow builds the browser version and runs both online suites against a local Worker.
+
 ## Equipment regression
 
 Run [the equipment checks](../tools/check_gear.gd) from the imported project root.

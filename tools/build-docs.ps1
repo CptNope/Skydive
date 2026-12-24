@@ -10,6 +10,7 @@ $chapters = [ordered]@{
     armory       = @('docs/ARMORY.md', 'Loadouts and armory', 'Survival')
     sprites      = @('docs/SPRITES.md', 'Wardrobe and sprites', 'Survival')
     fieldcraft   = @('docs/FIELDCRAFT.md', 'Fieldcraft and trading', 'Survival')
+    online       = @('docs/ONLINE.md', 'Play online', 'Survival')
     multiplayer  = @('docs/MULTIPLAYER.md', 'Multiplayer', 'Survival')
     media        = @('docs/MEDIA.md', 'Sound and art', 'Survival')
     roadmap      = @('ROADMAP.md', 'Roadmap', 'Project')
