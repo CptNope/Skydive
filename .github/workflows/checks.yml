@@ -37,7 +37,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/godot"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/${{ matrix.archive }}"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          # Both hosted images include 7-Zip. The Windows one has no unzip.
+          7z x -y "-o$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot.zip" >/dev/null
       - name: Run every regression
         run: |
           export GODOT="$RUNNER_TEMP/godot/${{ matrix.binary }}"
