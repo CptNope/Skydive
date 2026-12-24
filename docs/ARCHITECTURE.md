@@ -13,6 +13,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
+| [scavenge.gd](../scripts/scavenge.gd) | Enemy bag selection, routes, combat ratings and single-item exchanges | `act`, `choose`, `value`, `exchange` |
 | [salvage.gd](../scripts/salvage.gd) | Actor equipment, bags and shared pickup validation | `roll`, `drop`, `snapshot`, `collect` |
 | [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
 | [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
@@ -68,6 +69,12 @@ To add a weapon frame, update the frame table and random index range, review fra
 Death copies the kit into `state.drops[id]` with position and source. This dictionary is independent of tile supplies. The host removes claimed rows before crediting the player. A request carries the last displayed contents so a stale selection cannot claim the next row after another player acts. Solo saves retain every bag. Older worlds start with no bags and receive equipment for living actors.
 
 When the bag count exceeds 32 times the player count, the host sends the union of each player's nearest 32 bags within 700 pixels. All others stay in the simulation. The pickup distance is 46 pixels. Both the join and snapshot paths use the same filter.
+
+### NPC equipment changes
+
+The ecology tick gives combat priority. Idle faction members periodically check reachable enemy bags within 200 pixels. A route lives in the saved NPC mind. Building or terrain changes cancel it. The actor must be within 24 pixels with a clear trace to start the 0.7-second search. The optional fourth bag field is the first time NPCs can take an item. Older bags are immediately eligible.
+
+`Scavenge.exchange` checks the live contents at the end of the search and accepts only a strict improvement. The old piece replaces that row or the row disappears if the slot was empty. Rebuilding the actor's packed kit in slot order keeps existing texture cache keys immutable. Search timing and the last upgrade travel with the actor, so peers can draw progress, glints and item names without simulating the pickup. No extra RPC is needed.
 
 ## Save format
 

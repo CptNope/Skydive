@@ -37,6 +37,16 @@ The test compares living equipment with dropped records, changes weapon and armo
 
 For a live test, start a loopback host and guests at the same spot. Compare a living actor across windows. Search its bag on two guests and take the same row at once. Confirm only one inventory gains the item. Take the rest on the other guest and verify that the bag disappears for everyone. Check that **E** still handles ordinary supplies after leaving Field Loot.
 
+## NPC scavenging regression
+
+```sh
+godot --headless --path . --script res://tools/check_scavenge.gd
+```
+
+[The test](../tools/check_scavenge.gd) gives a Brute five upgrades and sends each faction to the bag. It compares sprite pixels after every exchange, verifies the old gear stays behind and checks the upgraded death drop. It also covers two NPCs competing with a player, outdated requests, blocked paths, combat interruption, mid-search saves and older three-field bags.
+
+In a four-instance loopback check, each window saw five changes to one Warden. One guest took the replaced gear. All four instances confirmed the Warden subsequently dropped the upgraded kit. To check presentation, approach a fresh bag with an idle friendly NPC nearby and cycle **V** while they search. Inspect the item name and glint in each camera.
+
 ## Solo regression checklist
 
 | Test | Actions | Pass condition |

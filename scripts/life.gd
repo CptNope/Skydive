@@ -1,4 +1,5 @@
 extends RefCounted
+const Scavenge=preload("res://scripts/scavenge.gd")
 const F = preload("res://scripts/forest.gd")
 const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
 const COLORS = ["6ee4f3","abe973","ff714f","f7b584","b28a87","ffca68"]
@@ -35,7 +36,7 @@ func wild(r):
 func hit(r,id,damage,p=null):
 	if not r.state.life.has(id): return
 	var a = r.state.life[id]
-	a.hp-=damage*r.Salvage.reduction(a)
+	a.hp-=damage*r.Salvage.reduction(a,a.kind<3)
 	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
 	a.hit=0.17
 	if a.hp>0: return
@@ -102,6 +103,9 @@ func update(r,dt):
 				continue
 		var dir=Vector2.ZERO
 		var speed=[32,22,37,34,30,0][k]
+		if k<3:
+			speed*=1.+.005*r.Salvage.perk(a,4)
+			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
 		var best=235. if k==5 else 173.
 		var target=null
 		var group=""
@@ -154,6 +158,7 @@ func update(r,dt):
 				if best<18 and group=="player": r.hurt(target,8)
 			speed=78
 		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
+			if b.has("hunt"): Scavenge.stop(a,b)
 			a.left=target.pos.x<a.pos.x
 			if b.fire<=0:
 				b.fire=[1.0,2.2,1.5,0.,0.,0.38][k]
@@ -162,10 +167,8 @@ func update(r,dt):
 				if k<3:
 					var gun=r.Salvage.item(a.kit,0)
 					tint=r.Gear.TINT[gun[2]]
-					# Keep faction combat in its original damage range.
-					var frame=r.Gear.FRAMES[gun[0]]
-					b.fire*=clampf(.79+frame[2]*.62,.82,1.2)
-					power=clampf(.84+gun[4]*.045+frame[1]*.08,.9,1.23)
+					b.fire*=Scavenge.interval(gun)*(1.-.005*r.Salvage.perk(a,3))
+					power=Scavenge.power(gun)
 					a.firing=a.pos.direction_to(target.pos)
 					a.until=s.time+.32
 					r.cue("gun",a.pos,gun[0])
@@ -176,6 +179,9 @@ func update(r,dt):
 				if group=="player": r.hurt(target,roundi(8*power))
 			if best<54: dir=target.pos.direction_to(a.pos)
 		elif k!=5:
+			if k<3:
+				if s.time<b.get("pause_until",0.): continue
+				if Scavenge.act(r,a,b,id,speed,step): continue
 			if b.plan<=0:
 				var dest=b.home+Vector2.from_angle(r.rng.randf()*TAU)*r.rng.randf_range(32,155)
 				if k==0 and r.rng.randf()<0.4: dest=r.SPAWN

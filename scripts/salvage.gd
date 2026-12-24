@@ -52,15 +52,21 @@ static func highest(items):
 	for i in range(4,items.size(),STRIDE): tier=maxi(tier,items[i])
 	return tier
 
-static func reduction(actor):
+static func perk(actor,slot):
+	for i in range(STRIDE*2,actor.kit.size(),STRIDE):
+		if 1+int((actor.kit[i]-8)/3)==slot: return Gear.bonus(item(actor.kit,i/STRIDE))
+	return 0
+
+static func reduction(actor,faction=false):
 	# Every living kit starts with its weapon followed by its chest piece.
 	if not actor.has("kit"): return 1.
-	return 1.-.01*Gear.bonus(item(actor.kit,1))
+	var helmet=perk(actor,2) if faction else 0
+	return 1.-.01*Gear.bonus(item(actor.kit,1))-.0025*helmet
 
 static func drop(state,actor,id,source):
 	if not actor.has("kit"): return
 	# Separate IDs allow several deaths and a quest item on the same tile.
-	state.drops[id]=[actor.pos,source,actor.kit.duplicate()]
+	state.drops[id]=[actor.pos,source,actor.kit.duplicate(),state.time+2.]
 
 static func restore(state):
 	state.merge({"drops":{}})

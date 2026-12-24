@@ -70,7 +70,7 @@ Look for a satchel with a colored arrow where a faction member or infected fell.
 
 A dropped gun keeps its frame, maker, element, attachment, rarity and level. Armor keeps its shell and fitting. Every actor carries a weapon and chest piece. Helmets, packs and boots vary. Faction clothing and cosmetic accessories stay with the character. The infected carry guns but still attack up close. Cinderhorn drops its own gear in addition to any successful defense reward.
 
-Leave an item behind for a teammate or return later in the same run. **Solo** pauses during a search and saves the remaining contents with the world. **Co-op** stays live. Only the first player to claim a piece receives it, so give your teammate cover and agree on who gets the gear.
+A nearby [NPC can take upgrades](FIELDCRAFT.md#npc-scavenging) from an enemy bag after two seconds. If a teammate wants a particular item, cover them while they collect it. **Solo** pauses during a search and saves the remaining contents with the world. **Co-op** stays live. Only the first successful claim receives the item.
 
 ## Campfire defense
 

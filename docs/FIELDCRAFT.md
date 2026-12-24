@@ -77,3 +77,20 @@ Stand on an empty tile or garden bed before sowing. Each harvest gives three uni
 - **Deer** flee danger. **Boars** can charge when cornered. A player hunt yields two meat, or four with Hunter.
 
 The district continues simulating outside the camera. Check the map's radio log when you hear fighting or arrive at an empty cache.
+
+## NPC scavenging
+
+![A Warden's new helmet and its purple item label in first person](images/scavenging.png)
+
+After a fight, watch for **SEARCHING** over a character beside a bag. The bar fills as they inspect a piece. A brief glint and a label in the item's rarity color announce each upgrade. Look at the character's back to see a new pack.
+
+| Who | Which bags they search |
+| --- | --- |
+| Wardens and Growers | Raiders, infected and Cinderhorn |
+| Raiders | Wardens, Growers, infected and Cinderhorn |
+
+A fresh bag gives survivors a two-second head start. NPCs scan roughly six tiles around them and have to walk to the bag. They stop searching to fight. Zombies, animals and sentries leave bags alone.
+
+An NPC compares guns by sustained damage using faction combat stats. A faster gun can beat a rarer one. Wearables fill empty slots or replace pieces with a lower bonus. Chest armor and helmets reduce incoming damage, packs shorten firing intervals and boots increase speed.
+
+**Follow the equipment.** If a Warden replaces a revolver with a Brute's belt gun, the revolver goes into the Brute's bag. Search with **Z** to take it. If the Warden later dies, you can recover whatever they had equipped then. Bags can change while you are looking in co-op. A solo search pauses the simulation.

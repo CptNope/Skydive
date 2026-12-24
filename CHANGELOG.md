@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## NPC scavenging
+
+- Added [scavenging](docs/FIELDCRAFT.md#npc-scavenging) for Wardens, Growers and Raiders. NPCs approach enemy bags, stop to fight and equip upgrades one at a time.
+- The wearer changes appearance on every peer. A search bar, colored item name and brief glint mark the swap. Replaced items stay in the bag.
+- Added [checks for NPC upgrades](tools/check_scavenge.gd), including interrupted searches, older bags, visual changes and competing claims.
+
 ## Field loot
 
 - Wardens, Growers, Raiders, Walkers, Runners, Brutes and Cinderhorn now wear randomized, recoverable equipment. Faction weapons affect combat. Infected still attack up close.

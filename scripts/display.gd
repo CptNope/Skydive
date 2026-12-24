@@ -464,6 +464,38 @@ func overlay():
 	button(219,220,202,"MAIN MENU")
 	center(320,260,mixer.summary(),DIM)
 
+func scavenging():
+	var hero=state.players[local_id]
+	for id in state.life:
+		var a=state.life[id]
+		if not a.has("upgrade") and not a.has("searching"): continue
+		var pos=shown[str(id)+"life"]
+		var d=hero.pos.distance_to(pos)
+		if d>410 or (spatial() and map.trace(hero.pos,hero.pos.direction_to(pos),d)<d): continue
+		var top=fx.project(self,pos,1.12 if spatial() else 1.5)
+		if not Rect2(0,25,640,319).has_point(top): continue
+		var text="SEARCHING"
+		var col=MINT
+		var progress=clampf(1.-(a.get("searching",state.time)-state.time)/Life.Scavenge.SEARCH,0.,1.)
+		if a.has("upgrade"):
+			var g=a.upgrade[1]
+			col=Color(Gear.COLORS[g[4]])
+			text="+ "+Gear.title(g)
+			var age=state.time-a.upgrade[0]
+			progress=1.-clampf(age/Life.Scavenge.SHOW,0.,1.)
+			if age<.64:
+				var foot=fx.project(self,pos,.5)
+				for i in 5:
+					var spark=foot+Vector2.from_angle(i*TAU/5.-.9)*(9.+age*22.)-Vector2(0,age*14)
+					box(spark.x-1,spark.y,3,1,col)
+					box(spark.x,spark.y-1,1,3,col)
+		var w=6*text.length()+10
+		var x=clampi(roundi(top.x),w/2,640-w/2)
+		var y=roundi(top.y)-16
+		box(x-w/2,y,w,14,PANEL)
+		center(x,y+2,text,col)
+		box(x-w/2,y+12,roundi(w*progress),2,col)
+
 func _draw():
 	buttons.clear()
 	if state.is_empty():
@@ -478,6 +510,7 @@ func _draw():
 			ground()
 		fx.sky(self)
 		fx.action(self)
+		if screen=="play": scavenging()
 		hud()
 		if screen=="play":
 			fx.status(self)

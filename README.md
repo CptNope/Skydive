@@ -22,6 +22,12 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 
 > **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
+## Watch NPCs gear up
+
+A Warden can take a Brute's gun, put on its armor and leave the old pieces in the bag. Look for **SEARCHING**, then watch the gear change as each item name flashes above the character. [See which bags each faction searches](docs/FIELDCRAFT.md#npc-scavenging).
+
+![A Warden equipping a Luna Sallet from a Brute's bag beside the radio](docs/images/scavenging.png)
+
 ## Loot their gear
 
 See a Raider carrying a rare rifle? Once they fall, move to the bag and press **Z**. Compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
