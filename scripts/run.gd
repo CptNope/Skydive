@@ -27,6 +27,7 @@ func _init(world_seed):
 	state.broken.resize(Forest.N*Forest.N)
 	Beacon.init(state)
 	state.merge({"sounds":[],"sound_id":0})
+	Life.Settlement.setup(self)
 	ecology.populate(self)
 
 func join(id):
@@ -609,6 +610,7 @@ func read_run(path):
 	state.merge({"sounds":[],"sound_id":0})
 	map=Forest.new(state.seed)
 	map.apply_changes(state)
+	Life.Settlement.setup(self)
 	rng.state=data[2]
 	timer=data[3]
 	serial=data[4]
@@ -647,6 +649,7 @@ func hit_build(c,amount,worker=null):
 		worker.bag[0]+=t[3]
 		message(worker,"MATERIALS RECOVERED")
 	structure(c,6 if a[0]==9 else -1)
+	if a.size()>2: Life.Settlement.recount(self,a[2])
 
 func occupied(c):
 	var at=map.pos(c)

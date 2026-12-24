@@ -78,6 +78,37 @@ Stand on an empty tile or garden bed before sowing. Each harvest gives three uni
 
 The district continues simulating outside the camera. Check the map's radio log when you hear fighting or arrive at an empty cache.
 
+## Faction settlements
+
+Press **M** to locate the Wardens (W), Growers (G) and Raiders (R). Each settlement row shows wood, stone, scrap, the number of items made and ten marks for construction progress. Click a row or press **V** to watch the crew at work.
+
+![District map with three settlements and their stock and crafting totals](images/settlements.png)
+
+Use **Left** and **Right** to switch camps and **Z** to zoom. **M** returns to the district map. **Esc** returns to play. The live view hides loose loot so you can follow the workers. **Time runs while you watch**, even solo. Take cover first. A hit returns you to your survivor.
+
+### From cabin to fort
+
+1. **Camp** starts with empty stores. Workers walk to a fir or rock and harvest it. A load brings five wood and one scrap or five stone and three scrap. Only delivered loads count. Workers stop for combat and can lose cargo if killed.
+2. **Workshop** opens after a worker spends four wood and one scrap. A supply depot costs three wood and one scrap. The crew adds four timber defenses at three wood apiece.
+3. **Outpost** has all six structures. Each timber defense can be rebuilt in stone for three stone and one scrap.
+4. **Fort** has four stone battlements. Workers still craft, gather supplies when needed and rebuild destroyed structures. Removing a workshop stops production until they replace it.
+
+![The Growers' green banners and an NPC equipping a new helmet](images/growers-fort.png)
+
+Building takes time and materials. Fighting, blocked paths, loot or depleted resources can slow a crew down. Workers try alternate sites when a pickup, crop or player structure occupies a planned tile. The three faction sites are separate from the fuse cabins.
+
+### What the workshop makes
+
+| Item | Wood | Stone | Scrap |
+| --- | --- | --- | --- |
+| Weapon | 1 | 1 | 2 |
+| Chest armor | 1 | 2 | 1 |
+| Helmet | 0 | 1 | 1 |
+| Pack | 2 | 0 | 1 |
+| Boots | 1 | 0 | 1 |
+
+Wardens favor guns and armor early, Growers prioritize packs and boots, and Raiders start with weapons and mobility. A worker skips pieces that would not improve their loadout. Higher settlement stages raise the level and rarity of crafted equipment. Workers equip each new piece immediately. Replaced gear goes into a bag at the worker's feet, ready to [search with Z](PLAYING.md#search-the-fallen). Their current gear remains recoverable on death.
+
 ## NPC scavenging
 
 ![A Warden's new helmet and its purple item label in first person](images/scavenging.png)

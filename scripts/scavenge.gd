@@ -62,14 +62,18 @@ static func exchange(r,a,id):
 	rest.append_array(bag[2].slice(offset+Salvage.STRIDE))
 	if rest.is_empty(): s.drops.erase(id)
 	else: bag[2]=rest
+	equip(r,a,parts,g)
+	return true
+
+static func equip(r,a,parts,g):
+	var slot=Gear.slot(g)
 	# Build a new array in slot order. Never mutate a sprite cache key.
 	parts[slot]=g
 	var kit=PackedByteArray()
 	for part in parts: kit.append_array(PackedByteArray(part))
 	a.kit=kit
-	a.upgrade=[s.time,g]
+	a.upgrade=[r.state.time,g]
 	r.cue("click",a.pos)
-	return true
 
 static func stop(a,b):
 	a.erase("searching")

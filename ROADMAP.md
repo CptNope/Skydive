@@ -11,7 +11,7 @@ Skydive has a playable rescue mission and an optional boss fight. The next prior
 | Survival | Seeded districts, six cabins, rescue, campfire waves and Cinderhorn | One district and one main escape route |
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
-| World | Faction activity, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
+| World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
 | Co-op | Direct host plus up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
 | Persistence | Manual solo save and resume | One slot, direct overwrite, no fallback |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
@@ -40,7 +40,7 @@ Skydive has a playable rescue mission and an optional boss fight. The next prior
 
 **Goal.** Make staying after the first successful defense an interesting choice.
 
-- Give factions visible supply needs, contracts and reactions to damage, trade and rescue. Let players discover who attacked an outpost and why.
+- Turn existing stock levels and rebuilding work into faction contracts and reactions to trade and rescue. Let players discover who attacked an outpost and why.
 - Link harvests, grazing, population recovery and weather. Add storage access rules and repair priorities for a shared base.
 - Add favorites and scrap protection, saved character kits and a preview of weapon changes before spending scarce materials.
 

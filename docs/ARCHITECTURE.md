@@ -13,6 +13,8 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
+| [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
+| [camp_art.gd](../scripts/camp_art.gd) | Faction flags, workshop, stores, barricade and tower sprites | `setup` |
 | [scavenge.gd](../scripts/scavenge.gd) | Enemy bag selection, routes, combat ratings and single-item exchanges | `act`, `choose`, `value`, `exchange` |
 | [salvage.gd](../scripts/salvage.gd) | Actor equipment, bags and shared pickup validation | `roll`, `drop`, `snapshot`, `collect` |
 | [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
@@ -75,6 +77,14 @@ When the bag count exceeds 32 times the player count, the host sends the union o
 The ecology tick gives combat priority. Idle faction members periodically check reachable enemy bags within 200 pixels. A route lives in the saved NPC mind. Building or terrain changes cancel it. The actor must be within 24 pixels with a clear trace to start the 0.7-second search. The optional fourth bag field is the first time NPCs can take an item. Older bags are immediately eligible.
 
 `Scavenge.exchange` checks the live contents at the end of the search and accepts only a strict improvement. The old piece replaces that row or the row disappears if the slot was empty. Rebuilding the actor's packed kit in slot order keeps existing texture cache keys immutable. Search timing and the last upgrade travel with the actor, so peers can draw progress, glints and item names without simulating the pickup. No extra RPC is needed.
+
+### Settlement simulation
+
+The host places three camp records at cabin sites 1, 3 and 5. Each stores a layout, wood/stone/scrap vector, stage, timers and counters. The ecology mind holds a worker's route and job. The visible actor carries cargo and timed work progress. Existing solo saves initialize empty camps around the original cabins.
+
+The worker walks to an adjacent tile. Completion rechecks resources or the building footprint before committing changes. Existing terrain destruction and structure revisions drive collision and replication. A faction structure appends owner and role to the standard type and durability pair. After removing one, recompute the stage. Timber walls test neighbor connectivity before placement.
+
+The workshop charges the camp and calls the same equip path as scavenging. Replaced pieces use a new positive drop ID from the shared serial. The watch screen changes the local camera and sends idle input. Damage exits the view. It does not suspend host ticks or teleport the player.
 
 ## Save format
 

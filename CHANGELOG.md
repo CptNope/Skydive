@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Faction construction
+
+- Wardens, Growers and Raiders now harvest trees and rocks, haul supplies, build workshops and depots, and replace timber defenses with stone.
+- Workers spend faction supplies to make equipment upgrades. Replaced pieces stay in searchable bags. A lost workshop stops crafting until the crew rebuilds it.
+- Added [live camp views](docs/FIELDCRAFT.md#faction-settlements), district stock reports, local save support and [simulation checks](tools/check_settlements.gd).
+
 ## NPC scavenging
 
 - Added [scavenging](docs/FIELDCRAFT.md#npc-scavenging) for Wardens, Growers and Raiders. NPCs approach enemy bags, stop to fight and equip upgrades one at a time.

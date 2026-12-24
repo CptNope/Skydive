@@ -1,4 +1,5 @@
 extends RefCounted
+const Settlement=preload("res://scripts/settlement.gd")
 const Scavenge=preload("res://scripts/scavenge.gd")
 const F = preload("res://scripts/forest.gd")
 const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
@@ -134,7 +135,7 @@ func update(r,dt):
 					best=d
 					target=p
 					group="player"
-		if k==1 and b.work<=0:
+		if k==1 and b.work<=0 and not b.has("job"):
 			b.work=8.
 			var c=r.map.cell(a.pos)
 			for plant in s.plots:
@@ -146,7 +147,7 @@ func update(r,dt):
 				s.plots.erase(c)
 				s.food+=1
 				news(r,"GROWERS STORED A HARVEST")
-			elif not s.loot.has(c) and not s.plots.has(c) and s.plots.size()<45:
+			elif not s.loot.has(c) and not s.builds.has(c) and not s.plots.has(c) and s.plots.size()<45 and not (c-s.camps[1].at in s.camps[1].layout):
 				s.plots[c]=[0,s.time+16,true]
 		if target!=null and k in [3,4] and best<112:
 			if b.fire<=0:
@@ -159,6 +160,7 @@ func update(r,dt):
 			speed=78
 		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
 			if b.has("hunt"): Scavenge.stop(a,b)
+			if b.has("job"): Settlement.cancel(a,b)
 			a.left=target.pos.x<a.pos.x
 			if b.fire<=0:
 				b.fire=[1.0,2.2,1.5,0.,0.,0.38][k]
@@ -181,7 +183,11 @@ func update(r,dt):
 		elif k!=5:
 			if k<3:
 				if s.time<b.get("pause_until",0.): continue
+				var crew=b.home.distance_to(r.map.pos(s.camps[k].at))<84.
+				if crew and (b.has("job") or a.has("cargo")):
+					if Settlement.work(r,a,b,speed,step): continue
 				if Scavenge.act(r,a,b,id,speed,step): continue
+				if crew and Settlement.work(r,a,b,speed,step): continue
 			if b.plan<=0:
 				var dest=b.home+Vector2.from_angle(r.rng.randf()*TAU)*r.rng.randf_range(32,155)
 				if k==0 and r.rng.randf()<0.4: dest=r.SPAWN

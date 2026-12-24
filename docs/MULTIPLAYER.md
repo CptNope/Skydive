@@ -47,6 +47,8 @@ One player collecting a cache removes it from the district. Team fuses help ever
 
 [Field loot](PLAYING.md#search-the-fallen) is shared. Take individual items with **Enter** and leave the rest for teammates. [Scavenging NPCs](FIELDCRAFT.md#npc-scavenging) can claim upgrades too. When a bag changes, requests for the previous list expire. Check the refreshed list before trying again.
 
+Faction buildings, materials and equipment are shared. Each player can [watch a different camp](FIELDCRAFT.md#faction-settlements). The host runs all three crews. Use matching project revisions.
+
 **Co-op does not pause.** Cover a teammate who is using the workbench. A host leaving ends the session. Disconnecting discards the departing character and inventory. Rejoining starts a new character. F5/F9 persistence is solo only. After a result, the host can start a new run for connected players.
 
 ## Connection checks

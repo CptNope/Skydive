@@ -47,6 +47,16 @@ godot --headless --path . --script res://tools/check_scavenge.gd
 
 In a four-instance loopback check, each window saw five changes to one Warden. One guest took the replaced gear. All four instances confirmed the Warden subsequently dropped the upgraded kit. To check presentation, approach a fresh bag with an idle friendly NPC nearby and cycle **V** while they search. Inspect the item name and glint in each camera.
 
+## Settlement regression
+
+```sh
+godot --headless --path . --script res://tools/check_settlements.gd
+```
+
+[The settlement test](../tools/check_settlements.gd) simulates four minutes on seed 47310 with a protected test survivor. It checks delivery and construction progress, collision, routes to fuses, stock costs, all five equipment slots, active job saves, legacy camp defaults and rebuilding after workshop loss.
+
+In the live game press **M**, choose a row, cycle through three camps, zoom, return to the map and exit to the previous camera. Verify the clock runs while watching and damage interrupts viewing. A four-instance accelerated loopback run checked all four stages on each peer, including collision and matching craft counts.
+
 ## Solo regression checklist
 
 | Test | Actions | Pass condition |

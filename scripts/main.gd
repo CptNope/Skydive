@@ -170,7 +170,7 @@ func hello():
 func begin(snapshot):
 	if mode!="CLIENT":
 		return
-	if not snapshot.has("drops") or not snapshot.players.has(local_id) or not snapshot.players[local_id].has("worn") or not Looks.valid(snapshot.players[local_id].get("style",null)):
+	if not snapshot.has("camps") or not snapshot.has("drops") or not snapshot.players.has(local_id) or not snapshot.players[local_id].has("worn") or not Looks.valid(snapshot.players[local_id].get("style",null)):
 		reset_net()
 		page("join")
 		status="MATCH THE HOST GAME VERSION"
@@ -276,6 +276,7 @@ func _physics_process(dt):
 		var cmd = command()
 		steer.rpc_id(1,cmd[0],cmd[1],cmd[2])
 		net_time = 0.032
+	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
 	if state.result!="" and screen!="end":
 		page("end")
 
@@ -454,7 +455,21 @@ func loot_input(event):
 			if clicked: take_drop(i)
 			return
 
+func watch_camp(index):
+	watch_kind=posmod(index,3)
+	buffered=0
+	page("watch")
+
 func book_input(event):
+	if book_tab==3:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:
+			watch_camp(watch_kind)
+			return
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			for k in 3:
+				if Rect2(277,103+29*k,295,26).has_point(event.position):
+					watch_camp(k)
+					return
 	if book_tab==6:
 		loot_input(event)
 		return
@@ -556,6 +571,16 @@ func _input(event):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F6,KEY_F7,KEY_F8]:
 		mixer.adjust(event.keycode)
 		sound_notice=elapsed+2.2
+		return
+	if screen=="watch":
+		if event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_LEFT,KEY_A: watch_camp(watch_kind-1)
+				KEY_RIGHT,KEY_D: watch_camp(watch_kind+1)
+				KEY_Z: watch_zoom=not watch_zoom
+				KEY_M: open_book(3)
+				KEY_ESCAPE,KEY_TAB,KEY_V: page("play")
+		if event is InputEventMouseButton and event.pressed and Rect2(580,0,60,37).has_point(event.position): page("play")
 		return
 	if screen=="play":
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:

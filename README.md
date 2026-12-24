@@ -22,6 +22,14 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 
 > **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
+## Watch a settlement grow
+
+Press **M** and click a faction or press **V** to watch its crew at work. Switch camps with the arrow keys and zoom with **Z**. Your survivor stays vulnerable. Press **Esc** to return.
+
+![The Wardens reinforcing their cabin with a smithy, supplies and stone battlements](docs/images/fort.png)
+
+[How settlements grow](docs/FIELDCRAFT.md#faction-settlements) covers harvesting, workshop recipes, equipment and rebuilding after a raid.
+
 ## Watch NPCs gear up
 
 A Warden can take a Brute's gun, put on its armor and leave the old pieces in the bag. Look for **SEARCHING**, then watch the gear change as each item name flashes above the character. [See which bags each faction searches](docs/FIELDCRAFT.md#npc-scavenging).

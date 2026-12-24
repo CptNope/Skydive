@@ -164,6 +164,16 @@ func homes(map,s):
 	for c in s.builds:
 		var k=s.builds[c][0]
 		var p=point(map.pos(c))
+		var tile=s.builds[c]
+		if tile.size()>2 and k in [0,1]:
+			var trim=Life.COLORS[tile[2]]
+			cube(structures,p+Vector3.UP*.78,Vector3(1.01,.12,1.01),trim)
+			if k==1:
+				for side in [-1,1]:
+					for z in [-1,1]:
+						cube(structures,p+Vector3(.37*side,1.18,.37*z),Vector3(.24,.29,.24),"9494a5")
+				cube(structures,p+Vector3.UP*1.5,Vector3(.06,1.08,.06),"653c35")
+				cube(structures,p+Vector3(.26,1.86,0),Vector3(.5,.33,.05),trim)
 		var colors=["935433","696477","bc7236","ae7858","e97841","462c26","356782","776047","86533f","b4865d","b37946"]
 		if k in [0,1,2,7]:
 			cube(structures,p+Vector3.UP*0.5,Vector3(0.99,1,0.99),colors[k])
@@ -249,6 +259,11 @@ func refresh(game,mode,dir):
 		shade(at)
 		show_sprite("loot"+str(s.loot[c]),at,0.38+sin(game.elapsed*4)*0.04)
 
+	for c in s.builds:
+		var tile=s.builds[c]
+		if tile.size()<=2 or tile[3]>=2: continue
+		var at=map.pos(c)
+		if at.distance_to(p)<=650: show_sprite("camp%d%d"%[tile[2],tile[3]],at,.82)
 	for id in game.visible_drops:
 		if not s.drops.has(id): continue
 		var bag=s.drops[id]

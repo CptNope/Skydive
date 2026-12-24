@@ -39,8 +39,10 @@ var editing_search=false
 var tool_index = 0
 
 func spatial():
-	return view_mode!=0 and screen!="build" and not state.is_empty()
+	return view_mode!=0 and screen not in ["build","watch"] and not state.is_empty()
 var book_tab = 0
+var watch_kind=0
+var watch_zoom=false
 const Salvage=preload("res://scripts/salvage.gd")
 var visible_drops=[]
 var close_bags=[]
@@ -52,6 +54,7 @@ const Life = preload("res://scripts/life.gd")
 
 func load_art():
 	fx.setup(art)
+	preload("res://scripts/camp_art.gd").new().setup(art)
 	wardrobe.setup()
 	for f in 3: wardrobe.boss_frames.append(art["horn"+str(f)].get_image())
 	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","logo","ridge","radio","rock","hut","type"]
@@ -172,6 +175,7 @@ func update_camera(dt):
 					walking_until[key]=state.time+.18
 			shown[key] = target
 	camera = (shown[str(local_id)+"players"]-Vector2(320,190)).round()
+	if screen=="watch": camera=map.pos(state.camps[watch_kind].at)-Vector2(320,177)
 
 func shadow(p,w):
 	box(p.x-w,p.y-3,w*2,6,Color("0c192291"))
@@ -232,7 +236,7 @@ func ground():
 				for i in 8: box(p.x-11+(i*13)%21,p.y-7+(i*7)%16,5,2,Color("69534c"))
 			if state.builds.has(cell):
 				var structure=state.builds[cell]
-				if structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure])
+				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure])
 				else: draw_build(p,structure)
 			if state.plots.has(cell):
 				var crop=state.plots[cell]
@@ -251,10 +255,12 @@ func ground():
 			var v = Vector2.from_angle(i*2.4)*minf(5+i,(state.time-mark[1])*100)
 			box(p.x+v.x,p.y+v.y,3,2,Color("932f35"))
 	for id in visible_drops:
+		if screen=="watch": break
 		if not state.drops.has(id): continue
 		var bag=state.drops[id]
 		items.append([bag[0].round()-camera,"fallen",bag,id])
 	for c in state.loot:
+		if screen=="watch": break
 		items.append([map.pos(c)-camera,"loot"+str(state.loot[c])])
 	for group in ["players","mobs","life"]:
 		for id in state[group]:
@@ -282,7 +288,7 @@ func ground():
 			var tex = art[key]
 			var tint = Color.WHITE
 			var above = Vector2(320,190)-p
-			if above.y<=0 and above.y> -tex.get_height() and absf(above.x)<tex.get_width()*0.53:
+			if screen!="watch" and above.y<=0 and above.y> -tex.get_height() and absf(above.x)<tex.get_width()*0.53:
 				tint.a = 0.46
 			if key.begins_with("loot"):
 				p = p+Vector2(0,roundf(2*sin(elapsed*4)))
@@ -468,15 +474,22 @@ func scavenging():
 	var hero=state.players[local_id]
 	for id in state.life:
 		var a=state.life[id]
-		if not a.has("upgrade") and not a.has("searching"): continue
+		if not a.has("upgrade") and not a.has("searching") and not a.has("labor") and not a.has("cargo"): continue
 		var pos=shown[str(id)+"life"]
 		var d=hero.pos.distance_to(pos)
-		if d>410 or (spatial() and map.trace(hero.pos,hero.pos.direction_to(pos),d)<d): continue
-		var top=fx.project(self,pos,1.12 if spatial() else 1.5)
+		if (screen!="watch" and d>410) or (spatial() and map.trace(hero.pos,hero.pos.direction_to(pos),d)<d): continue
+		var top=fx.project(self,pos,1.12 if spatial() or screen=="watch" else 1.5)
 		if not Rect2(0,25,640,319).has_point(top): continue
 		var text="SEARCHING"
 		var col=MINT
 		var progress=clampf(1.-(a.get("searching",state.time)-state.time)/Life.Scavenge.SEARCH,0.,1.)
+		if a.has("cargo"):
+			text="HAUL WOOD" if a.cargo.x else "HAUL STONE"
+			col=GOLD
+		if a.has("labor"):
+			text=Life.Settlement.LABELS[a.labor[0]]
+			col=Color(Life.COLORS[a.kind])
+			progress=clampf((state.time-a.labor[1])/a.labor[2],0.,1.)
 		if a.has("upgrade"):
 			var g=a.upgrade[1]
 			col=Color(Gear.COLORS[g[4]])
@@ -496,12 +509,39 @@ func scavenging():
 		center(x,y+2,text,col)
 		box(x-w/2,y+12,roundi(w*progress),2,col)
 
+func camp_view():
+	var camp=state.camps[watch_kind]
+	var color=Color(Life.COLORS[watch_kind])
+	var zoom=1.5 if watch_zoom else 1.
+	draw_set_transform(Vector2(320,177)*(1.-zoom),0,Vector2.ONE*zoom)
+	ground()
+	scavenging()
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	box(0,0,640,37,DARK)
+	box(0,36,640,1,color)
+	label(14,11,Life.Settlement.NAMES[watch_kind],color,2)
+	label(119,15,"/  "+Life.Settlement.STAGES[camp.stage],IVORY)
+	for i in 10:
+		box(205+i*10,15,8,6,color if i<camp.built else Color("35394c"))
+	box(337,15,5,5,RED)
+	label(349,14,"LIVE   %02d:%02d"%[int(state.time/60.),int(state.time)%60],IVORY)
+	label(467,14,"SURVIVOR  %d HP"%state.players[local_id].hp,GOLD)
+	label(594,14,"[X]",IVORY)
+	box(0,313,640,47,DARK)
+	box(0,313,640,1,color)
+	label(14,322,"WOOD %d    STONE %d    SCRAP %d    DELIVERIES %d    CRAFTED %d"%[camp.stock.x,camp.stock.y,camp.stock.z,camp.hauls,camp.made],IVORY)
+	label(14,342,"< > SWITCH CAMP    Z ZOOM    M MAP    ESC RETURN",color)
+	label(460,342,"YOUR SURVIVOR IS EXPOSED",GOLD)
+
 func _draw():
 	buttons.clear()
 	if state.is_empty():
 		title_screen()
 	else:
 		update_camera(0.0)
+		if screen=="watch":
+			camp_view()
+			return
 		if spatial():
 			draw_texture_rect_region(art.ridge,Rect2(0,0,640,216),Rect2(310,0,132,162))
 			draw_texture(world3d.get_texture(),Vector2.ZERO)
@@ -538,8 +578,11 @@ func creature(p,a,id):
 		var aim=facing.get(str(id)+"life",Vector2.LEFT if a.left else Vector2.RIGHT)
 		if a.get("until",0.)>state.time: aim=a.firing
 		draw_person(p,wardrobe.resident(k,id,false,a.kit),aim,Sprites.pose(state.time*.63,walking_until.get(str(id)+"life",0.)>state.time,id%17))
-		box(p.x-25,p.y-48,50,11,PANEL)
-		center(p.x,p.y-46,Life.NAMES[k],col)
+		if screen=="watch":
+			box(p.x-4,p.y+1,8,2,col)
+		else:
+			box(p.x-25,p.y-48,50,11,PANEL)
+			center(p.x,p.y-46,Life.NAMES[k],col)
 	elif k<5:
 		rect.position.x-=7
 		rect.size.x=-38 if a.left else 38
@@ -588,13 +631,31 @@ func atlas(p):
 	for a in state.players.values():
 		var point=a.pos/8+Vector2(66,85)
 		draw_circle(point,3,IVORY)
-	label(282,90,"LIVE DISTRICT",GOLD,2)
-	label(282,118,"WARDENS  /  TRADE A CROP FOR 60 ROUNDS",Color(Life.COLORS[0]))
-	label(282,133,"GROWERS  /  1 SCRAP FOR FOOD   X"+str(state.food),MINT)
-	label(282,148,"RAIDERS  /  CACHES STOLEN "+str(state.stolen),RED)
-	label(282,170,"GOLD FUSE   /   PURPLE GUN   /   WHITE TEAM",IVORY)
-	label(282,189,"RADIO LOG",GOLD)
-	for i in state.feed.size(): label(282,204+13*i,state.feed[i],DIM)
+	for k in 3:
+		var camp=state.camps[k]
+		var col=Color(Life.COLORS[k])
+		var pt=Vector2(68,87)+Vector2(camp.at)*4.
+		draw_rect(Rect2(pt-Vector2(11,11),Vector2(22,22)),col,false,1.)
+		for off in camp.layout:
+			var c=camp.at+off
+			if Life.Settlement.own(state,c,k): box(66+c.x*4,85+c.y*4,4,4,col)
+		box(pt.x-4,pt.y-4,9,9,DARK)
+		center(pt.x,pt.y-3,Life.NAMES[k][0],col)
+		var y=103+29*k
+		box(277,y,295,26,Color("21263b"))
+		box(277,y,2,26,col)
+		label(284,y+4,Life.Settlement.NAMES[k]+" / "+Life.Settlement.STAGES[camp.stage],col)
+		for i in 10:
+			box(284+i*11,y+17,9,3,col if i<camp.built else Color("474b5f"))
+		for j in 4:
+			var n=camp.stock[j] if j<3 else camp.made
+			center(436+36*j,y+9,str(n),IVORY)
+	label(280,88,"SETTLEMENTS",GOLD)
+	for j in 4: center(436+36*j,88,["WOOD","STONE","SCRAP","MADE"][j],DIM)
+	label(281,195,"WARDENS  1 CROP / 60 ROUNDS",Color(Life.COLORS[0]))
+	label(281,207,"GROWERS  FOOD "+str(state.food)+"    RAIDERS  THEFTS "+str(state.stolen),MINT)
+	label(281,223,"RADIO LOG",GOLD)
+	for i in mini(5,state.feed.size()): label(281,235+11*i,state.feed[i],DIM)
 
 func search_fallen(p):
 	if not state.drops.has(loot_id): return
@@ -715,7 +776,7 @@ func book():
 			hint="CHANGE WITH ARROWS   /   R PRESETS   /   F10 EXPORT PNG   /   P CLOSE"
 		3:
 			atlas(p)
-			hint="GOLD ARROWS LEAD TO FUSES   /   GREEN LEADS TO THE RADIO"
+			hint="V OR CLICK A FACTION TO WATCH LIVE   /   GOLD FUSES   /   WHITE TEAM"
 	box(65,295,510,1,Color("49485c"))
 	label(65,304,hint,DIM)
 	if book_tab==4:
@@ -877,6 +938,10 @@ func draw_build(p,a):
 	var y=p.y-16
 	var k=a[0]
 	var t=Forest.TOOLS[k]
+	if a.size()>2:
+		draw_texture(art["camp%d%d"%[a[2],a[3]]],p-Vector2(20,48))
+		if a[1]<t[4]: box(x+3,y-34,26*a[1]/t[4],2,RED)
+		return
 	if k in [0,1,7]:
 		var surface=["98603e","72747b","796243"][0 if k==0 else (1 if k==1 else 2)]
 		var base=Color(surface)

@@ -34,6 +34,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | G | Start the optional defense beside a campfire |
 | B | Enter or leave construction |
 | Tab, I, C, M | Open character, armory, workbench or district map |
+| M then V | [Watch a faction camp](FIELDCRAFT.md#faction-settlements) live. Switch with left/right, zoom with Z, Esc to return. |
 | K | Inspect [equipped gear](ARMORY.md#equipped-gear), remove a piece or modify a selected slot |
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
@@ -42,7 +43,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |
 
-**Inside the field kit** use 1–6 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
+**Inside the field kit** use 1–6 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only. Watching a settlement resumes time. Your survivor stays in place and can take damage.
 
 **Inside construction** the mouse buttons change roles. Left places a piece, right harvests or dismantles. Use 1–9, 0 or the wheel to select tools. See [the construction table](FIELDCRAFT.md#construction-tools).
 
