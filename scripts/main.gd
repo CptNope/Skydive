@@ -6,6 +6,11 @@ const Room = preload("res://scripts/room.gd")
 const RELAY = "wss://skydive.jca2016satx.workers.dev"
 const ONLINE_STEP = .066
 var unread = {}
+# A private random ID lets a returning guest reclaim the same survivor. The host
+# keeps it to itself and never puts it in the shared state.
+var player_token = ""
+var tokens = {}
+var parked = {}
 const AUTOSAVE = 120.
 var run_id = ""
 var next_autosave = AUTOSAVE
@@ -38,6 +43,7 @@ func _ready():
 	multiplayer.peer_disconnected.connect(_left)
 	multiplayer.connection_failed.connect(_failed)
 	multiplayer.server_disconnected.connect(_failed)
+	player_token=read_token()
 	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
@@ -81,6 +87,15 @@ func read_page():
 		address=room
 		page("join")
 		status="PRESS CONNECT TO JOIN YOUR SQUAD"
+
+func read_token():
+	var at="user://player.id"
+	var text=FileAccess.get_file_as_string(at).strip_edges() if FileAccess.file_exists(at) else ""
+	if text.length()==32 and text.is_valid_hex_number(): return text
+	text=Crypto.new().generate_random_bytes(16).hex_encode()
+	var file=FileAccess.open(at,FileAccess.WRITE)
+	if file: file.store_string(text)
+	return text
 
 func invite():
 	return "http"+relay.trim_prefix("ws")+"/?room="+room_code
@@ -137,6 +152,8 @@ func reset_net():
 	ready_ids.clear()
 	last_input.clear()
 	unread.clear()
+	tokens.clear()
+	parked.clear()
 	room_code = ""
 	mode = ""
 	local_id = 1
@@ -189,6 +206,7 @@ func new_world():
 	facing.clear()
 	walking_until.clear()
 	run.join(1)
+	parked.clear()
 	bind_run(0,"",new_id())
 	for id in ready_ids:
 		run.join(id)
@@ -369,7 +387,7 @@ func connect_to_game():
 
 func _connected():
 	local_id = multiplayer.get_unique_id()
-	hello.rpc_id(1)
+	hello.rpc_id(1,player_token)
 
 func _failed():
 	var why="HOST UNAVAILABLE OR DISCONNECTED"
@@ -378,6 +396,8 @@ func _failed():
 		keep_playing.call_deferred()
 		return
 	var hosting=mode=="ONLINE"
+	# The code stays in the field, so one press rejoins the same room.
+	if Room.is_code(address) and not hosting and not state.is_empty() and why=="CONNECTION LOST": why="CONNECTION LOST / CONNECT TO REJOIN"
 	reset_net()
 	page("host" if hosting else "join")
 	status = why
@@ -391,6 +411,8 @@ func keep_playing():
 		if id!=1: run.leave(id)
 	ready_ids.clear()
 	last_input.clear()
+	tokens.clear()
+	parked.clear()
 	room_code=""
 	mode="SOLO"
 	next_autosave=state.time
@@ -400,15 +422,29 @@ func _left(id):
 	if run:
 		ready_ids.erase(id)
 		last_input.erase(id)
-		run.leave(id)
+		var token=tokens.get(id,"")
+		tokens.erase(id)
+		var record=run.park(id)
+		if record!=null and token!="" and state.result=="":
+			parked[token]=record
+			run.ecology.news(run,"P%d DISCONNECTED / GEAR KEPT"%(record.player.slot+1))
 
 @rpc("any_peer","call_remote","reliable")
-func hello():
+func hello(token:String):
 	var id = multiplayer.get_remote_sender_id()
-	if not run or ready_ids.has(id) or run.state.players.size()>=4:
-		return
+	if not run or ready_ids.has(id): return
+	if token.length()!=32 or not token.is_valid_hex_number(): token=""
+	var holder=tokens.find_key(token) if token!="" else null
+	if holder!=null:
+		# Usually a connection that died without saying so. Two live copies on one
+		# computer also share an ID, and the second one simply starts fresh.
+		if elapsed-last_input.get(holder,-9.)>2.: _left(holder)
+		else: token=""
+	if run.state.players.size()>=4: return
 	ready_ids[id] = []
-	run.join(id)
+	tokens[id] = token
+	if token=="" or not parked.has(token) or not run.unpark(id,parked[token]): run.join(id)
+	parked.erase(token)
 	begin.rpc_id(id,Salvage.snapshot(state))
 	print("Joined ",id," players ",state.players.size())
 

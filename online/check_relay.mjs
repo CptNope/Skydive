@@ -7,7 +7,7 @@ let failed = 0;
 const check = (ok, what) => { if (!ok) { failed++; console.error("FAILED:", what); } };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function join(room, role, v = "1") {
+function join(room, role, v = "2") {
   const ws = new WebSocket(`${base}/api/room/${room}?role=${role}&v=${v}`);
   ws.binaryType = "arraybuffer";
   const me = { ws, notes: [], got: [], closed: null, id: 0 };

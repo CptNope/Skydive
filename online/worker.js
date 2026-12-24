@@ -4,7 +4,7 @@
 // Static files (the browser build) never reach this script, so they are free.
 import { DurableObject } from "cloudflare:workers";
 
-const PROTOCOL = "1";
+const PROTOCOL = "2";
 const GUESTS = 3;
 const MAX_FRAME = 512 * 1024;
 const MAX_RATE = 60; // Messages per second. The game sends about 15.

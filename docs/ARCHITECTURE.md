@@ -52,7 +52,7 @@ Online rooms replace ENet with [room.gd](../scripts/room.gd), a `MultiplayerPeer
 
 | Path | Delivery | Payload and behavior |
 | --- | --- | --- |
-| `hello` then `begin` | Reliable, default for hello and channel 1 for begin | Host creates a player and sends initial state. Client rebuilds the seeded district and applies changes. |
+| `hello` then `begin` | Reliable, default for hello and channel 1 for begin | Guest sends a private random ID. Host creates a player or restores the one parked under that ID, then sends initial state. Client rebuilds the seeded district and applies changes. |
 | `steer` | Unreliable ordered, channel 2 | Motion, aim and ten action bits at a target interval of 0.032 seconds. Host limits motion and checks finite vectors. |
 | `request_action`, `search_inventory`, `request_build` | Reliable, channel 3 | Discrete kit, inventory and building actions. The host checks the sender. Equipping and scrapping also compare the expected weapon with the current row. |
 | `request_drop` | Reliable, channel 3 | Host checks sender, range, health, bag ID, selection and the exact remaining records before granting a pickup. |
@@ -60,7 +60,11 @@ Online rooms replace ENet with [room.gd](../scripts/room.gd), a `MultiplayerPeer
 
 `broadcast` serializes the state using `var_to_bytes`, compresses it with Zstandard and sends it as one reliable RPC per guest. ENet handles fragmentation. Each guest can have at most two unacknowledged frames. The host skips updates for a guest at that limit and sends fresh state once space returns. Other guests continue receiving frames. The limits are 70,400 compressed bytes and 131,072 decoded bytes. The receiver checks frame order, seed and simulation time. A large world can exceed them. Check serialized size before expanding replicated state.
 
-Each sound event has a monotonically increasing ID, time, cue, position and parameter. The host retains up to 40 events for about 0.36 seconds. The listener drops previously played IDs. Sound samples stay local. The protocol has no version handshake or player account identity.
+Each sound event has a monotonically increasing ID, time, cue, position and parameter. The host retains up to 40 events for about 0.36 seconds. The listener drops previously played IDs. Sound samples stay local. Online rooms compare a protocol number. Direct sessions have no version handshake. There are no player accounts.
+
+### Returning guests
+
+`Run.park` removes a player and returns their record with the full inventory. The controller stores it under the guest's private ID, outside the replicated state. `Run.unpark` restores it into a free slot. The record is erased as it is used, so items cannot be duplicated. An ID that is already playing starts a fresh survivor unless that connection has been silent for two seconds.
 
 ## Inventory and balance
 

@@ -55,6 +55,36 @@ func leave(id):
 	controls.erase(id)
 	state.players.erase(id)
 
+# Set a departed survivor aside with everything they carry. Returns null for an
+# unknown ID. Each parked record can be handed back only once by its owner.
+func park(id):
+	if not state.players.has(id): return null
+	var p=state.players[id]
+	var record={"player":p,"bag":bags[p.slot]}
+	bags.erase(p.slot)
+	leave(id)
+	return record
+
+func unpark(id,record):
+	var used=state.players.values().map(func(p):return p.slot)
+	var p=record.player
+	if p.slot in used:
+		for slot in 4:
+			if slot not in used:
+				p.slot=slot
+				break
+	if p.slot in used: return false
+	# The world moved on. They may now be inside a wall that was built meanwhile.
+	if not map.open(p.pos): p.pos=SPAWN
+	for k in ["revive","swing","dash","notice"]: p[k]=0.
+	p.moving=false
+	if p.hp>0: p.shield=maxf(p.shield,3.)
+	state.players[id]=p
+	bags[p.slot]=record.bag
+	controls[id]=IDLE
+	message(p,"WELCOME BACK")
+	return true
+
 func message(p,t):
 	p.msg = t
 	p.notice = 1.5
