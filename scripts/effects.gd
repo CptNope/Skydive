@@ -184,7 +184,7 @@ func action(d):
 		ring(d,e.target,t*Beacon.RADIUS,d.GOLD)
 		if player.pos.distance_to(e.target)<Beacon.RADIUS:
 			d.box(238,235,164,25,d.DARK)
-			d.center(320,241,"CTRL  /  DODGE",d.GOLD)
+			d.center(320,241,"T  /  DODGE" if d.web else "CTRL  /  DODGE",d.GOLD)
 			d.box(244,252,152*t,3,d.RED)
 	if s.pulse.size()>0 and s.time-s.pulse[1]<.42:
 		var t=(s.time-s.pulse[1])/.42
@@ -249,6 +249,6 @@ func status(d):
 		d.center(320,267,s.headline,d.GOLD)
 	var p=s.players[d.local_id]
 	d.box(10,278,151,18,d.PANEL)
-	d.label(17,284,"CTRL / DODGE",d.IVORY)
+	d.label(17,284,"T / DODGE" if d.web else "CTRL / DODGE",d.IVORY)
 	var ready=p.recover<=0 and p.energy>=25
 	d.label(109,284,"READY" if ready else ("TIRED" if p.energy<25 else "%.1fS"%p.recover),d.MINT if ready else d.RED)

@@ -2,7 +2,7 @@
 
 A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Search six cabins for three fuses, restore the radio and survive the 45-second rescue countdown. If the squad wants better gear first, light a campfire beacon and take on Cinderhorn.
 
-[Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
+**[Play in your browser](https://skydive.jca2016satx.workers.dev)** · [Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
 
 ![Skydive’s radio lookout at sunset, with the solo and co-op menus](docs/images/title.png)
 
@@ -12,7 +12,7 @@ A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Searc
 2. In the Godot 4.4.1 Project Manager, import `project.godot` from the extracted folder. Wait for the textures and sound files to finish importing.
 3. Press **F5 in the editor** to run the main scene, then choose **Play Solo**. For a second player on this computer, follow the [loopback instructions](docs/MULTIPLAYER.md#same-computer).
 
-The project uses GDScript and the Compatibility renderer. It needs no game plugins. The Windows launcher `Play Skydive.cmd` can use an existing Godot executable. See [setup and troubleshooting](docs/SETUP.md) for paths and commands. GitHub Pages hosts the handbook. Play the game locally in Godot.
+The project uses GDScript and the Compatibility renderer. It needs no game plugins. The Windows launcher `Play Skydive.cmd` can use an existing Godot executable. See [setup and troubleshooting](docs/SETUP.md) for paths and commands. GitHub Pages hosts the handbook. The [browser version](docs/ONLINE.md) runs on Cloudflare.
 
 ## The first three decisions
 
@@ -78,6 +78,7 @@ Each slot shows the run's name, seed, play time, level and objective before you 
 | Look up a key, revive a teammate or beat Cinderhorn | [Player guide and controls](docs/PLAYING.md) |
 | Compare classes, weapon parts or damage | [Loadouts and armory](docs/ARMORY.md) |
 | Find materials, build a shelter or grow food | [Fieldcraft and trading](docs/FIELDCRAFT.md) |
+| Play online with a room code | [Play online](docs/ONLINE.md) |
 | Host a session or reconnect | [Multiplayer](docs/MULTIPLAYER.md) |
 | Understand weather, sound effects or asset sources | [Sound and art](docs/MEDIA.md) |
 | Trace simulation, networking and save data | [Developer guide](docs/ARCHITECTURE.md) |
@@ -86,4 +87,4 @@ Each slot shows the run's name, seed, play time, level and objective before you 
 
 ## Project status
 
-This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Four instances have been tested together on loopback for appearance sync. Four separate machines and public internet play have not been verified. There is no PvP mode, account service, matchmaking, persistent multiplayer world or packaged browser game.
+This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Four instances have been tested together on loopback for appearance sync. Online rooms have been tested with four instances through a local relay and with two browsers. Long sessions between distant players have not been verified. There is no PvP mode, account service, public matchmaking or persistent multiplayer world.

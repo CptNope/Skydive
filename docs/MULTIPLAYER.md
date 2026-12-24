@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Co-op
 
-A host plays alongside up to three clients. Every player runs a separate game instance. The game uses Godot ENet over **UDP 24771**. Use the same project revision on every machine. A four-instance Windows loopback test verified character appearance updates during a zombie wave. Two instances were tested through extraction and restart. Separate-machine LAN and a full four-player run still need validation. The Wardrobe update changes the network protocol. Update all players together.
+A host plays alongside up to three clients. Every player runs a separate game instance. To play over the internet, [host an online room](ONLINE.md). This page covers direct sessions, which use Godot ENet over **UDP 24771**. Use the same project revision on every machine. A four-instance Windows loopback test verified character appearance updates during a zombie wave. Two instances were tested through extraction and restart. Separate-machine LAN and a full four-player run still need validation. The Wardrobe update changes the network protocol. Update all players together.
 
 ## Same computer
 
@@ -19,7 +19,7 @@ Choose **Host LAN** only when you intend other machines on a trusted network to 
 
 The joining player chooses **Join Co-op**, presses **Delete** to clear the default, types the host's IPv4 address and selects **Connect**. Enter the address alone. The port is fixed. On another computer, `127.0.0.1` points to that computer itself.
 
-Sessions need direct connectivity. The game provides no accounts, password, matchmaking, relay, host migration or public server browser. If local policy prevents a LAN session, use loopback for testing. These instructions require no changes to system settings.
+LAN sessions need direct connectivity. The game provides no accounts, password, matchmaking, host migration or public server browser. If local policy prevents a LAN session, use loopback for testing. These instructions require no changes to system settings.
 
 ## Command-line method
 

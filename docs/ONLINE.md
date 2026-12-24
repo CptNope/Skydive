@@ -1,0 +1,54 @@
+# Play online
+
+[Skydive](../README.md) / Online
+
+Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)**. The first visit downloads about 11 MB. A desktop browser with WebGL 2, a keyboard and a mouse is required.
+
+## Invite a squad
+
+1. Choose **Host Co-op → Host Online**. The room code appears in the lower right corner.
+2. Press **Esc** and choose **Copy Invite Link**, or read out the five letters.
+3. A friend opens the link and presses **Connect**, or chooses **Join Co-op** and types the code. Up to three can join.
+
+Browser and desktop players can share a room when both run the same revision. Room codes are not listed anywhere, but anyone who has the code can join.
+
+- **Keep the host's window in view.** The host's game runs the world. Browsers pause hidden tabs, so everyone freezes while the host's tab is hidden. After about 40 seconds the room closes.
+- **Losing the room keeps the run.** If the connection drops, the host carries on solo and can save. Guests return to the join screen.
+- **Dodge is T in the browser.** Ctrl + W closes a browser tab, so Ctrl does nothing there. T also works on desktop.
+- **Saves stay in that browser.** Clearing site data deletes them. Desktop and browser saves are separate.
+
+## How it is hosted
+
+One Cloudflare Worker, described by [wrangler.jsonc](../wrangler.jsonc), does two jobs.
+
+| Part | What it does | Free allowance |
+| --- | --- | --- |
+| Static files | Serve the browser build | Free and unlimited |
+| [Rooms](../online/worker.js) | Pass messages between a host and guests with one Durable Object per code | 100,000 requests a day for the account. Twenty incoming messages count as one |
+
+A full room sends about 60 messages a second, which is roughly nine hours of four-player play a day, or eighteen hours for pairs. Other Workers in the same account share the allowance. When it runs out, new rooms fail until midnight UTC and solo play keeps working. The relay stores nothing. It limits rooms to four players, refuses other websites, caps message size and rate, and never lets guests contact each other directly.
+
+## Deploy
+
+Cloudflare builds and deploys each push to `main` using these settings.
+
+| Setting | Value |
+| --- | --- |
+| Build command | `bash tools/build_web.sh` |
+| Deploy command | `npx wrangler deploy` |
+| Root directory | `/` |
+
+[The build script](../tools/build_web.sh) downloads Godot 4.4.1 and only the web part of its export templates. The engine file is over Cloudflare's 25 MiB limit, so it is shipped compressed and unpacked by [a small script in the page](../online/head.html).
+
+For another account, change `RELAY` in [main.gd](../scripts/main.gd) so desktop copies find your Worker. To let a copy on another website open rooms, add its origin to `ALLOWED_ORIGINS` in [wrangler.jsonc](../wrangler.jsonc).
+
+## Test it locally
+
+```sh
+bash tools/build_web.sh
+npx wrangler dev --port 8787
+node online/check_relay.mjs
+godot --headless --path . --script res://tools/check_online.gd
+```
+
+Open `http://127.0.0.1:8787` to play. [The relay checks](../online/check_relay.mjs) cover room limits, delivery order, bad data and flooding. [The online checks](../tools/check_online.gd) run four complete games through the relay.

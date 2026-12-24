@@ -1,6 +1,11 @@
 extends "res://scripts/display.gd"
 const Run = preload("res://scripts/run.gd")
 const PORT = 24771
+const Room = preload("res://scripts/room.gd")
+# Desktop builds and copies hosted on other sites use this public relay.
+const RELAY = "wss://skydive.jca2016satx.workers.dev"
+const ONLINE_STEP = .066
+var unread = {}
 const AUTOSAVE = 120.
 var run_id = ""
 var next_autosave = AUTOSAVE
@@ -33,10 +38,17 @@ func _ready():
 	multiplayer.peer_disconnected.connect(_left)
 	multiplayer.connection_failed.connect(_failed)
 	multiplayer.server_disconnected.connect(_failed)
+	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
 			roll_seed = int(arg.trim_prefix("--seed="))
-	if "--host-local" in OS.get_cmdline_user_args():
+		if arg.begins_with("--relay="): relay = arg.trim_prefix("--relay=")
+		if arg.begins_with("--join="): address = arg.trim_prefix("--join=").to_upper()
+	if "--host-online" in OS.get_cmdline_user_args():
+		start_run("ONLINE")
+	elif address!="127.0.0.1" and not web:
+		connect_to_game()
+	elif "--host-local" in OS.get_cmdline_user_args():
 		start_run("LOOPBACK")
 	elif "--join-local" in OS.get_cmdline_user_args():
 		connect_to_game()
@@ -46,8 +58,36 @@ func _ready():
 var closing=false
 var wait_for_e_release=false
 
+var relay=RELAY
+var page_url=""
+var last_keep=0.
+
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST: shutdown()
+	# A browser tab closes without asking the game, so save when it loses focus.
+	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT and web and elapsed-last_keep>20.:
+		last_keep=elapsed
+		keep_run()
+
+# The browser build talks to the site that served it. Portals such as itch.io
+# only serve files, so copies hosted there use the public relay.
+func read_page():
+	address=""
+	var origin=str(JavaScriptBridge.eval("location.origin",true))
+	var portal=["itch.zone","itch.io","github.io"].any(func(k):return origin.ends_with(k))
+	if origin.begins_with("http") and not portal: relay="ws"+origin.trim_prefix("http")
+	var room=str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('room')||''",true)).to_upper()
+	if Room.is_code(room):
+		address=room
+		page("join")
+		status="PRESS CONNECT TO JOIN YOUR SQUAD"
+
+func invite():
+	return "http"+relay.trim_prefix("ws")+"/?room="+room_code
+
+func copy_invite():
+	DisplayServer.clipboard_set(invite())
+	announce_save("INVITE LINK COPIED")
 
 func shutdown():
 	if closing: return
@@ -75,6 +115,7 @@ func page(name):
 	status = ""
 	buttons.clear()
 	update_mouse()
+	if web: JavaScriptBridge.eval("window.skydiveBusy=%s"%("false" if state.is_empty() else "true"),true)
 
 func update_mouse():
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if screen in ["play","build"] else Input.MOUSE_MODE_VISIBLE
@@ -95,6 +136,8 @@ func reset_net():
 	received = -1
 	ready_ids.clear()
 	last_input.clear()
+	unread.clear()
+	room_code = ""
 	mode = ""
 	local_id = 1
 	buffered = 0
@@ -106,6 +149,9 @@ func reset_net():
 func start_run(kind):
 	reset_net()
 	mode = kind
+	if kind=="ONLINE":
+		open_room(Room.fresh_code(),true)
+		return
 	if kind!="SOLO":
 		peer = ENetMultiplayerPeer.new()
 		if kind=="LOOPBACK":
@@ -117,6 +163,22 @@ func start_run(kind):
 			return
 		multiplayer.multiplayer_peer = peer
 	new_world()
+
+func open_room(code,hosting):
+	peer=Room.new()
+	peer.opened.connect(_room_opened.bind(hosting))
+	if peer.open(relay,code,hosting)!=OK:
+		reset_net()
+		page("host" if hosting else "join")
+		status="ONLINE SERVICE UNAVAILABLE"
+		return
+	multiplayer.multiplayer_peer=peer
+	connect_at=elapsed
+	page("connecting")
+
+func _room_opened(_id,hosting):
+	room_code=peer.code
+	if hosting: new_world()
 
 func new_world():
 	mixer.reset()
@@ -289,8 +351,12 @@ func saves_input(event):
 
 func connect_to_game():
 	reset_net()
-	if not address.is_valid_ip_address():
-		status = "ENTER AN IPV4 ADDRESS"
+	if Room.is_code(address):
+		mode="CLIENT"
+		open_room(address,false)
+		return
+	if web or not address.is_valid_ip_address():
+		status = "ENTER THE FIVE-LETTER ROOM CODE" if web else "ENTER A ROOM CODE OR IPV4 ADDRESS"
 		return
 	peer = ENetMultiplayerPeer.new()
 	if peer.create_client(address,PORT)!=OK:
@@ -306,9 +372,29 @@ func _connected():
 	hello.rpc_id(1)
 
 func _failed():
+	var why="HOST UNAVAILABLE OR DISCONNECTED"
+	if peer is Room and peer.reason!="": why=peer.reason
+	if mode=="ONLINE" and run:
+		keep_playing.call_deferred()
+		return
+	var hosting=mode=="ONLINE"
 	reset_net()
-	page("join")
-	status = "HOST UNAVAILABLE OR DISCONNECTED"
+	page("host" if hosting else "join")
+	status = why
+
+# Losing the relay must not cost the host a settlement. Carry on alone.
+func keep_playing():
+	if not run: return
+	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
+	peer=null
+	for id in state.players.keys():
+		if id!=1: run.leave(id)
+	ready_ids.clear()
+	last_input.clear()
+	room_code=""
+	mode="SOLO"
+	next_autosave=state.time
+	announce_save("ROOM LOST / CONTINUING SOLO",false)
 
 func _left(id):
 	if run:
@@ -351,7 +437,8 @@ func broadcast():
 	if ready_ids.is_empty(): return
 	var targets=[]
 	for id in ready_ids:
-		if ready_ids[id].size()<2 and peer.get_peer(id).get_state()==ENetPacketPeer.STATE_CONNECTED:
+		# A relayed round trip is longer, so allow more frames on the way.
+		if ready_ids[id].size()<(4 if peer is Room else 2) and (peer is Room or peer.get_peer(id).get_state()==ENetPacketPeer.STATE_CONNECTED):
 			targets.append(id)
 	if targets.is_empty(): return
 	var raw=var_to_bytes(Salvage.snapshot(state))
@@ -385,7 +472,9 @@ func ack_snapshot(frame:int):
 func steer(motion:Vector2,aim:Vector2,flags:int):
 	var id = multiplayer.get_remote_sender_id()
 	if run and ready_ids.has(id) and motion.is_finite() and aim.is_finite():
-		run.controls[id] = [motion.limit_length(),aim.normalized(),flags&1023]
+		# Two commands can arrive between ticks. Keep a tap from the first one.
+		unread[id] = unread.get(id,0)|(flags&1023)
+		run.controls[id] = [motion.limit_length(),aim.normalized(),unread[id]]
 		last_input[id] = elapsed
 
 func command():
@@ -416,7 +505,7 @@ func command():
 	return [motion.normalized(),aim,flags]
 
 func _physics_process(dt):
-	if screen=="connecting" and elapsed-connect_at>8:
+	if screen=="connecting" and elapsed-connect_at>(13 if peer is Room else 8):
 		_failed()
 	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves"]):
 		return
@@ -429,13 +518,14 @@ func _physics_process(dt):
 			if elapsed-last_input[id]>0.35:
 				run.controls[id] = Run.IDLE
 		run.tick(dt)
+		unread.clear()
 		if peer and net_time<=0:
 			broadcast()
-			net_time = 0.049
+			net_time = ONLINE_STEP if peer is Room else 0.049
 	elif net_time<=0:
 		var cmd = command()
 		steer.rpc_id(1,cmd[0],cmd[1],cmd[2])
-		net_time = 0.032
+		net_time = ONLINE_STEP if peer is Room else 0.032
 	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
 	if state.result!="" and screen!="end":
 		page("end")
@@ -448,8 +538,9 @@ func back():
 		"pause": page("play")
 		"saves": page(saves_from)
 		"connecting":
+			var hosting=mode=="ONLINE"
 			reset_net()
-			page("join")
+			page("host" if hosting else "join")
 		"end":
 			reset_net()
 			page("menu")
@@ -466,8 +557,9 @@ func choose(i):
 				4: page("help")
 				5: shutdown()
 		"host":
-			if i==2: back()
-			else: start_run(["LOOPBACK","LAN"][i])
+			var kinds=["ONLINE"] if web else ["ONLINE","LOOPBACK","LAN"]
+			if i>=kinds.size(): back()
+			else: start_run(kinds[i])
 		"join":
 			if i==0: connect_to_game()
 			else: back()
@@ -478,6 +570,8 @@ func choose(i):
 				new_world()
 			elif i==1 and screen=="pause" and mode=="SOLO":
 				open_saves()
+			elif i==1 and screen=="pause" and mode=="ONLINE":
+				copy_invite()
 			else:
 				var note=keep_run()
 				reset_net()
@@ -798,7 +892,8 @@ func _input(event):
 				return
 			if event.keycode==KEY_L and not event.echo: fx.effects=not fx.effects
 			if event.keycode==KEY_G and not event.echo: buffered |= 256
-			if event.keycode==KEY_CTRL and not event.echo: buffered |= 512
+			# Ctrl+W closes a browser tab, so the web build dodges with T alone.
+			if (event.keycode==KEY_T or (event.keycode==KEY_CTRL and not web)) and not event.echo: buffered |= 512
 			if event.keycode==KEY_F and not event.echo: buffered |= 64
 			if event.keycode==KEY_X: buffered |= 128
 			if event.keycode==KEY_Q: buffered |= 16
@@ -811,14 +906,26 @@ func _input(event):
 				address = address.left(-1)
 			elif event.keycode==KEY_DELETE:
 				address = ""
-			elif event.unicode>0 and char(event.unicode) in "0123456789." and address.length()<15:
-				address += char(event.unicode)
+			elif event.unicode>0:
+				var typed=char(event.unicode).to_upper()
+				var letters=address!="" and address[0] in Room.LETTERS
+				if typed in Room.LETTERS:
+					if not letters: address=""
+					if address.length()<5: address+=typed
+				elif typed in "0123456789." and not web:
+					if letters: address=""
+					if address.length()<15: address+=typed
 		if buttons.size()>0:
-			if event.keycode in [KEY_UP,KEY_W]: selected = posmod(selected-1,buttons.size())
-			if event.keycode in [KEY_DOWN,KEY_S]: selected = (selected+1)%buttons.size()
+			var typing=screen=="join"
+			if event.keycode==KEY_UP or (event.keycode==KEY_W and not typing): selected = posmod(selected-1,buttons.size())
+			if event.keycode==KEY_DOWN or (event.keycode==KEY_S and not typing): selected = (selected+1)%buttons.size()
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not event.echo: choose(selected)
 	if screen=="play":
 		if event is InputEventMouseButton and event.pressed:
+			if web and view_mode>=2 and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+				# Esc released the pointer. This click only takes it back.
+				update_mouse()
+				return
 			if event.button_index==MOUSE_BUTTON_LEFT: buffered |= 1
 			if event.button_index==MOUSE_BUTTON_RIGHT: buffered |= 32
 		return

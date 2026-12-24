@@ -10,6 +10,8 @@ const RED = Color("ff6d58")
 const PALETTE = [GOLD,Color("69e3e0"),Color("c698ff"),Color("f6ed73")]
 const PANEL = Color("111421ef")
 var elapsed = 0.0
+var web = OS.has_feature("web")
+var room_code = ""
 var local_id = 1
 var camera = Vector2.ZERO
 var state = {}
@@ -131,6 +133,7 @@ func title_screen():
 		label(x+39,121,"ZOMBIE SURVIVAL",GOLD,1,5)
 		box(x+193,124,41,1,GOLD)
 		var titles = ["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","QUIT"]
+		if web: titles.pop_back()
 		for i in titles.size():
 			button(x,150+i*30,183,titles[i],[0,5,1,2,3,4][i])
 		label(x,340,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
@@ -144,30 +147,36 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
+		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
 		for i in rows.size():
 			label(x,120+i*10,rows[i][0],IVORY)
 			label(x+105,120+i*10,rows[i][1],DIM)
 		button(x,286,223,"BACK")
 	if screen=="host":
-		label(x,95,"UP TO FOUR SURVIVORS",GOLD)
-		label(x,116,"LOOPBACK   /   SAME COMPUTER",IVORY)
-		label(x,132,"LAN		/   LOCAL NETWORK",IVORY)
-		label(x,148,"SHARE YOUR LAN IP TO INVITE FRIENDS.",DIM)
-		button(x,199,223,"HOST LOOPBACK")
-		button(x,231,223,"HOST LAN")
-		button(x,263,223,"BACK")
+		label(x,86,"UP TO FOUR SURVIVORS",GOLD)
+		label(x,106,"ONLINE     /   SHARE A ROOM CODE",IVORY)
+		if web:
+			label(x,126,"KEEP THIS WINDOW IN VIEW. THE",DIM)
+			label(x,139,"SQUAD FREEZES WHILE IT IS HIDDEN.",DIM)
+		else:
+			label(x,120,"LOOPBACK   /   SAME COMPUTER",IVORY)
+			label(x,134,"LAN        /   LOCAL NETWORK",IVORY)
+		button(x,163,223,"HOST ONLINE")
+		if not web:
+			button(x,195,223,"HOST LOOPBACK")
+			button(x,227,223,"HOST LAN")
+		button(x,195 if web else 259,223,"BACK")
 	if screen=="join":
-		label(x,98,"HOST IPV4 ADDRESS",GOLD)
+		label(x,98,"ROOM CODE" if web else "ROOM CODE OR IPV4 ADDRESS",GOLD)
 		box(x,119,223,27,Color("303146"))
 		label(x+10,129,address+("_" if sin(elapsed*5)>0 else ""))
-		label(x,157,"DEL TO CLEAR   /   UDP 24771",DIM)
+		label(x,157,"DEL TO CLEAR",DIM)
 		button(x,228,223,"CONNECT")
 		button(x,260,223,"BACK")
 	if screen=="connecting":
-		label(x,128,"CONTACTING "+address,GOLD)
+		label(x,128,"OPENING A ROOM" if mode=="ONLINE" else "CONTACTING "+address,GOLD)
 		button(x,251,223,"CANCEL")
-	label(x,178,status,RED)
+	label(x,302 if screen=="host" else 178,status,MINT if status.begins_with("PRESS") else RED)
 
 func update_camera(dt):
 	if shown.size()>512:
@@ -456,7 +465,7 @@ func hud():
 		box(171,328,298,20,PANEL)
 		center(320,334,"WASD MOVE / LMB FIRE / E LOOT / X HARVEST")
 	box(490,328,140,22,PANEL)
-	center(560,335,mode+"  /  #"+str(state.seed),DIM)
+	center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
 	if screen=="play":
 		var m = Vector2(320,180) if view_mode>=2 else get_local_mouse_position().round()
 		for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
@@ -473,14 +482,14 @@ func overlay():
 	center(320,103,heading,GOLD,2)
 	center(320,134,"FUSES %d/3   /   KILLS %d   /   %dS"%[state.cells,state.kills,int(state.time)])
 	if mode!="SOLO":
-		var msg = "SESSION LIVE  /  UDP 24771" if paused else "WAIT FOR HOST TO RESTART"
+		var msg = ("ROOM CODE  "+room_code if room_code!="" else "SESSION LIVE  /  UDP 24771") if paused else "WAIT FOR HOST TO RESTART"
 		if not paused and mode!="CLIENT": msg = "SQUAD SIZE  "+str(state.players.size())
 		center(320,157,msg,DIM)
 	else:
 		center(320,157,"WORLD SEED "+str(state.seed),DIM)
-	if paused and mode=="SOLO":
+	if paused and mode in ["SOLO","ONLINE"]:
 		button(219,173,202,"RESUME")
-		button(219,204,202,"SAVE RUN")
+		button(219,204,202,"SAVE RUN" if mode=="SOLO" else "COPY INVITE LINK")
 		button(219,235,202,"MAIN MENU")
 	else:
 		if paused or mode!="CLIENT":

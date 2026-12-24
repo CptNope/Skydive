@@ -11,6 +11,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [main.gd](../scripts/main.gd) | Screen transitions, input, co-op transport, launch options | `_ready`, `command`, `_physics_process`, `broadcast`, `sync` |
 | [run.gd](../scripts/run.gd) | Authoritative world, combat, crafting, construction and run state for saving | `tick`, `fight`, `interact`, `action`, `build`, `pack`, `unpack` |
 | [vault.gd](../scripts/vault.gd) | Save slots, file format, verification and recovery | `write`, `recover`, `read`, `valid` |
+| [room.gd](../scripts/room.gd) | Online transport. Sends the same RPCs through a [Cloudflare relay](ONLINE.md) | `open`, `flush`, `unpack` |
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
@@ -46,6 +47,8 @@ The seed drives terrain noise, six radial cabin sites, connecting roads, supply 
 ## Network protocol
 
 Godot ENet listens on UDP 24771 with a maximum of three clients. The host remains a player. Loopback explicitly binds to 127.0.0.1. LAN mode uses the default bind address. See [session setup](MULTIPLAYER.md).
+
+Online rooms replace ENet with [room.gd](../scripts/room.gd), a `MultiplayerPeerExtension` over one WebSocket. RPCs are unchanged. All packets become reliable and ordered. Commands and world updates run every 0.066 seconds, a guest may have four unacknowledged frames, and each flush combines queued packets because the relay's free allowance counts messages. Raise `PROTOCOL` in both room.gd and [worker.js](../online/worker.js) when old and new builds must not meet.
 
 | Path | Delivery | Payload and behavior |
 | --- | --- | --- |
