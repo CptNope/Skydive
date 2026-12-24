@@ -28,6 +28,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | Q | Spend a medkit for up to 55 HP |
 | F | Use your active skill |
 | E | Interact with a nearby item, crop, gate, trader, repair or radio |
+| Z | [Search the fallen](#search-the-fallen) when a bag is nearby |
 | Hold E | Revive a downed teammate |
 | X | Swing a harvesting tool at the adjacent tile in your aim direction |
 | G | Start the optional defense beside a campfire |
@@ -56,6 +57,20 @@ All four cameras use the same collision grid. Tall sprites and buildings can hid
 Reload behind cover. Projectiles stop at solid tiles, and a missed shot can damage a structure. Right-click melee can hit several targets in front of you without spending ammunition. Armor absorbs damage before HP. A standing ally can hold **E** close to a downed survivor to restore them to 60 HP with two seconds of protection. The Medic fills the revive meter twice as quickly. Mend heals standing survivors only.
 
 A dodge costs **25 stamina**, lasts **0.21 seconds** and has a **1.25-second cooldown**. Watch the lower-left indicator. A dodge avoids damage while active but still collides with walls and water. If you are too tired, release Shift and let stamina recover.
+
+## Search the fallen
+
+Look for a satchel with a colored arrow where a faction member or infected fell. Its color shows the highest rarity left inside. Anyone can search it, even if another NPC made the kill. A supply box or fuse can share the spot. **E** still handles those while you are walking.
+
+![Comparing a Runner's Ember SMG with the equipped Lead Carbine before taking it](images/field-loot.png)
+
+1. Step close until the **Z** prompt names the fallen actor. Press **Z** to open Field Loot. **Left** and **Right** switch between nearby bags.
+2. Move through the list with **Up** and **Down** or hover to compare an item and see it on your character. Click a row or press **Enter** to take just that piece. Press **E** inside the panel to take everything in this bag.
+3. Empty wearable slots fill automatically. Weapons and spare wearables go into the Armory. Use **I** to equip them or **K** to inspect what you are wearing. **Z** or **Esc** closes the panel.
+
+A dropped gun keeps its frame, maker, element, attachment, rarity and level. Armor keeps its shell and fitting. Every actor carries a weapon and chest piece. Helmets, packs and boots vary. Faction clothing and cosmetic accessories stay with the character. The infected carry guns but still attack up close. Cinderhorn drops its own gear in addition to any successful defense reward.
+
+Leave an item behind for a teammate or return later in the same run. **Solo** pauses during a search and saves the remaining contents with the world. **Co-op** stays live. Only the first player to claim a piece receives it, so give your teammate cover and agree on who gets the gear.
 
 ## Campfire defense
 

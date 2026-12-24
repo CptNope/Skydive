@@ -41,6 +41,7 @@ func _ready():
 		start_run("SOLO")
 
 var closing=false
+var wait_for_e_release=false
 
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST: shutdown()
@@ -59,6 +60,9 @@ func shutdown():
 	get_tree().quit()
 
 func page(name):
+	if name!="book":
+		loot_id=0
+		displayed_items=PackedByteArray()
 	editing_search=false
 	screen = name
 	selected = 0
@@ -78,6 +82,9 @@ func reset_net():
 		peer = null
 	run = null
 	state = {}
+	drop_refresh=0.
+	visible_drops.clear()
+	close_bags.clear()
 	mixer.reset()
 	received = -1
 	ready_ids.clear()
@@ -116,7 +123,7 @@ func new_world():
 	run.join(1)
 	for id in ready_ids:
 		run.join(id)
-		begin.rpc_id(id,state)
+		begin.rpc_id(id,Salvage.snapshot(state))
 	page("play")
 	print("Started ",mode," seed ",state.seed)
 
@@ -156,14 +163,14 @@ func hello():
 		return
 	ready_ids[id] = []
 	run.join(id)
-	begin.rpc_id(id,state)
+	begin.rpc_id(id,Salvage.snapshot(state))
 	print("Joined ",id," players ",state.players.size())
 
 @rpc("authority","call_remote","reliable",1)
 func begin(snapshot):
 	if mode!="CLIENT":
 		return
-	if not snapshot.players.has(local_id) or not snapshot.players[local_id].has("worn") or not Looks.valid(snapshot.players[local_id].get("style",null)):
+	if not snapshot.has("drops") or not snapshot.players.has(local_id) or not snapshot.players[local_id].has("worn") or not Looks.valid(snapshot.players[local_id].get("style",null)):
 		reset_net()
 		page("join")
 		status="MATCH THE HOST GAME VERSION"
@@ -187,7 +194,7 @@ func broadcast():
 		if ready_ids[id].size()<2 and peer.get_peer(id).get_state()==ENetPacketPeer.STATE_CONNECTED:
 			targets.append(id)
 	if targets.is_empty(): return
-	var raw=var_to_bytes(state)
+	var raw=var_to_bytes(Salvage.snapshot(state))
 	if raw.size()>MAX_DECODED: return
 	var data=raw.compress(FileAccess.COMPRESSION_ZSTD)
 	if data.size()>MAX_COMPRESSED: return
@@ -242,7 +249,8 @@ func command():
 	if Input.is_key_pressed(KEY_X): flags |= 128
 	if Input.is_key_pressed(KEY_SHIFT): flags |= 2
 	if Input.is_key_pressed(KEY_R): flags |= 4
-	if Input.is_key_pressed(KEY_E): flags |= 8
+	if not Input.is_key_pressed(KEY_E): wait_for_e_release=false
+	elif not wait_for_e_release: flags |= 8
 	if Input.is_key_pressed(KEY_Q): flags |= 16
 	if Input.is_key_pressed(KEY_SPACE) or (screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)): flags |= 32
 	return [motion.normalized(),aim,flags]
@@ -391,7 +399,65 @@ func style_key(event):
 	else: return
 	style_until=elapsed+3.
 
+func open_fallen():
+	drop_refresh=0.
+	drop_markers()
+	if state.players[local_id].hp<=0 or close_bags.is_empty(): return
+	loot_id=close_bags[0]
+	displayed_items=state.drops[loot_id][2].duplicate()
+	open_book(6)
+
+func another_bag(step):
+	if close_bags.size()<2: return
+	loot_id=close_bags[posmod(close_bags.find(loot_id)+step,close_bags.size())]
+	displayed_items=state.drops[loot_id][2].duplicate()
+	selected=0
+	buttons.clear()
+
+@rpc("any_peer","call_remote","reliable",3)
+func request_drop(id:int,index:int,expected:PackedByteArray):
+	var sender=multiplayer.get_remote_sender_id()
+	if not run or not ready_ids.has(sender) or expected.size()>30: return
+	Salvage.collect(run,sender,id,index,expected)
+
+func take_drop(index):
+	if displayed_items.is_empty() or not state.drops.has(loot_id): return
+	if run:
+		Salvage.collect(run,1,loot_id,index,displayed_items)
+	else:
+		request_drop.rpc_id(1,loot_id,index,displayed_items)
+
+func loot_input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		var count=maxi(1,displayed_items.size()/6)
+		match event.keycode:
+			KEY_Z,KEY_ESCAPE,KEY_TAB: page("play")
+			KEY_DOWN,KEY_S: selected=(selected+1)%count
+			KEY_UP,KEY_W: selected=posmod(selected-1,count)
+			KEY_LEFT,KEY_A: another_bag(-1)
+			KEY_RIGHT,KEY_D: another_bag(1)
+			KEY_ENTER,KEY_KP_ENTER: take_drop(selected)
+			KEY_E:
+				wait_for_e_release=true
+				take_drop(-1)
+	if not (event is InputEventMouseButton or event is InputEventMouseMotion): return
+	var m=event.position
+	var clicked=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+	if clicked:
+		if Rect2(560,24,27,23).has_point(m): page("play")
+		elif Rect2(393,53,182,23).has_point(m): another_bag(-1 if m.x<476 else 1)
+		elif Rect2(65,259,107,30).has_point(m): take_drop(selected)
+		elif Rect2(177,259,113,30).has_point(m): take_drop(-1)
+	for i in buttons.size():
+		if buttons[i].has_point(m):
+			selected=i
+			if clicked: take_drop(i)
+			return
+
 func book_input(event):
+	if book_tab==6:
+		loot_input(event)
+		return
 	if book_tab==4 and event is InputEventKey and event.pressed:
 		if event.keycode in [KEY_R,KEY_F1,KEY_F2,KEY_F3,KEY_F10]:
 			style_key(event)
@@ -538,6 +604,9 @@ func _input(event):
 			back()
 			return
 		if screen=="play":
+			if event.keycode==KEY_Z and not event.echo:
+				open_fallen()
+				return
 			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P,KEY_K] and not event.echo:
 				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4,KEY_K:5}[event.keycode])
 				return
@@ -580,6 +649,9 @@ func _process(dt):
 	mixer.update(self,dt)
 	if not state.is_empty():
 		update_camera(dt)
+		drop_markers()
+		if screen=="book" and book_tab==6 and (loot_id not in close_bags or state.players[local_id].hp<=0):
+			page("play")
 	if spatial():
 		world3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 		world3d.refresh(self,view_mode,look)

@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Field loot
+
+- Wardens, Growers, Raiders, Walkers, Runners, Brutes and Cinderhorn now wear randomized, recoverable equipment. Faction weapons affect combat. Infected still attack up close.
+- Press **Z** to [search a bag](docs/PLAYING.md#search-the-fallen), try on an item, take it or share the remainder. Raider guns now stay in their bags. Ordinary supplies and beacon rewards remain separate.
+- Added solo persistence for partially searched bags, host validation for shared pickups, [regression checks](tools/check_drops.gd) and an [encounter sheet exporter](tools/export_encounters.gd). Update all peers together.
+
 ## Visible equipment
 
 - Added the [Gear screen](docs/ARMORY.md#equipped-gear) on K, Armory previews, pickup previews, visible ammo and medkits, and equipped sprite exports.

@@ -64,6 +64,18 @@ godot --headless --path . --script res://tools/export_loadouts.gd -- ../Skydive-
 
 Each wearable is painted at runtime by [forge.gd](../scripts/forge.gd). Change `helmet`, `chest`, `pack` or `boots` to add new hardware. Use the [exporter](../tools/export_loadouts.gd) to compare your designs on the same survivors.
 
+### Export faction and infected equipment
+
+![Three faction members, three infected and Cinderhorn with their weapons and equipment slots](images/encounters.png)
+
+The [encounter exporter](../tools/export_encounters.gd) uses the same actor renderer and loot rolls as gameplay. It writes seven transparent 120 × 320 sheets, the comparison board and `manifest.json` with every item's name, slot, maker, element, mod or fitting, rarity, level and six-value record. Choose a separate output directory. Running it again replaces matching files.
+
+```sh
+godot --headless --path . --script res://tools/export_encounters.gd -- ../Skydive-encounters
+```
+
+Change `IDS` or `SEED` in the exporter for another set. Front, right and back views share a row. Cinderhorn uses its own skull and antlers beneath the equipment layers.
+
 ## Add your own parts
 
 1. Inspect [the 480 × 480 source atlas](../art/survivors.png) and [the cell map](../scripts/cels.gd). Each part starts at its listed pixel origin and spans three 40 × 40 views. Leave the rest transparent.
@@ -72,4 +84,4 @@ Each wearable is painted at runtime by [forge.gd](../scripts/forge.gd). Change `
 4. Append the label to [looks.gd](../scripts/looks.gd), preserve existing numeric IDs, then check the layer order in [sprites.gd](../scripts/sprites.gd). Review the idle, blink, stride and downed rows before shipping. Reimport in Godot after changing the PNG.
 5. Test a mix of hair, hats and packs in all cameras, save and reload the look, then verify a second player sees the same selection over [loopback](MULTIPLAYER.md#same-computer).
 
-The renderer caches up to 80 assembled sheets. Each local game builds its own textures from its installed artwork. Use the same project revision on all peers so that cosmetic IDs and art agree.
+The renderer caches up to 80 player sheets and 128 equipped actor sheets. Each local game builds its own textures from its installed artwork. Use the same project revision on all peers so that cosmetic IDs and art agree.

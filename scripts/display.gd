@@ -41,12 +41,19 @@ var tool_index = 0
 func spatial():
 	return view_mode!=0 and screen!="build" and not state.is_empty()
 var book_tab = 0
+const Salvage=preload("res://scripts/salvage.gd")
+var visible_drops=[]
+var close_bags=[]
+var loot_id=0
+var displayed_items=PackedByteArray()
+var drop_refresh=0.
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 
 func load_art():
 	fx.setup(art)
 	wardrobe.setup()
+	for f in 3: wardrobe.boss_frames.append(art["horn"+str(f)].get_image())
 	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","logo","ridge","radio","rock","hut","type"]
 	for i in 6:
 		names.append("tile"+str(i))
@@ -121,10 +128,10 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"]]
+		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
 		for i in rows.size():
-			label(x,120+i*11,rows[i][0],IVORY)
-			label(x+105,120+i*11,rows[i][1],DIM)
+			label(x,120+i*10,rows[i][0],IVORY)
+			label(x+105,120+i*10,rows[i][1],DIM)
 		button(x,286,223,"BACK")
 	if screen=="host":
 		label(x,95,"UP TO FOUR SURVIVORS",GOLD)
@@ -188,12 +195,10 @@ func draw_actor(p,a,human,id):
 		center(p.x,p.y-30,"+ P"+str(sprite+1),RED)
 		box(p.x-14,p.y-21,28*a.revive/1.6,2,MINT)
 		return
-	if a.has("boss"):
-		var tex=art["horn"+str(1+int(state.time*8)%2)]
-		draw_texture_rect(tex,Rect2(p.x-22,p.y-52,-44 if a.left else 44,54),false,color)
-	elif not human:
+	if not human:
 		var aim=facing.get(str(id)+"mobs",Vector2.LEFT if a.left else Vector2.RIGHT)
-		draw_person(p,wardrobe.resident(a.kind,id,true),aim,frame,48 if a.kind==2 else 40,color)
+		var boss=a.has("boss")
+		draw_person(p,wardrobe.resident(a.kind,id,true,a.kit,boss),aim,frame,62 if boss else (48 if a.kind==2 else 40),color)
 	if human:
 		var start=p-Vector2(0,13)
 		var behind=a.aim.y<-.65
@@ -245,6 +250,10 @@ func ground():
 		for i in 10:
 			var v = Vector2.from_angle(i*2.4)*minf(5+i,(state.time-mark[1])*100)
 			box(p.x+v.x,p.y+v.y,3,2,Color("932f35"))
+	for id in visible_drops:
+		if not state.drops.has(id): continue
+		var bag=state.drops[id]
+		items.append([bag[0].round()-camera,"fallen",bag,id])
 	for c in state.loot:
 		items.append([map.pos(c)-camera,"loot"+str(state.loot[c])])
 	for group in ["players","mobs","life"]:
@@ -257,7 +266,12 @@ func ground():
 		var key = item[1]
 		shadow(p,10 if item.size()>=3 else art[key].get_width()*0.39)
 		if item.size()>=3:
-			if key=="construction": draw_build(p,item[2])
+			if key=="fallen":
+				var tier=Salvage.highest(item[2][2])
+				draw_texture(wardrobe.bags[tier],p-Vector2(12,21))
+				if id_nearest(item[3]):
+					box(p.x-10,p.y+3,20,1,Color(Gear.COLORS[tier]))
+			elif key=="construction": draw_build(p,item[2])
 			elif key=="life": creature(p,item[2],item[3])
 			else:
 				draw_actor(p,item[2],key=="players",item[3])
@@ -289,6 +303,23 @@ func ground():
 		draw_arc(Forest.BASE-camera,92,0,TAU,64,MINT,2)
 		box(0,0,640,360,Color(0.1,0.04,0.22,0.13))
 
+
+func id_nearest(id):
+	return not close_bags.is_empty() and id==close_bags[0]
+
+func drop_markers():
+	# Refresh the expensive district-wide query less often than the prompt.
+	var pos=state.players[local_id].pos
+	if elapsed>=drop_refresh:
+		drop_refresh=elapsed+.12
+		visible_drops=[]
+		for id in state.drops:
+			if pos.distance_squared_to(state.drops[id][0])<700.*700.: visible_drops.append(id)
+	close_bags=[]
+	for id in visible_drops:
+		if state.drops.has(id) and pos.distance_squared_to(state.drops[id][0])<=Salvage.REACH*Salvage.REACH:
+			close_bags.append(id)
+	close_bags.sort_custom(func(a,b):return pos.distance_squared_to(state.drops[a][0])<pos.distance_squared_to(state.drops[b][0]))
 
 func prompt(p):
 	if p.hp<=0: return "DOWNED  /  WAIT FOR A REVIVE"
@@ -387,6 +418,13 @@ func hud():
 	label(16,74,"V / "+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
 	box(463,306,167,18,PANEL)
 	label(470,312,"TAB KIT / K GEAR / B BUILD",IVORY)
+	if screen=="play" and not close_bags.is_empty() and p.hp>0:
+		var bag=state.drops[close_bags[0]]
+		var tier=Salvage.highest(bag[2])
+		var text="[Z] "+Salvage.NAMES[bag[1]]+" / "+str(bag[2].size()/6)+(" ITEM" if bag[2].size()==6 else " ITEMS")
+		box(10,252,151,21,PANEL)
+		box(10,252,2,21,Color(Gear.COLORS[tier]))
+		label(17,259,text,Color(Gear.COLORS[tier]))
 	var note = prompt(p)
 	if note!="":
 		box(218,293,204,21,PANEL)
@@ -465,7 +503,8 @@ func creature(p,a,id):
 	var rect=Rect2(p-Vector2(12,28),Vector2(-24 if a.left else 24,30))
 	if k<3:
 		var aim=facing.get(str(id)+"life",Vector2.LEFT if a.left else Vector2.RIGHT)
-		draw_person(p,wardrobe.resident(k,id,false),aim,Sprites.pose(state.time*.63,walking_until.get(str(id)+"life",0.)>state.time,id%17))
+		if a.get("until",0.)>state.time: aim=a.firing
+		draw_person(p,wardrobe.resident(k,id,false,a.kit),aim,Sprites.pose(state.time*.63,walking_until.get(str(id)+"life",0.)>state.time,id%17))
 		box(p.x-25,p.y-48,50,11,PANEL)
 		center(p.x,p.y-46,Life.NAMES[k],col)
 	elif k<5:
@@ -524,8 +563,54 @@ func atlas(p):
 	label(282,189,"RADIO LOG",GOLD)
 	for i in state.feed.size(): label(282,204+13*i,state.feed[i],DIM)
 
+func search_fallen(p):
+	if not state.drops.has(loot_id): return
+	var bag=state.drops[loot_id]
+	displayed_items=bag[2].duplicate()
+	var count=displayed_items.size()/6
+	selected=clampi(selected,0,count-1)
+	var tier=Color(Gear.COLORS[Salvage.highest(displayed_items)])
+	box(0,0,640,360,Color("090b189e"))
+	box(49,18,542,324,Color("121625fc"))
+	box(49,18,542,2,tier)
+	draw_texture(wardrobe.bags[Salvage.highest(displayed_items)],Vector2(62,24))
+	label(94,30,"FIELD LOOT",IVORY,2)
+	label(259,33,p.msg if p.notice>0 and p.msg.length()<32 else "ARMORY  "+str(p.total)+" STORED",MINT if p.notice>0 else DIM)
+	label(478,33,"PAUSED" if mode=="SOLO" else "LIVE",MINT if mode=="SOLO" else RED)
+	label(564,32,"[X]",IVORY)
+	box(65,53,510,23,Color("252939"))
+	label(73,61,Salvage.NAMES[bag[1]]+" / "+str(count)+" REMAINING",tier)
+	if close_bags.size()>1:
+		label(403,61,"<    BAG %d / %d    >"%[close_bags.find(loot_id)+1,close_bags.size()],GOLD)
+	else: label(457,61,"RECOVER GEAR",DIM)
+	for i in count:
+		var g=Salvage.item(displayed_items,i)
+		var y=82+34*i
+		var col=Color(Gear.COLORS[g[4]])
+		var active=i==selected
+		buttons.append(Rect2(65,y,225,32))
+		box(65,y,225,32,Color("393c50") if active else Color("212436"))
+		box(65,y,3,32,col)
+		label(75,y+6,Gear.title(g)+"  L"+str(g[5]),col)
+		label(75,y+18,Gear.SLOTS[Gear.slot(g)]+" / "+Gear.ELEMENTS[g[2]]+" / "+Gear.mod_name(g),IVORY if active else DIM)
+		if active: label(277,y+6,">",GOLD)
+	var piece=Salvage.item(displayed_items,selected)
+	inspect_item(p,piece,false)
+	box(65,259,107,30,GOLD)
+	center(118,270,"ENTER  TAKE",DARK)
+	box(177,259,113,30,Color("275049"))
+	center(233,270,"E  TAKE ALL",MINT)
+	box(65,297,510,1,Color("49485c"))
+	var free=Gear.equipped(p,Gear.slot(piece)).is_empty()
+	label(65,306,"EMPTY SLOT / AUTO EQUIP" if free else "GOES TO ARMORY / KEEP CURRENT GEAR",MINT)
+	label(425,306,"Z OR ESC   CLOSE",IVORY)
+	label(65,323,"CLICK TO TAKE    /    UP DOWN SELECT    /    LEFT RIGHT CHANGE BAG",DIM)
+
 func book():
 	var p=state.players[local_id]
+	if book_tab==6:
+		search_fallen(p)
+		return
 	box(0,0,640,360,Color("090b18a8"))
 	box(49,18,542,324,Color("121625fc"))
 	box(49,18,542,2,GOLD)

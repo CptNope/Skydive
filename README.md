@@ -22,6 +22,12 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 
 > **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
+## Loot their gear
+
+See a Raider carrying a rare rifle? Once they fall, move to the bag and press **Z**. Compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
+
+![A Runner's four remaining items and a preview of the recovered Pine SMG](docs/images/field-loot.png)
+
 ## Wear your loot
 
 Press **K** to see all five equipment slots. Open a purple cache or craft a helmet, chest piece, pack or boots at the workbench. Match each piece to your weapon's element for up to 8% extra gun damage. See [equipped gear and refitting](docs/ARMORY.md#equipped-gear).

@@ -13,6 +13,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
+| [salvage.gd](../scripts/salvage.gd) | Actor equipment, bags and shared pickup validation | `roll`, `drop`, `snapshot`, `collect` |
 | [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
 | [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
 | [looks.gd](../scripts/looks.gd) and [sprites.gd](../scripts/sprites.gd) | Cosmetic choices, dye ramps and the [sprite compositor](SPRITES.md) | `valid`, `change`, `compose`, `fetch` |
@@ -47,6 +48,7 @@ Godot ENet listens on UDP 24771 with a maximum of three clients. The host remain
 | `hello` then `begin` | Reliable, default for hello and channel 1 for begin | Host creates a player and sends initial state. Client rebuilds the seeded district and applies changes. |
 | `steer` | Unreliable ordered, channel 2 | Motion, aim and ten action bits at a target interval of 0.032 seconds. Host limits motion and checks finite vectors. |
 | `request_action`, `search_inventory`, `request_build` | Reliable, channel 3 | Discrete kit, inventory and building actions. The host checks the sender. Equipping and scrapping also compare the expected weapon with the current row. |
+| `request_drop` | Reliable, channel 3 | Host checks sender, range, health, bag ID, selection and the exact remaining records before granting a pickup. |
 | `sync` and `ack_snapshot` | Reliable, channel 1 | Compressed world snapshots at a target interval of 0.049 seconds. Each guest confirms its frame ID. |
 
 `broadcast` serializes the state using `var_to_bytes`, compresses it with Zstandard and sends it as one reliable RPC per guest. ENet handles fragmentation. Each guest can have at most two unacknowledged frames. The host skips updates for a guest at that limit and sends fresh state once space returns. Other guests continue receiving frames. The limits are 70,400 compressed bytes and 131,072 decoded bytes. The receiver checks frame order, seed and simulation time. A large world can exceed them. Check serialized size before expanding replicated state.
@@ -58,6 +60,14 @@ Each sound event has a monotonically increasing ID, time, cue, position and para
 An item is an ordered six-value array. The fields are frame or shell, maker, element, mod or fitting, rarity and level. IDs 0–7 identify guns. IDs 8–19 identify three designs each for chest, helmet, pack and boots. Equipped wearables live in `p.worn`. For saves without that field the reader initializes four empty slots. The first five fields index tables, starting at zero. Level starts at one. The host keeps full stack counts and ordering in `Run.bags`. Each replicated player record includes only the visible page, count and search metadata for the stored inventory. Avoid mutating an array used as a dictionary key. Equip a copy before changing it.
 
 To add a weapon frame, update the frame table and random index range, review frame-specific rendering in both cameras and add the matching sound mapping. Roll, equip, search, upgrade, save, reload and scrap the new frame. Existing numeric IDs are part of the save format. Reordering them requires a migration.
+
+## Actor equipment and field loot
+
+`Salvage.issue` uses a separate generator seeded by world seed, signed actor ID and source. NPC IDs are negative and infected IDs positive. Each living `kit` packs six bytes per item, with a weapon first, chest second and up to three optional wearables. `FRAMES` and `ODDS` in salvage.gd control each source. Only equipped kits have guaranteed ordering. A searched bag may contain any subset.
+
+Death copies the kit into `state.drops[id]` with position and source. This dictionary is independent of tile supplies. The host removes claimed rows before crediting the player. A request carries the last displayed contents so a stale selection cannot claim the next row after another player acts. Solo saves retain every bag. Older worlds start with no bags and receive equipment for living actors.
+
+When the bag count exceeds 32 times the player count, the host sends the union of each player's nearest 32 bags within 700 pixels. All others stay in the simulation. The pickup distance is 46 pixels. Both the join and snapshot paths use the same filter.
 
 ## Save format
 

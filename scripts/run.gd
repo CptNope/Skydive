@@ -3,6 +3,7 @@ const Looks=preload("res://scripts/looks.gd")
 const Forest = preload("res://scripts/forest.gd")
 const SPAWN = Forest.BASE + Vector2(0,50)
 const IDLE = [Vector2.ZERO,Vector2.RIGHT,0]
+const Salvage=preload("res://scripts/salvage.gd")
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const MAG = 16
@@ -21,7 +22,7 @@ var paths = {}
 func _init(world_seed):
 	map = Forest.new(world_seed)
 	rng.seed = world_seed
-	state = {"seed":world_seed,"time":0.0,"players":{},"mobs":{},"loot":map.supplies.duplicate(),
+	state = {"seed":world_seed,"time":0.0,"players":{},"mobs":{},"drops":{},"loot":map.supplies.duplicate(),
 		"cells":0,"hold":-1.0,"result":"","kills":0,"shots":[],"blood":[],"life":{},"feed":[],"builds":{},"build_rev":0,"lost":0,"food":2,"stolen":0,"plots":{},"version":0,"broken":PackedByteArray()}
 	state.broken.resize(Forest.N*Forest.N)
 	Beacon.init(state)
@@ -74,9 +75,10 @@ func spawn():
 		undead(at,kind)
 		break
 
-func undead(at,kind):
+func undead(at,kind,boss=false):
 	serial+=1
 	state.mobs[serial]={"pos":at,"kind":kind,"hp":[2.,1.,5.][kind]*(1+minf(1.2,state.time/350.0)),"hit":0.,"left":false,"ice":0.,"burn":0.}
+	Salvage.issue(state,state.mobs[serial],serial,6 if boss else 3+kind)
 	paths[serial]={"next":at,"cool":0.}
 
 func hurt(p,amount):
@@ -93,12 +95,14 @@ func hurt(p,amount):
 func zap(id,power,p):
 	if not state.mobs.has(id): return
 	var z=state.mobs[id]
+	power*=Salvage.reduction(z)
 	z.hp-=power
 	if p!=null:
 		state.hits.append([state.time,z.pos,power,p.slot,z.hp<=0])
 		if state.hits.size()>30: state.hits.pop_front()
 	z.hit=0.04 if z.has("boss") else 0.12
 	if z.hp>0: return
+	Salvage.drop(state,z,id,6 if z.has("boss") else z.kind+3)
 	state.mobs.erase(id)
 	cue("roar" if z.has("boss") else "death",z.pos,[1.,1.16,.78][z.kind])
 	paths.erase(id)
@@ -111,7 +115,7 @@ func zap(id,power,p):
 	if state.blood.size()>50: state.blood.pop_front()
 	var c=map.cell(z.pos)
 	if rng.randf()<0.26 and not state.loot.has(c):
-		state.loot[c]=[1,1,2,3,4,5,7][rng.randi_range(0,6)]
+		state.loot[c]=[1,1,2,4,4,5,7][rng.randi_range(0,6)]
 
 func strike_cell(c,amount,tool=false,worker=null):
 	if not map.terrain.has(c): return
@@ -596,6 +600,7 @@ func read_run(path):
 	var data=file.get_var(false)
 	if not data is Array or data.size()!=14 or data[0]!=1: return false
 	state=data[1]
+	Salvage.restore(state)
 	for survivor in state.players.values():
 		Gear.restore(survivor)
 		if not Looks.valid(survivor.get("style",null)):

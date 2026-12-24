@@ -73,7 +73,7 @@ Stand on an empty tile or garden bed before sowing. Each harvest gives three uni
 
 - **Wardens** defend the district. Press E nearby to exchange one crop for 60 reserve rounds.
 - **Growers** plant and harvest their own fields. Give one scrap for two crops while the faction has stock. Check **M** for the current stock. Trades have a short cooldown.
-- **Raiders** take ammunition, weapon caches and salvage. They attack other factions and players. A player who kills a raider receives scrap and a weapon roll.
+- **Raiders** take ammunition, weapon caches and salvage. They attack other factions and players. A player who kills a Raider receives two scrap. Search the bag with **Z** for the Raider's exact gun and wearables.
 - **Deer** flee danger. **Boars** can charge when cornered. A player hunt yields two meat, or four with Hunter.
 
 The district continues simulating outside the camera. Check the map's radio log when you hear fighting or arrive at an empty cache.

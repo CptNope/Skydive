@@ -190,15 +190,20 @@ func award(p,rng,s,rank=-1,paired=false):
 	if not paired: p.recent=[]
 	p.recent.append(g.duplicate())
 	p.recent_time=3.
-	var free=p.worn[s-1].is_empty()
-	if free:
-		p.worn[s-1]=g
-		update(p)
-	else:
-		deposit(p,g)
-		if p.search=="": p.page=order.find(g)/ROWS
-		refresh(p)
+	var free=receive(p,g)
+	if free: update(p)
+	else: refresh(p)
 	return ("EQUIPPED " if free else "STORED ")+TIERS[g[4]]+" "+title(g)
+
+# Receive an existing roll. Callers refresh once after a batch.
+func receive(p,g):
+	var s=slot(g)
+	if s>0 and p.worn[s-1].is_empty():
+		p.worn[s-1]=g.duplicate()
+		return true
+	deposit(p,g)
+	if p.search=="": p.page=order.find(g)/ROWS
+	return false
 
 func remove_item(p,s):
 	if s<1 or s>4 or p.worn[s-1].is_empty(): return ""

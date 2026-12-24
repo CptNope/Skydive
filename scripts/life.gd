@@ -11,6 +11,7 @@ var raid = 20.0
 func add(r,kind,pos,life=-1.):
 	next_id+=1
 	var a = {"pos":pos,"kind":kind,"hp":[14.,10.,8.,3.,5.,10.][kind],"left":false,"hit":0.0}
+	if kind<3: r.Salvage.issue(r.state,a,-next_id,kind)
 	r.state.life[next_id] = a
 	minds[next_id] = {"home":pos,"target":pos,"plan":0.0,"fire":r.rng.randf(),"life":life,"route":[],"work":3.}
 	return a
@@ -34,11 +35,12 @@ func wild(r):
 func hit(r,id,damage,p=null):
 	if not r.state.life.has(id): return
 	var a = r.state.life[id]
-	a.hp-=damage
+	a.hp-=damage*r.Salvage.reduction(a)
 	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
 	a.hit=0.17
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
+	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
 	if p!=null:
 		r.Gear.xp(p,6)
 		if a.kind in [3,4]:
@@ -46,7 +48,7 @@ func hit(r,id,damage,p=null):
 			r.message(p,"GAME MEAT RECOVERED")
 		elif a.kind==2:
 			p.bag[0]+=2
-			r.message(p,r.bags[p.slot].add_gun(p,r.rng))
+			r.message(p,"+2 SCRAP / Z TO SEARCH")
 	elif not r.state.loot.has(c) and a.kind!=5:
 		r.state.loot[c]=[1,5,4,6,6][a.kind]
 	r.state.life.erase(id)
@@ -155,11 +157,23 @@ func update(r,dt):
 			a.left=target.pos.x<a.pos.x
 			if b.fire<=0:
 				b.fire=[1.0,2.2,1.5,0.,0.,0.38][k]
-				s.shots.append([a.pos,target.pos,s.time,COLORS[k]])
-				r.cue("npc",a.pos,[.95,1.05,.85,1.,1.,1.38][k])
-				if group=="z": r.zap(key,1.6,null)
-				if group=="npc": hit(r,key,1.4)
-				if group=="player": r.hurt(target,8)
+				var tint=COLORS[k]
+				var power=1.
+				if k<3:
+					var gun=r.Salvage.item(a.kit,0)
+					tint=r.Gear.TINT[gun[2]]
+					# Keep faction combat in its original damage range.
+					var frame=r.Gear.FRAMES[gun[0]]
+					b.fire*=clampf(.79+frame[2]*.62,.82,1.2)
+					power=clampf(.84+gun[4]*.045+frame[1]*.08,.9,1.23)
+					a.firing=a.pos.direction_to(target.pos)
+					a.until=s.time+.32
+					r.cue("gun",a.pos,gun[0])
+				else: r.cue("npc",a.pos,1.38)
+				s.shots.append([a.pos,target.pos,s.time,tint])
+				if group=="z": r.zap(key,1.6*power,null)
+				if group=="npc": hit(r,key,1.4*power)
+				if group=="player": r.hurt(target,roundi(8*power))
 			if best<54: dir=target.pos.direction_to(a.pos)
 		elif k!=5:
 			if b.plan<=0:

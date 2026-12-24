@@ -1,6 +1,7 @@
 extends SubViewport
 # All distances in this viewport are in map cells. Combat remains on the shared ground plane.
 const F=preload("res://scripts/forest.gd")
+const Salvage=preload("res://scripts/salvage.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 const Life=preload("res://scripts/life.gd")
 var cam=Camera3D.new()
@@ -248,6 +249,13 @@ func refresh(game,mode,dir):
 		shade(at)
 		show_sprite("loot"+str(s.loot[c]),at,0.38+sin(game.elapsed*4)*0.04)
 
+	for id in game.visible_drops:
+		if not s.drops.has(id): continue
+		var bag=s.drops[id]
+		var at=bag[0]
+		if at.distance_to(p)>650: continue
+		shade(at)
+		show_sprite(game.wardrobe.bags[Salvage.highest(bag[2])],at,.34)
 	for c in s.plots:
 		var crop=s.plots[c]
 		var stage=2 if crop[1]<=s.time else (1 if crop[1]-s.time<=12 else 0)
@@ -258,16 +266,16 @@ func refresh(game,mode,dir):
 			var pos=game.shown[str(id)+group]
 			if pos.distance_to(p)>650: continue
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
-			var f=1+int(8*s.time)%2
 			var color=Color.WHITE
 			var factor=1.
 			var flip=false
 			var key
 			var region=Rect2()
 			var lift=0.45
-			if group=="players" or (group=="life" and a.kind<3) or (group=="mobs" and not a.has("boss")):
+			if group=="players" or (group=="life" and a.kind<3) or group=="mobs":
 				var player=group=="players"
 				var forward=a.aim if player else game.facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
+				if a.get("until",0.)>s.time: forward=a.firing
 				forward=forward.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
 				var angle=Sprites.facing(forward)
 				flip=angle==1 and forward.x<0
@@ -280,13 +288,9 @@ func refresh(game,mode,dir):
 						lift=.34
 					if a.shield>0: color=Color("87efeb")
 				else:
-					key=game.wardrobe.resident(a.kind,id,group=="mobs")
-					if group=="mobs" and a.kind==2: factor=1.3
+					key=game.wardrobe.resident(a.kind,id,group=="mobs",a.kit,a.has("boss"))
+					if group=="mobs" and a.kind==2: factor=1.62 if a.has("boss") else 1.3
 				region=Sprites.region(angle,row)
-			elif group=="mobs":
-				flip=a.left
-				key="horn"+str(f)
-				factor=1.62
 			else:
 				flip=a.left
 				key=["deer","boar","loot1"][a.kind-3]

@@ -25,6 +25,18 @@ godot --headless --path . --script res://tools/check_gear.gd
 
 The checks use a temporary save and exercise crafting, loot, storage, upgrades, legacy saves, damage links and 500 rendering cases. The pixel checks vary one item field at a time across the front, side and back strip. They do not exhaustively compare all possible combinations.
 
+## Field loot regression
+
+Run [the field loot checks](../tools/check_drops.gd) after importing the project.
+
+```sh
+godot --headless --path . --script res://tools/check_drops.gd
+```
+
+The test compares living equipment with dropped records, changes weapon and armor pixels, overlaps six bags with a fuse, saves a partly emptied bag, loads a legacy state and checks Cinderhorn's reward. It also simulates 500 bags, four players, stale claims and attempts from beyond reach.
+
+For a live test, start a loopback host and guests at the same spot. Compare a living actor across windows. Search its bag on two guests and take the same row at once. Confirm only one inventory gains the item. Take the rest on the other guest and verify that the bag disappears for everyone. Check that **E** still handles ordinary supplies after leaving Field Loot.
+
 ## Solo regression checklist
 
 | Test | Actions | Pass condition |
@@ -72,5 +84,7 @@ For a stress check, record mob count, number of structures, frame time, encoded 
 Development checks on the initial Windows build exercised 100 generated layouts for fuse reachability, three automated extractions, two-instance loopback, a save with more than 15,000 weapons, boss rewards and a captured game mix. These were development runs outside this repository. They do not run on every push.
 
 A later four-instance loopback exercise used four distinct outfits and a wave with more than 40 zombies. All instances received the same four appearances. The two-instance regression also checked extraction and restart.
+
+A four-instance loopback check with 45 zombies verified that all three guests saw the same test actor's equipment before death. Each guest sent two take-all requests. All four instances agreed on a single recipient for the exact gun and wearables.
 
 Still to verify systematically are full four-player missions, separate-machine LAN behavior, long sessions with dense building, save recovery after interruption, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).

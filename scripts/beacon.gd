@@ -57,7 +57,7 @@ static func wave(r):
 		if s.players.values().any(func(p):return at.distance_to(p.pos)<108.): continue
 		var boss=e.wave==3 and spawned==0
 		var kind=2 if boss else (1 if spawned%4==0 else (2 if e.wave>=2 and spawned%4==3 else 0))
-		r.undead(at,kind)
+		r.undead(at,kind,boss)
 		var a=s.mobs[r.serial]
 		a.assault=true
 		if boss:
