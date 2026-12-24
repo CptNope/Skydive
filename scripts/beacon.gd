@@ -95,7 +95,9 @@ static func finish(r,won):
 			pack.refresh(p)
 			p.reserve+=48
 			p.bag[0]+=5
-			r.message(p,G.TIERS[weapon[4]]+" "+G.title(weapon))
+			p.recent=[weapon.duplicate()]
+			var piece=pack.award(p,r.rng,r.rng.randi_range(1,4),weapon[4],true)
+			r.message(p,G.TIERS[weapon[4]]+" "+G.title(weapon)+" / "+piece)
 			p.notice=5.
 		announce(r,"BEACON SECURED / I TO INSPECT")
 	else:

@@ -58,7 +58,10 @@ Press **C** anywhere. The workbench shows what you own and what you need. Select
 | Ammo Box | 1 scrap | 40 reserve rounds |
 | Medkit | 2 herbs | One kit for Q |
 | Stew | 1 meat, 1 crop | Immediately heal up to 45 HP and gain 25 seconds of Haste |
-| Armor | 3 scrap, 1 meat | Add 50 armor, capped at 100 |
+| Armor | 3 scrap, 1 meat | Roll a chest piece and add 50 armor, capped at 100 |
+| Helmet | 3 scrap, 1 herb | Roll a helmet for stamina regeneration |
+| Pack | 3 scrap, 1 seed | Roll a pack for faster reloads |
+| Boots | 2 scrap, 1 herb | Roll footwear for movement speed |
 | Sentry | 4 scrap, 1 herb | Place a turret for 45 seconds |
 | Seed Pack | 1 crop | 4 seeds |
 | Sow Corn | 1 seed | Grow food in 25 seconds |

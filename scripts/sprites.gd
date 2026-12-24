@@ -4,6 +4,8 @@ extends RefCounted
 const Cels=preload("res://scripts/cels.gd")
 const Looks=preload("res://scripts/looks.gd")
 const Gear=preload("res://scripts/gear.gd")
+const Forge=preload("res://scripts/forge.gd")
+var forge=Forge.new()
 const CELL=40
 const LIMIT=80
 var sheet: Image
@@ -47,7 +49,7 @@ func tint(image:Image,inks:Array):
 			bytes[k+2]=col.b8
 	image.set_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,bytes)
 
-func compose(style,hat,infection=-1,gun=[]):
+func compose(style,hat,infection=-1,gun=[],worn=Gear.EMPTY,resources=0):
 	var inks=[]
 	for ramp in [Looks.SKIN[style[0]],Looks.HAIR[style[2]],Looks.COAT[style[5]],Looks.TRIM[style[7]],Looks.PACK[style[8]%3]]:
 		for hex in ramp.split(" "): inks.append(Color(hex))
@@ -55,7 +57,7 @@ func compose(style,hat,infection=-1,gun=[]):
 	var pack="pack"+str(style[8])
 	if infection<0:
 		if style[1]==6: paint(top,"ponytail",1)
-		if style[8]>0: paint(top,pack,1)
+		if style[8]>0 and worn[2].is_empty(): paint(top,pack,1)
 	paint(top,"coat"+str(style[4]))
 	if infection>=0:
 		paint(top,"dead"+str(infection))
@@ -63,17 +65,10 @@ func compose(style,hat,infection=-1,gun=[]):
 		paint(top,"face")
 		paint(top,"eyes0")
 		paint(top,"hair"+str(style[1]))
-		if hat>=0: paint(top,"hat"+str(hat))
+		if hat>=0 and worn[1].is_empty(): paint(top,"hat"+str(hat))
 		paint(top,"trim"+str(style[6]))
-		if style[8]>0: paint(top,pack,2)
+		if style[8]>0 and worn[2].is_empty(): paint(top,pack,2)
 		if style[1]==6: paint(top,"ponytail",2)
-		# A compact slung weapon on the back tracks the equipped frame and finish.
-		if not gun.is_empty():
-			var length=6+int(Gear.FRAMES[gun[0]][6]/4)
-			top.fill_rect(Rect2i(106,28-length,4,length),Color("131326"))
-			top.fill_rect(Rect2i(107,30-length,2,length-4),Color(Gear.MAKERS[gun[1]][4]))
-			top.fill_rect(Rect2i(107,29-length,2,2),Color(Gear.TINT[gun[2]]))
-			top.fill_rect(Rect2i(105,23,3,2),Color("454254"))
 	tint(top,inks)
 	var closed=top.duplicate()
 	if infection<0 and style[6]!=2 and hat!=3:
@@ -90,6 +85,7 @@ func compose(style,hat,infection=-1,gun=[]):
 			var origin=Cels.ORIGIN["sleeves"+str(i)]
 			arms.blit_rect(sheet,Rect2i(origin[0],origin[1],120,40),Vector2i(0,i*40))
 		tint(arms,inks)
+	var layers=forge.overlays(worn,gun,resources) if infection<0 else []
 	var atlas=Image.create(120,320,false,Image.FORMAT_RGBA8)
 	for row in 8:
 		var frame=Image.create(120,40,false,Image.FORMAT_RGBA8)
@@ -100,24 +96,33 @@ func compose(style,hat,infection=-1,gun=[]):
 		frame.blend_rect(arms,Rect2i(0,arm*40,120,38),Vector2i(0,bob))
 		for angle in 3:
 			var cel=frame.get_region(Rect2i(angle*40,0,40,40))
+			if infection<0: forge.dress(cel,layers[angle],worn,angle,row,bob,gun)
 			if row==7:
 				cel.rotate_90(CLOCKWISE)
 				cel.fill_rect(Rect2i(0,38,40,2),Color.TRANSPARENT)
 			atlas.blit_rect(cel,Rect2i(0,0,40,40),Vector2i(angle*40,row*40))
 	return atlas
 
-func fetch(style,job,infection=-1,gun=[]):
+func fetch(style,job,infection=-1,gun=[],worn=Gear.EMPTY,resources=0):
 	var hat=job if style[3]==0 else style[3]-2
-	var key=[style,hat,infection,gun]
+	var key=[style,hat,infection,gun,worn,resources]
 	if not cache.has(key):
 		if cache.size()>=LIMIT: cache.erase(cache.keys()[0])
 		# Copy before insertion. The host can mutate the player arrays in place.
-		cache[key.duplicate(true)]=ImageTexture.create_from_image(compose(style,hat,infection,gun))
+		cache[key.duplicate(true)]=ImageTexture.create_from_image(compose(style,hat,infection,gun,worn,resources))
 	return cache[key]
 
-func player(p,equipped=false):
+func player(p,equipped=false,preview=[]):
 	var g=p.gun
-	return fetch(p.style,p.job,-1,[g[0],g[1],g[2]] if equipped else [])
+	var worn=p.worn
+	if not preview.is_empty():
+		var s=Gear.slot(preview)
+		if s==0: g=preview
+		else:
+			worn=worn.duplicate()
+			worn[s-1]=preview
+	var supplies=int(p.kits>0)+2*int(p.reserve>0)
+	return fetch(p.style,p.job,-1,g if equipped else [],worn,supplies)
 
 func resident(kind,id,is_dead):
 	var key=Vector3i(kind,posmod(id,12),int(is_dead))

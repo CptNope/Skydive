@@ -44,6 +44,7 @@ func join(id):
 		Beacon.init_player(p)
 		bags[slot] = Gear.new()
 		bags[slot].add_gun(p,rng)
+		p.erase("recent")
 		controls[id] = IDLE
 		return
 
@@ -81,6 +82,8 @@ func undead(at,kind):
 func hurt(p,amount):
 	if p.hurt>0 or p.shield>0 or p.hp==0 or p.dash>0: return
 	if p.job==3: amount=roundi(amount*0.7)
+	if amount>0:
+		amount=maxi(1,roundi(amount*(1.-Gear.bonus(p.worn[0])*.01)))
 	var block=mini(amount,p.armor)
 	p.armor-=block
 	p.hp=maxi(0,p.hp-amount+block)
@@ -217,7 +220,10 @@ func fight(p,melee):
 			for i in (5 if melee else 1):
 				z.pos=map.slide(z.pos,p.pos.direction_to(z.pos)*4)
 
-func craft(p,i):
+func craft(p,i,target=0):
+	if target<0 or target>4 or (target>0 and i not in [1,2,3]): return
+	var part=Gear.equipped(p,target)
+	if part.is_empty(): return
 	if i<0 or i>=Gear.RECIPES.size(): return
 	var cost=Gear.cost(p,i)
 	for j in cost.size():
@@ -225,25 +231,28 @@ func craft(p,i):
 			message(p,"NEED "+Gear.MATERIALS[j])
 			return
 	var c=map.cell(p.pos)
-	if i>=10 and (state.plots.has(c) or state.loot.has(c) or (state.builds.has(c) and state.builds[c][0]!=5)):
+	if i in [10,11] and (state.plots.has(c) or state.loot.has(c) or (state.builds.has(c) and state.builds[c][0]!=5)):
 		message(p,"MOVE TO AN EMPTY TILE")
 		return
-	if i==3 and p.gun[4]>=4:
+	if i==3 and part[4]>=4:
 		message(p,"ALREADY MYTHIC")
 		return
 	for j in cost.size(): p.bag[j]-=cost[j]
 	message(p,Gear.RECIPES[i][0]+" READY")
 	match i:
 		0: message(p,bags[p.slot].add_gun(p,rng))
-		1: p.gun[2]=(p.gun[2]+1)%Gear.ELEMENTS.size()
-		2: p.gun[3]=(p.gun[3]+1)%Gear.MODS.size()
-		3: p.gun[4]+=1
+		1: part[2]=(part[2]+1)%Gear.ELEMENTS.size()
+		2: part[3]=(part[3]+1)%Gear.MODS.size()
+		3: part[4]+=1
 		4: p.reserve+=40
 		5: p.kits+=1
 		6:
 			p.hp=mini(100,p.hp+45)
 			p.haste=25.
-		7: p.armor=mini(100,p.armor+50)
+		7:
+			p.armor=mini(100,p.armor+50)
+			message(p,bags[p.slot].award(p,rng,1))
+		12,13,14: message(p,bags[p.slot].award(p,rng,i-10))
 		8: ecology.add(self,5,p.pos,45.)
 		9: p.bag[4]+=4
 		10,11:
@@ -261,6 +270,7 @@ func action(id,tab,index,alt=false):
 	var p=state.players[id]
 	if p.hp==0: return
 	var store=bags[p.slot]
+	if tab in [1,2,5]: p.erase("recent")
 	match tab:
 		0:
 			if index<0 or index>2: return
@@ -276,6 +286,14 @@ func action(id,tab,index,alt=false):
 				if p.msg!="": cue("click",p.pos)
 		2: craft(p,index)
 		4: Looks.change(p,index,alt)
+		5:
+			# Tens select the operation. Units are the equipment slot.
+			if index<0 or index>34 or index%10>4: return
+			var s=index%10
+			if index<10:
+				var note=store.remove_item(p,s)
+				if note!="": message(p,note)
+			else: craft(p,int(index/10),s)
 
 func skill(p):
 	if p.cooldown>0: return
@@ -327,7 +345,10 @@ func interact(p,dt):
 			2:
 				p.kits += 1
 				message(p,"+1 MEDKIT")
-			3: message(p,bags[p.slot].add_gun(p,rng))
+			3:
+				var store=bags[p.slot]
+				var weapon=store.add_gun(p,rng)
+				message(p,weapon+" / "+store.award(p,rng,rng.randi_range(1,4),-1,true))
 			_:
 				var item=state.loot[c]-4
 				if item==3: item=4
@@ -403,6 +424,9 @@ func interact(p,dt):
 func player_tick(p,cmd,dt):
 	if p.hp==0:
 		return
+	if p.get("recent_time",0.)>0.:
+		p.recent_time-=dt
+		if p.recent_time<=0.: p.erase("recent")
 	var keys = cmd[2]
 	if keys&256: Beacon.start(self,p)
 	p.recover=maxf(0.,p.recover-dt)
@@ -413,9 +437,10 @@ func player_tick(p,cmd,dt):
 		p.recover=1.25
 		p.roll=cmd[0] if cmd[0]!=Vector2.ZERO else cmd[1]
 	var sprint = keys&2 and p.energy>1 and cmd[0]!=Vector2.ZERO
-	p.energy = clampf(p.energy + ((-15 if p.trait==1 else -31) if sprint else 16)*dt,0,100)
+	p.energy = clampf(p.energy + ((-15 if p.trait==1 else -31) if sprint else 16*(1.+Gear.bonus(p.worn[1])*.01))*dt,0,100)
 	var motion=cmd[0]*(145 if sprint else 92)*(1.15 if p.job==0 else 1.0)*(1.35 if p.haste>0 else 1.)
 	if p.dash>0: motion=p.roll*360.
+	if p.dash<=0: motion*=1.+Gear.bonus(p.worn[3])*.01
 	p.pos=map.slide(p.pos,motion*dt)
 	p.moving = cmd[0]!=Vector2.ZERO
 	p.aim = cmd[1]
@@ -446,7 +471,7 @@ func player_tick(p,cmd,dt):
 			fight(p,true)
 		elif p.reload==0:
 			if (keys&4 or p.clip==0) and p.clip<p.stats[2] and p.reserve>0:
-				p.reload = 0.58 if p.trait==3 else 1.15
+				p.reload = (0.58 if p.trait==3 else 1.15)*(1.-Gear.bonus(p.worn[2])*.01)
 				cue("reload",p.pos,1.65 if p.trait==3 else 1.)
 			elif keys&1 and p.clip>0:
 				fight(p,false)
@@ -572,6 +597,7 @@ func read_run(path):
 	if not data is Array or data.size()!=14 or data[0]!=1: return false
 	state=data[1]
 	for survivor in state.players.values():
+		Gear.restore(survivor)
 		if not Looks.valid(survivor.get("style",null)):
 			survivor.style=Looks.fresh(survivor.slot)
 	Beacon.init(state)

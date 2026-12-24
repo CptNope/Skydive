@@ -4,7 +4,7 @@
 
 ## First extraction
 
-You start south of the radio. In the overhead view, the nearby red case holds a medkit, green holds ammunition, purple holds a weapon and bronze holds salvage. Move close and press **E**. Your equipped Field Pine Carbine starts with 16 rounds loaded and 80 in reserve.
+You start south of the radio. In the overhead view, the nearby red case holds a medkit, green holds ammunition, purple holds a weapon and a wearable and bronze holds salvage. Move close and press **E**. Your equipped Field Pine Carbine starts with 16 rounds loaded and 80 in reserve.
 
 1. **Choose a role.** Open **Tab**. Click a job, trait or skill to cycle it. You can change any of the three independently. [Loadout examples](ARMORY.md#starter-builds) cover combat, support and farming.
 2. **Follow the gold markers.** Three of the six cabin sites have fuses. Pick them up with **E**. The squad shares the counter. Press **M** to see the district, other players and the radio log.
@@ -33,6 +33,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | G | Start the optional defense beside a campfire |
 | B | Enter or leave construction |
 | Tab, I, C, M | Open character, armory, workbench or district map |
+| K | Inspect [equipped gear](ARMORY.md#equipped-gear), remove a piece or modify a selected slot |
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
 | L | Toggle local weather and lighting effects |
@@ -40,7 +41,7 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |
 
-**Inside the field kit** use 1–5 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
+**Inside the field kit** use 1–6 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
 
 **Inside construction** the mouse buttons change roles. Left places a piece, right harvests or dismantles. Use 1–9, 0 or the wheel to select tools. See [the construction table](FIELDCRAFT.md#construction-tools).
 
@@ -64,7 +65,7 @@ A dodge costs **25 stamina**, lasts **0.21 seconds** and has a **1.25-second coo
 
 - **First wave** begins after four seconds. The following waves normally arrive 12 seconds apart, even if enemies remain. Watch the fire meter. Pull enemies away from the fire by intercepting them.
 - **Third wave** brings Cinderhorn. The red ring marks its impact zone for 1.4 seconds. Move outside the circle or dodge as the inner ring reaches the edge. An unmitigated hit deals 28 damage.
-- **Win** by killing Cinderhorn while the fire stands, before the 100-second limit. You can leave surviving lesser enemies alive. Each player receives 48 rounds, five scrap, 30 XP up to the level cap, and a Relic weapon. Every third win in this run gives a Mythic instead. Look in the armory after victory.
+- **Win** by killing Cinderhorn while the fire stands, before the 100-second limit. You can leave surviving lesser enemies alive. Each player receives 48 rounds, five scrap, 30 XP up to the level cap, and a Relic weapon with a matching-rarity wearable. Every third win in this run gives two Mythics instead. Look in the armory after victory.
 - **Recover** if the fire breaks or the timer runs out. The event ends, but the rescue remains available to survivors. Wait 40 seconds after a result before lighting another beacon. If the whole squad falls, the run ends.
 
 ## When E does something unexpected

@@ -16,11 +16,17 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 
 ## The first three decisions
 
-- **What should I carry?** Open the purple case near the tower with **E**. Press **I** to compare weapons. Right-clicking a stored weapon scraps one copy immediately.
+- **What should I carry?** Open the purple case near the tower with **E**. Press **I** to preview weapons and wearables. Right-clicking a stored item scraps one copy immediately.
 - **How should I fight?** Press **Tab** and combine a job, a passive trait and an active skill. Try Gunner, Quickdraw and Sentry. Press **F** to deploy the turret.
 - **Should we leave or stay?** The gold markers lead to the fuses. Before activating the radio you can hunt, farm, trade or [defend a campfire](docs/PLAYING.md#campfire-defense). One living teammate inside the extraction ring after the countdown wins for everyone.
 
 > **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
+
+## Wear your loot
+
+Press **K** to see all five equipment slots. Open a purple cache or craft a helmet, chest piece, pack or boots at the workbench. Match each piece to your weapon's element for up to 8% extra gun damage. See [equipped gear and refitting](docs/ARMORY.md#equipped-gear).
+
+![Front and back views of eight Skydive equipment sets with matching gun profiles](docs/images/loadouts.png)
 
 ## Design your survivor
 

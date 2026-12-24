@@ -24,7 +24,7 @@ const TALENTS = ["PACKER","RUNNER","STEADY","QUICKDRAW","HUNTER","FORAGER","SIPH
 const TALENT_INFO = ["+4 MAGAZINE","HALF SPRINT COST","+18% RANGED DAMAGE","HALF RELOAD TIME","DOUBLE HUNT YIELD","DOUBLE CACHE MATERIALS","HEAL 3 HP ON KILL","DAMAGE BITING ZOMBIES"]
 const SKILLS = ["NOVA","MEND","HASTE","WARD","BLIZZARD","SENTRY"]
 const SKILL_INFO = ["BLAST NEARBY HOSTILES","HEAL NEARBY ALLIES","FAST MOVE AND FIRE FOR 6S","IGNORE DAMAGE FOR 5S","FREEZE NEARBY ZOMBIES","DEPLOY A 15S TURRET"]
-const LOOT = ["FUSE","AMMO","MEDKIT","GUN CACHE","SALVAGE","WILD HERBS","GAME MEAT","SEED PACK"]
+const LOOT = ["FUSE","AMMO","MEDKIT","GEAR CACHE","SALVAGE","WILD HERBS","GAME MEAT","SEED PACK"]
 const MATERIALS = ["SCRAP","HERB","MEAT","CROP","SEED","WOOD","STONE"]
 # Costs follow the order of MATERIALS.
 const RECIPES = [
@@ -39,7 +39,49 @@ const RECIPES = [
 	["SENTRY",[4,1,0,0,0],"PLACE A 45S AUTOMATED GUN"],
 	["SEED PACK",[0,0,0,1,0],"SAVE 4 SEEDS"],
 	["SOW CORN",[0,0,0,0,1],"GROW FOOD HERE IN 25S"],
-	["SOW SAGE",[0,0,0,0,1],"GROW MEDICINE HERE IN 20S"]]
+	["SOW SAGE",[0,0,0,0,1],"GROW MEDICINE HERE IN 20S"],
+	["HELMET",[3,1,0,0,0],"ROLL HEAD GEAR / STAMINA REGEN"],
+	["PACK",[3,0,0,0,1],"ROLL A FIELD PACK / FASTER RELOAD"],
+	["BOOTS",[2,1,0,0,0],"ROLL FOOTWEAR / MOVE FASTER"]]
+
+# Shared six-integer item records keep legacy weapon and stack IDs intact.
+# First field 0..7 = gun. Wearables use three shapes per equipment slot.
+const SLOTS=["WEAPON","CHEST","HELMET","PACK","BOOTS"]
+const SHELLS=["VEST","CUIRASS","COAT","HELM","SALLET","VISOR","RADIO","TANKS","RIG","TREADS","GREAVES","RUNNERS"]
+const FITTINGS=["RIVETS","VENTS","STUDS","PLATES","COILS","FINS","STRAPS","SPIKES"]
+const PERKS=["","DAMAGE REDUCTION","STAMINA REGEN","RELOAD TIME CUT","MOVE SPEED"]
+const EMPTY=[[],[],[],[]]
+
+static func slot(g):
+	return 0 if g[0]<8 else 1+int((g[0]-8)/3)
+
+static func equipped(p,s):
+	return p.gun if s==0 else p.worn[s-1]
+
+static func mod_name(g):
+	return MODS[g[3]] if slot(g)==0 else FITTINGS[g[3]]
+
+static func bonus(g):
+	if g.is_empty(): return 0
+	return 4+g[4]*2+int(g[5]/5)
+
+static func matches_element(p,g):
+	var count=0
+	for item in p.worn:
+		if not item.is_empty() and item[2]==g[2]: count+=1
+	return count
+
+static func restore(p):
+	if not p.get("worn") is Array or p.worn.size()!=4: p.worn=EMPTY.duplicate(true)
+	for i in 4:
+		var g=p.worn[i]
+		var ok=g is Array and g.size()==6
+		if ok:
+			for n in 6:
+				if not g[n] is int or g[n]<0 or g[n]>[19,5,5,7,4,20][n]: ok=false
+		if not ok or slot(g)!=i+1 or g[5]<1: p.worn[i]=[]
+	update(p)
+
 
 static func roll(rng,level):
 	var t = rng.randf()
@@ -47,7 +89,7 @@ static func roll(rng,level):
 	return [rng.randi_range(0,7),rng.randi_range(0,5),rng.randi_range(0,5),rng.randi_range(0,7),rank,level]
 
 static func title(g):
-	return MAKERS[g[1]][0]+" "+FRAMES[g[0]][0]
+	return MAKERS[g[1]][0]+" "+(FRAMES[g[0]][0] if g[0]<8 else SHELLS[g[0]-8])
 
 static func stats(p,g):
 	var a = FRAMES[g[0]]
@@ -61,6 +103,7 @@ static func stats(p,g):
 	if p.trait==2: power *= 1.18
 	var rate = a[2]*b[2]*(0.8 if g[3]==2 else 1.)*(0.8 if p.job==1 else 1.)
 	var reach = a[4]*(1.2 if g[3]==6 else (1.15 if g[3]==0 else 1.))
+	power*=1.+.02*matches_element(p,g)
 	return [power,rate,cap,reach,a[5]]
 
 static func cost(p,i):
@@ -70,7 +113,7 @@ static func cost(p,i):
 
 static func init_player(p,rng):
 	p.merge({"job":0,"trait":2,"skill":0,"cooldown":0.0,"haste":0.0,"shield":0.0,
-		"armor":0,"xp":0,"lv":1,"bag":[7,3,0,0,5,8,6],"gun":[0,0,0,0,1,1],"page":0,"pages":1,"stock":[],"total":0,
+		"worn":EMPTY.duplicate(true),"armor":0,"xp":0,"lv":1,"bag":[7,3,0,0,5,8,6],"gun":[0,0,0,0,1,1],"page":0,"pages":1,"stock":[],"total":0,
 		"action":0.0,"trade":0.0})
 	update(p)
 
@@ -108,7 +151,7 @@ func refresh(p):
 			matches=[]
 			var terms=applied.split(" ",false)
 			for g in order:
-				var key=title(g)+" "+ELEMENTS[g[2]]+" "+MODS[g[3]]+" "+TIERS[g[4]]+" L"+str(g[5])
+				var key=title(g)+" "+SLOTS[slot(g)]+" "+ELEMENTS[g[2]]+" "+mod_name(g)+" "+TIERS[g[4]]+" L"+str(g[5])
 				var ok=true
 				for term in terms:
 					if not key.contains(term):
@@ -133,10 +176,40 @@ func deposit(p,g):
 
 func add_gun(p,rng):
 	var g = roll(rng,p.lv)
+	p.recent=[g.duplicate()]
+	p.recent_time=3.
 	deposit(p,g)
 	if p.get("search","")=="": p.page = order.find(g)/ROWS
 	refresh(p)
 	return TIERS[g[4]]+" "+title(g)
+
+func award(p,rng,s,rank=-1,paired=false):
+	var g=roll(rng,p.lv)
+	g[0]=8+(s-1)*3+rng.randi_range(0,2)
+	if rank>=0: g[4]=rank
+	if not paired: p.recent=[]
+	p.recent.append(g.duplicate())
+	p.recent_time=3.
+	var free=p.worn[s-1].is_empty()
+	if free:
+		p.worn[s-1]=g
+		update(p)
+	else:
+		deposit(p,g)
+		if p.search=="": p.page=order.find(g)/ROWS
+		refresh(p)
+	return ("EQUIPPED " if free else "STORED ")+TIERS[g[4]]+" "+title(g)
+
+func remove_item(p,s):
+	if s<1 or s>4 or p.worn[s-1].is_empty(): return ""
+	var item=p.worn[s-1]
+	deposit(p,item)
+	p.worn[s-1]=[]
+	p.search=""
+	p.page=order.find(item)/ROWS
+	update(p)
+	refresh(p)
+	return "STORED "+title(item)
 
 func take(p,index,salvage):
 	if index<0 or index>=p.stock.size(): return ""
@@ -149,12 +222,17 @@ func take(p,index,salvage):
 		dirty=true
 	if salvage:
 		p.bag[0]+=2+g[4]
+	elif slot(g)>0:
+		var i=slot(g)-1
+		if not p.worn[i].is_empty(): deposit(p,p.worn[i])
+		p.worn[i]=g.duplicate()
+		update(p)
 	else:
 		deposit(p,p.gun)
 		p.gun=g.duplicate()
 		p.reserve+=p.clip
 		p.clip=0
-		p.reload=0.6
+		p.reload=0.6*(1.-bonus(p.worn[2])*.01)
 		update(p)
 	refresh(p)
 	return ("SCRAPPED " if salvage else "EQUIPPED ")+title(g)

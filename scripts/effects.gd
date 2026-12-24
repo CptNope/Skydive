@@ -121,7 +121,41 @@ func sky(d):
 		glow(d,project(d,d.map.pos(c),.24),34,d.GOLD,0.36+.10*cos(4*now))
 	for shot in s.shots:
 		var q=project(d,shot[0]+shot[0].direction_to(shot[1])*17,.42)
-		glow(d,q,42,FIRE,.44)
+		var col=Color(shot[3]) if shot.size()>3 else FIRE
+		glow(d,q,42,col,.44)
+		var end=project(d,shot[1],.44)
+		if end!=FAR and shot.size()>3:
+			var t=clampf((now-shot[2])*9.,0.,1.)
+			var element=d.Gear.TINT.find(shot[3])
+			var fade=Color(col,1.-t*.8)
+			match element:
+				1:
+					for n in 6:
+						var ray=Vector2.from_angle(n*TAU/6.)
+						d.draw_line(end+ray*3,end+ray*(5+t*9),fade,1.)
+				2:
+					for n in 7:
+						var ember=end+Vector2(n*2-6,-t*(6+n%3*7))
+						d.box(ember.x,ember.y,2,4,fade)
+				3:
+					if q!=FAR:
+						var last=q
+						for n in range(1,9):
+							var point=q.lerp(end,n/8.)
+							if n<8: point+=Vector2(3,-4)*(1 if n%2==0 else -1)
+							d.draw_line(last,point,fade,1.)
+							last=point
+				4:
+					if q!=FAR:
+						for n in 4:
+							var v=end.lerp(q,fmod(t+n*.25,1.))
+							d.box(v.x,v.y,3,3,fade)
+				5:
+					d.draw_arc(end,3+t*16,0,TAU,12,fade,2.)
+				_:
+					for n in 5:
+						var v=end+Vector2.from_angle(n*TAU/5.+now)*(3.+t*8.)
+						d.box(v.x,v.y,2,2,fade)
 	for j in 48:
 		var x=fposmod(57*j+now*6+sin(now*0.7+j)*9-d.camera.x*.28,640.)
 		var y=fposmod(89*j-now*(j%6+4)-d.camera.y*.25,360.)

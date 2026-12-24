@@ -304,6 +304,7 @@ func refresh(game,mode,dir):
 		if tracers.size()<=i: tracers.append(cube(self,Vector3.ZERO,Vector3.ONE,"ffcc77"))
 		var obj=tracers[i]
 		obj.visible=true
+		obj.material_override=mat(shot[3] if shot.size()>3 else "ffcc77")
 		obj.position=(a+b)/2
 		obj.rotation.y=atan2(b.x-a.x,b.z-a.z)
 		obj.scale=Vector3(0.025,0.025,maxf(0.01,a.distance_to(b)))

@@ -15,6 +15,16 @@ godot --path . -- --solo --seed=47310
 
 Expect the central radio, one standing survivor, a three-fuse objective and a responsive HUD. Watch Godot Output for script errors, missing resources or failures to load sounds. Use the game's Quit option when checking audio teardown.
 
+## Equipment regression
+
+Run [the equipment checks](../tools/check_gear.gd) from the imported project root.
+
+```sh
+godot --headless --path . --script res://tools/check_gear.gd
+```
+
+The checks use a temporary save and exercise crafting, loot, storage, upgrades, legacy saves, damage links and 500 rendering cases. The pixel checks vary one item field at a time across the front, side and back strip. They do not exhaustively compare all possible combinations.
+
 ## Solo regression checklist
 
 | Test | Actions | Pass condition |
@@ -44,6 +54,7 @@ Use [the loopback launch commands](MULTIPLAYER.md#command-line-method). Keep bot
 
 - [ ] Join and verify the seed, player markers and shared objectives.
 - [ ] Move and shoot from the client. Switch its camera and mute audio. The host should see movement and shots while retaining its own view and mix.
+- [ ] Craft a wearable on the guest. Tune it on the Gear page. Check the host sees the new color and that another player's gear is unchanged.
 - [ ] Collect a single fuse. Both windows should show one counter increment and the case should disappear.
 - [ ] Plant, destroy a hut and place a wall from different windows. Compare collision and the visible changes.
 - [ ] Down one survivor and hold E with the other. Confirm revival, then verify that simultaneous defeat ends the run.

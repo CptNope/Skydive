@@ -40,14 +40,60 @@ Pick one entry from each column. Entries on the same row have no special depende
 
 Skills share an 18-second cooldown. XP comes from actions including looting, crafting, harvesting and kills. At level *L*, the next level costs `25 + 5 × L` XP. Each level grants two scrap and one medkit. Level 20 is the cap. New guns roll at your current level.
 
+## Equipped gear
+
+Press **K** to see your weapon, chest piece, helmet, pack and boots. The large model shows the front and the smaller model shows the back. Press **I** to compare stored items. Hovering a stack previews it on your character without spending materials or changing the equipped item.
+
+![Equipped armor, weapon and elemental links on a survivor](images/equipment.png)
+
+### Find and wear a piece
+
+- Open a purple cache with **E** to receive a weapon and one random wearable. Cinderhorn victories award both at Relic tier, or Mythic on every third win.
+- Craft Armor, Helmet, Pack or Boots with **C**. The first wearable in an empty slot goes straight onto your character. Further pieces and new weapons enter the Armory. A short pickup preview displays the roll and where it went.
+- Equip a stored item with **I** and a left click. The previous item returns to storage. Press **K**, select a wearable and press **X** to remove it. **X in the Armory scraps a stored copy immediately.**
+- The helmet and pack cover the matching cosmetic choices, marked with a # symbol in **P**. Remove the items to see those cosmetics again. Wardrobe favorites remember cosmetic choices only. **F10** in the Wardrobe exports the equipped look.
+
+| Slot | Available shapes | Benefit |
+| --- | --- | --- |
+| Chest | Vest, Cuirass, Coat | Reduces incoming damage before armor points absorb it |
+| Helmet | Helm, Sallet, Visor | Increases stamina regeneration |
+| Pack | Radio, Tanks, Rig | Shortens reload time |
+| Boots | Treads, Greaves, Runners | Increases walking and sprint speed |
+
+Each wearable provides a percentage bonus of **4 + twice its rarity index + one per five item levels**, starting at index zero for Worn. A level 10 Relic chest piece reduces incoming damage by 12%. The armor point pool still caps at 100. Damage can exhaust those points while the chest piece remains equipped. Taking it off and putting it back on cannot refill armor.
+
+### Match the elements
+
+Each wearable matching the equipped weapon's element adds **2% gun damage**. Three Frost pieces with a Frost Scout add 6%. Four matches reach the 8% maximum. The matching pieces light up as the character moves. The weapon determines the hit effect. For example, Leech armor paired with an Ember gun does not drain health.
+
+Select a slot on the Gear page with a click or the arrow keys. Use the buttons below the item or the following shortcuts. Each operation applies immediately to the selected item. A Tinker pays one less scrap.
+
+| Key | Action | Base cost |
+| --- | --- | --- |
+| T | Tune to the next element | 2 scrap and 1 herb |
+| Y | Cycle a weapon mod or change the wearable fitting | 2 scrap |
+| U | Upgrade one tier, up to Mythic | 5 scrap and 1 crop |
+
+Wearable fittings change appearance. Choose Rivets, Vents, Studs, Plates, Coils, Fins, Straps or Spikes without changing the slot perk. Weapon mods change both appearance and behavior. The Workbench's original Tune, Swap Mod and Upgrade recipes still target the gun.
+
+### Read the artwork
+
+![Eight example weapon builds with front and back views and matching equipment](images/loadouts.png)
+
+Frame and shell shape determine the silhouette. The maker supplies the metal finish. Rarity changes the trim and inlays. Element colors appear in the weapon core, armor details, shots and impacts. **L** toggles extra visual effects, including ice shards, fire sparks, arcs, returning Leech particles and blast rings.
+
+In overhead view the gun follows your aim. In spatial views it appears in hand from the front or side and slung from the back. First person shows the weapon, hands and equipped armor cuff. A red pouch indicates available medkits. Brass cartridges indicate reserve ammunition. Supplies and crafting materials stay in inventory. Consumables and placed objects do not occupy equipment slots.
+
+![A scoped Frost weapon in first-person view](images/first-person-gear.png)
+
 ## Search and compare
 
-![Armory filtered by Frost with several weapon stacks and the selected weapon’s stats](images/armory.png)
+![Armory preview of a Relic Onyx Cannon beside a mix of wearable items and weapons](images/armory.png)
 
-1. Press **I**, then **/** or click the search field. Type `RELIC FROST`, `FOX SMG`, `DRUM` or `L5` and press **Enter**. A stack must match every term. The search checks the maker, frame, element, mod, rarity and level using partial text.
+1. Press **I**, then **/** or click the search field. Type `RELIC FROST`, `FOX SMG`, `DRUM` or `L5` and press **Enter**. A stack must match every term. The search checks the maker, frame or shape, slot, element, mod or fitting, rarity and level using partial text.
 2. Use the wheel or left/right arrows to flip through eight stacks per page. Press **Delete** outside the text field to clear a filter. A newly found gun may be hidden by the current filter.
-3. Hover or select a row to compare with the equipped gun. **Burst DPS** is damage per projectile × projectiles per shot ÷ firing interval. The signed comparison excludes reload downtime, lost pellets, on-hit effects and chance-based bonus shots.
-4. **Click or press Enter** to equip the selected gun. Your previous weapon goes into storage and its loaded ammunition returns to reserve.
+3. Hover or select a row to compare with the item in the same slot. **Burst DPS** is damage per projectile × projectiles per shot ÷ firing interval. The signed comparison excludes reload downtime, lost pellets, on-hit effects and chance-based bonus shots.
+4. **Click or press Enter** to equip the selected item. The previous item in that slot goes into storage. Switching guns returns loaded ammunition to reserve.
 5. **Right-click or press X** to scrap one stored copy immediately. You get 2, 3, 4, 5 or 6 scrap for Worn through Mythic respectively. There is no undo.
 
 Identical six-part rolls share a stack. A stored stack holds a count, while the equipped gun is separate. There is no programmed slot cap. Memory, save size and integer ranges are practical limits. [Persistence differs between solo and co-op](MULTIPLAYER.md#what-the-squad-shares).

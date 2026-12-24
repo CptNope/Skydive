@@ -11,6 +11,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [main.gd](../scripts/main.gd) | Screen transitions, input, co-op transport, launch options | `_ready`, `command`, `_physics_process`, `broadcast`, `sync` |
 | [run.gd](../scripts/run.gd) | Authoritative world, combat, crafting, construction and persistence | `tick`, `fight`, `interact`, `action`, `build`, `save_run` |
 | [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
+| [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
 | [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
@@ -54,7 +55,7 @@ Each sound event has a monotonically increasing ID, time, cue, position and para
 
 ## Inventory and balance
 
-A weapon is an ordered six-value array. The fields are frame, maker, element, mod, rarity and level. The first five fields index tables, starting at zero. Level starts at one. The host keeps full stack counts and ordering in `Run.bags`. Each replicated player record includes only the visible page, count and search metadata for the stored inventory. Avoid mutating an array used as a dictionary key. Equip a copy before changing it.
+An item is an ordered six-value array. The fields are frame or shell, maker, element, mod or fitting, rarity and level. IDs 0–7 identify guns. IDs 8–19 identify three designs each for chest, helmet, pack and boots. Equipped wearables live in `p.worn`. For saves without that field the reader initializes four empty slots. The first five fields index tables, starting at zero. Level starts at one. The host keeps full stack counts and ordering in `Run.bags`. Each replicated player record includes only the visible page, count and search metadata for the stored inventory. Avoid mutating an array used as a dictionary key. Equip a copy before changing it.
 
 To add a weapon frame, update the frame table and random index range, review frame-specific rendering in both cameras and add the matching sound mapping. Roll, equip, search, upgrade, save, reload and scrap the new frame. Existing numeric IDs are part of the save format. Reordering them requires a migration.
 
@@ -66,12 +67,12 @@ To add a weapon frame, update the frame table and random index range, review fra
 | --- | --- |
 | 0–1 | Version marker and simulation state dictionary |
 | 2–6 | Random generator state, spawn timer, mob serial, path records and partially damaged props |
-| 7–8 | Solo weapon order and stack counts |
+| 7–8 | Solo item order and stack counts |
 | 9–13 | Ecology minds, next entity ID, update clock, population timer and raid timer |
 
 Player dictionaries now include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state.
 
-On load, the game rebuilds the forest, applies revisions, refreshes the visible weapon page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed. The current writer overwrites one file directly. There is no general migration pipeline or automatic fallback slot. Back up a known-good save before experimenting.
+On load, the game rebuilds the forest, applies revisions, refreshes the visible Armory page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed. The current writer overwrites one file directly. There is no general migration pipeline or automatic fallback slot. Back up a known-good save before experimenting.
 
 ## Presentation and assets
 

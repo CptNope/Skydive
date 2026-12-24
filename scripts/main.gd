@@ -163,7 +163,7 @@ func hello():
 func begin(snapshot):
 	if mode!="CLIENT":
 		return
-	if not snapshot.players.has(local_id) or not Looks.valid(snapshot.players[local_id].get("style",null)):
+	if not snapshot.players.has(local_id) or not snapshot.players[local_id].has("worn") or not Looks.valid(snapshot.players[local_id].get("style",null)):
 		reset_net()
 		page("join")
 		status="MATCH THE HOST GAME VERSION"
@@ -316,6 +316,9 @@ func request_action(tab:int,index:int,alt:bool,expected:Array):
 		if tab==4 and index==-1:
 			run.dress(id,expected)
 			return
+		if tab==5:
+			if index<0 or index>34 or index%10>4: return
+			if Gear.equipped(state.players[id],index%10)!=expected: return
 		if tab==1 and index>=0:
 			var rows=state.players[id].stock
 			if index>=rows.size() or rows[index][0]!=expected: return
@@ -344,13 +347,18 @@ func inventory_action(index,alt=false):
 	else:
 		var rows=state.players[local_id].stock
 		var expected=rows[index][0] if book_tab==1 and index>=0 and index<rows.size() else []
+		if book_tab==5: expected=Gear.equipped(state.players[local_id],index%10)
 		request_action.rpc_id(1,book_tab,index,alt,expected)
 
 func open_book(tab):
 	book_tab = tab
 	page("book")
 	buffered=0
-	state.players[local_id].notice=0.
+	var p=state.players[local_id]
+	p.notice=0.
+	if tab==1 and p.has("recent"):
+		for i in p.stock.size():
+			if p.stock[i][0] in p.recent: selected=i
 
 func apply_style(style):
 	if run:
@@ -421,9 +429,11 @@ func book_input(event):
 			return
 	if event is InputEventKey and event.pressed:
 		var k=event.keycode
-		if k in [KEY_ESCAPE,KEY_TAB,KEY_B,KEY_C,KEY_M,KEY_P]:
+		if k in [KEY_ESCAPE,KEY_TAB,KEY_B,KEY_C,KEY_M,KEY_P,KEY_K]:
 			page("play")
-		elif k>=KEY_1 and k<=KEY_5:
+		elif book_tab==5 and k in [KEY_T,KEY_Y,KEY_U,KEY_X]:
+			if not event.echo: inventory_action({KEY_T:10,KEY_Y:20,KEY_U:30,KEY_X:0}[k]+selected)
+		elif k>=KEY_1 and k<=KEY_6:
 			open_book(k-KEY_1)
 		elif k==KEY_LEFT or k==KEY_RIGHT:
 			if book_tab==1: inventory_action(-1,k==KEY_LEFT)
@@ -431,24 +441,33 @@ func book_input(event):
 		elif buttons.size()>0:
 			if k in [KEY_W,KEY_UP]: selected=posmod(selected-1,buttons.size())
 			if k in [KEY_S,KEY_DOWN]: selected=(selected+1)%buttons.size()
-			if k==KEY_ENTER and not event.echo: inventory_action(selected)
+			if k==KEY_ENTER and not event.echo:
+				if book_tab==5: open_book(1)
+				else: inventory_action(selected)
 			if k==KEY_X and book_tab==1 and not event.echo: inventory_action(selected,true)
 	if event is InputEventMouseButton and event.pressed:
 		var m=event.position
+		if book_tab==5 and event.button_index==MOUSE_BUTTON_LEFT and Rect2(296,250,280,38).has_point(m):
+			inventory_action(10*(1+int((m.x-296)/94))+selected)
+			return
 		if Rect2(563,20,25,24).has_point(m):
 			page("play")
 			return
-		if Rect2(58,51,525,23).has_point(m):
-			open_book(int((m.x-58)/105))
+		if Rect2(58,51,522,23).has_point(m):
+			open_book(int((m.x-58)/87))
 			return
 		if book_tab==1 and (event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] or Rect2(63,263,225,18).has_point(m)):
 			inventory_action(-1,event.button_index==MOUSE_BUTTON_WHEEL_UP or (event.button_index==MOUSE_BUTTON_LEFT and m.x<175))
 			return
+	if book_tab==5 and event is InputEventMouseMotion: return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		for i in buttons.size():
 			if buttons[i].has_point(event.position):
 				selected=i
 				if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+					if book_tab==5:
+						if event.button_index==MOUSE_BUTTON_RIGHT: inventory_action(i)
+						return
 					var reverse=event.button_index==MOUSE_BUTTON_RIGHT
 					if book_tab==4 and i<9 and event.position.x>=542 and event.position.x<556: reverse=true
 					inventory_action(i,reverse)
@@ -519,8 +538,8 @@ func _input(event):
 			back()
 			return
 		if screen=="play":
-			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P] and not event.echo:
-				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4}[event.keycode])
+			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P,KEY_K] and not event.echo:
+				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4,KEY_K:5}[event.keycode])
 				return
 			if event.keycode==KEY_L and not event.echo: fx.effects=not fx.effects
 			if event.keycode==KEY_G and not event.echo: buffered |= 256

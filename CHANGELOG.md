@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Visible equipment
+
+- Added the [Gear screen](docs/ARMORY.md#equipped-gear) on K, Armory previews, pickup previews, visible ammo and medkits, and equipped sprite exports.
+- Added 12 wearable shapes across chest, helmet, pack and boot slots. Craft them or earn them from purple caches and Cinderhorn. Matching weapon and wearable elements increase damage.
+- Reworked gun profiles, first-person weapons, wearable fittings, rarity trim and elemental impacts. Use the same revision on every co-op peer.
+- Kept earlier solo saves compatible. Existing armor points are retained and wearable slots begin empty.
+
 ## Survivor wardrobe
 
 - Added a [modular sprite sheet](docs/SPRITES.md) with nine appearance choices, twelve outfits, three local favorites and transparent PNG export. Press **P** in a run.

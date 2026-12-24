@@ -30,7 +30,7 @@ Outfits travel with the solo save. An older save without appearance data gets th
 
 The nine rows offer 6 skin tones, 8 hairstyles, 8 hair dyes, 10 headwear settings, 6 outfits, 12 fabrics, 6 face or neck details, 8 accents and 6 pack settings. This gives **79,626,240 combinations of settings**. Some look alike. A helmet can hide hair, Auto can match a manually selected hat and the pack is easiest to see from behind.
 
-The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view draws the aimed weapon separately. In the spatial views the back shows a slung weapon using its frame length, manufacturer finish and element. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
+The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view draws the aimed weapon separately. [Equipped gear](ARMORY.md#equipped-gear) layers over clothing. The spatial views show a carried gun and the complete wearable set. The first-person view includes the equipped armor cuff. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
 
 ## Export and reuse
 
@@ -46,13 +46,23 @@ Each PNG is **120 × 320** with no margins. Set a Sprite2D to three horizontal f
 | 3–6 | Four walking steps | 9–20 |
 | 7 | Downed, lower the anchor to about y = 31 | 21–23 |
 
-For a right-facing walk, loop frames 10, 13, 16 and 19 at nine frames per second. The in-game export includes the carried weapon on the back. To generate clean sheets for all twelve presets, three factions and three zombie types, run the [batch exporter](../tools/export_sheets.gd) after importing the project. This example uses an existing Godot executable in your path and writes to a sibling folder.
+For a right-facing walk, loop frames 10, 13, 16 and 19 at nine frames per second. The in-game export includes the weapon, worn items, medkit pouch and ammunition indicators when present. To generate clean sheets for all twelve presets, three factions and three zombie types, run the [batch exporter](../tools/export_sheets.gd) after importing the project. This example uses an existing Godot executable in your path and writes to a sibling folder.
 
 ```sh
 godot --headless --path . --script res://tools/export_sheets.gd -- ../Skydive-sheets
 ```
 
 The exporter replaces like-named PNGs in the destination. Use a separate folder for custom artwork.
+
+### Export equipped characters
+
+Run this command to build eight sample character sheets, a four-column weapon atlas with 38 × 19 cells and a comparison image. Use an output folder separate from the unarmed presets. Existing files of the same names will be replaced.
+
+```sh
+godot --headless --path . --script res://tools/export_loadouts.gd -- ../Skydive-loadouts
+```
+
+Each wearable is painted at runtime by [forge.gd](../scripts/forge.gd). Change `helmet`, `chest`, `pack` or `boots` to add new hardware. Use the [exporter](../tools/export_loadouts.gd) to compare your designs on the same survivors.
 
 ## Add your own parts
 

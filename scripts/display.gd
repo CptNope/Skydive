@@ -121,7 +121,7 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P","WARDROBE"]]
+		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"]]
 		for i in rows.size():
 			label(x,120+i*11,rows[i][0],IVORY)
 			label(x+105,120+i*11,rows[i][1],DIM)
@@ -184,7 +184,7 @@ func draw_actor(p,a,human,id):
 	var flash = a.hurt>0.6 if human else a.hit>0.0
 	var color=Color(2,1.45,1.4) if flash else Color.WHITE
 	if human and a.hp<=0:
-		draw_person(p,wardrobe.player(a),a.aim,7,40,Color("ff9282"))
+		draw_person(p,wardrobe.player(a,true),a.aim,7,40,Color("ff9282"))
 		center(p.x,p.y-30,"+ P"+str(sprite+1),RED)
 		box(p.x-14,p.y-21,28*a.revive/1.6,2,MINT)
 		return
@@ -283,7 +283,7 @@ func ground():
 		var b = shot[1]-camera-Vector2(0,11)
 		var tip = a+a.direction_to(b)*19
 		draw_line(tip,b,Color(shot[3]) if shot.size()>3 else GOLD)
-		draw_circle(tip,4,GOLD)
+		draw_circle(tip,4,Color(shot[3]) if shot.size()>3 else GOLD)
 		box(tip.x-1,tip.y-1,3,3,IVORY)
 	if state.hold>=0:
 		draw_arc(Forest.BASE-camera,92,0,TAU,64,MINT,2)
@@ -308,7 +308,7 @@ func prompt(p):
 			return "[E] CROP FOR AMMO" if a.kind==0 else "[E] SCRAP FOR FOOD"
 	if state.cells==3 and state.hold<0 and p.pos.distance_to(Forest.BASE)<65:
 		return "[E]  START RADIO"
-	if p.notice>0: return p.msg
+	if p.notice>0 and p.msg.length()<=32: return p.msg
 	if state.event.is_empty() and state.hold<0 and state.ready_at<=state.time:
 		for c in state.builds:
 			if state.builds[c][0]==4 and p.pos.distance_to(map.pos(c))<66:
@@ -386,7 +386,7 @@ func hud():
 	box(10,70,121,15,PANEL)
 	label(16,74,"V / "+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
 	box(463,306,167,18,PANEL)
-	label(470,312,"TAB KIT / P STYLE / B BUILD",IVORY)
+	label(470,312,"TAB KIT / K GEAR / B BUILD",IVORY)
 	var note = prompt(p)
 	if note!="":
 		box(218,293,204,21,PANEL)
@@ -441,7 +441,9 @@ func _draw():
 		fx.sky(self)
 		fx.action(self)
 		hud()
-		if screen=="play": fx.status(self)
+		if screen=="play":
+			fx.status(self)
+			recent_items(state.players[local_id])
 		if screen=="build": build_mode()
 		elif screen=="book": book()
 		elif screen!="play": overlay()
@@ -454,30 +456,7 @@ func _draw():
 # The same layered pixel parts render on the character and in the inspection pane.
 func weapon(at,g,dir,sz):
 	draw_set_transform(at,dir.angle(),Vector2(sz,sz*(-1 if dir.x<0 else 1)))
-	var l=Gear.FRAMES[g[0]][6]
-	var base=Color(Gear.MAKERS[g[1]][4])
-	var stripe=Color(Gear.TINT[g[2]])
-	var h=3 if g[0] in [2,3,7] else 2
-	box(1,-h-1,l-4,2*h+2,Color("080c15"))
-	box(-3,-1,7,3,base.darkened(0.5))
-	box(-4,-2,2,5,base)
-	box(6,0,3,6,Color("62545a"))
-	box(7,1,3,4,base.darkened(0.55))
-	if g[0] in [0,1,6,7]: box(11,2,3,4,Color("7b7578"))
-	box(3,-h,l-6,2*h,base.darkened(0.33))
-	box(3,-h,l-6,1,base)
-	box(l-4,-h+1,6,h*2-1,DARK)
-	box(l-3,-h+1,4,1,Color("939598"))
-	box(5,-1,4,1,stripe)
-	if g[0]==6 or g[3]==7: box(l-3,2,5,2,base)
-	if g[3]==0 or g[0]==4:
-		box(5,-h-3,6,3,Color("585d66"))
-		box(9,-h-2,2,1,stripe)
-	if g[3]==1 or g[0]==7: draw_circle(Vector2(12,3),3,base)
-	if g[3]==5 or g[3]==6: box(l,-2,4,4,stripe)
-	if g[3]==3: box(l-4,-h-1,4,2*h+2,base)
-	if g[3]==2 or g[3]==4: box(4,h,3,3,stripe)
-	box(2,-1,2,2,Color(Gear.COLORS[g[4]]))
+	draw_texture(wardrobe.forge.weapon(g),Vector2(-8,-9))
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 
 func creature(p,a,id):
@@ -510,7 +489,7 @@ func inspect_gun(x,y,p,g):
 	var col=Color(Gear.COLORS[g[4]])
 	label(x,y,Gear.TIERS[g[4]]+" / LV "+str(g[5]),col)
 	label(x,y+17,Gear.title(g),IVORY,2)
-	weapon(Vector2(x+29,y+65),g,Vector2.RIGHT,5)
+	weapon(Vector2(x+42,y+64),g,Vector2.RIGHT,4)
 	label(x,y+104,"DMG %.2f X%d	%.1f/S	MAG %d"%[stat[0],stat[4],1./stat[1],stat[2]],IVORY)
 	label(x,y+124,Gear.ELEMENTS[g[2]]+" / "+Gear.EFFECT[g[2]],Color(Gear.TINT[g[2]]))
 	label(x,y+143,Gear.MODS[g[3]]+" / "+Gear.MOD_INFO[g[3]],DIM)
@@ -553,9 +532,9 @@ func book():
 	label(64,30,"FIELD KIT",IVORY,2)
 	label(224,32,"LV %d   XP %d/%d   ARMOR %d   /   "%[p.lv,p.xp,25+p.lv*5,p.armor]+("PAUSED" if mode=="SOLO" else "LIVE"),GOLD)
 	label(564,32,"[X]",IVORY)
-	for i in 5:
-		box(58+i*105,51,103,23,GOLD if book_tab==i else Color("333448"))
-		center(109+i*105,59,["1  BUILD","2  ARMORY","3  WORKBENCH","4  DISTRICT","5  WARDROBE"][i],DARK if book_tab==i else IVORY)
+	for i in 6:
+		box(58+i*87,51,85,23,GOLD if book_tab==i else Color("333448"))
+		center(100+i*87,59,["1 BUILD","2 ARMORY","3 WORKBENCH","4 DISTRICT","5 WARDROBE","6 GEAR"][i],DARK if book_tab==i else IVORY)
 	var hint=""
 	match book_tab:
 		0:
@@ -570,25 +549,21 @@ func book():
 			hint="CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SOLO SAVE"
 		1:
 			box(65,79,225,18,Color("484051") if editing_search else Color("32354a"))
-			var query=search_text+"_" if editing_search else (p.search if p.search!="" else "/ SEARCH WEAPONS")
+			var query=search_text+"_" if editing_search else (p.search if p.search!="" else "/ SEARCH ALL GEAR")
 			label(71,85,query,GOLD if editing_search else IVORY)
 			label(268,85,"[X]",DIM)
 			label(66,284,"%d STACKS / %d STORED"%[p.found,p.total],DIM)
 			if p.stock.is_empty():
-				center(177,165,"NO MATCHES" if p.search!="" else "NO SPARE WEAPONS",GOLD)
+				center(177,165,"NO MATCHES" if p.search!="" else "NO SPARE GEAR",GOLD)
 			selected=clampi(selected,0,maxi(0,p.stock.size()-1))
 			for i in p.stock.size():
 				var g=p.stock[i][0]
-				var name_text=Gear.title(g)+" L"+str(g[5])+"  X"+str(p.stock[i][1])
+				var name_text=Gear.title(g)+" / "+Gear.ELEMENTS[g[2]]+" X"+str(p.stock[i][1])
 				book_row(65,100+20*i,225,name_text,Color(Gear.COLORS[g[4]]),20)
 			box(65,263,225,18,Color("292e40"))
 			center(178,269,"<   PAGE %d / %d   >"%[p.page+1,p.pages],IVORY)
-			inspect_gun(313,92,p,p.gun if p.stock.is_empty() else p.stock[selected][0])
-			label(313,281,"USING "+Gear.title(p.gun),DIM)
-			if not p.stock.is_empty():
-				var st=Gear.stats(p,p.stock[selected][0])
-				var change=st[0]*st[4]/st[1]-p.stats[0]*p.stats[4]/p.stats[1]
-				label(313,263,"BURST DPS %+.1f  /  MAG %+d"%[change,st[2]-p.stats[2]],MINT if change>=0 else RED)
+			var candidate=p.gun if p.stock.is_empty() else p.stock[selected][0]
+			inspect_item(p,candidate,p.stock.is_empty())
 			hint="CLICK EQUIP / RIGHT CLICK SCRAP / WHEEL PAGE / DEL CLEAR SEARCH"
 			if editing_search: hint="ENTER SEARCH / ESC CANCEL / TRY RARE FROST OR LUNA"
 		2:
@@ -597,7 +572,7 @@ func book():
 				var ok=true
 				for j in cost.size():
 					if cost[j]>p.bag[j]: ok=false
-				book_row(65,83+i*17,196,Gear.RECIPES[i][0],IVORY if ok else Color("838596"),17)
+				book_row(65,81+i*14,196,Gear.RECIPES[i][0],IVORY if ok else Color("838596"),14)
 			var recipe=Gear.RECIPES[selected]
 			label(281,91,recipe[0],IVORY,2)
 			label(281,117,recipe[2],DIM)
@@ -607,9 +582,16 @@ func book():
 				label(281,157+15*i,Gear.MATERIALS[i])
 				label(365,157+15*i,str(needs[i]))
 				label(431,157+15*i,str(p.bag[i]),MINT if p.bag[i]>=needs[i] else RED)
-			label(281,241,"E HARVEST / G AT FIRE TO DEFEND",DIM)
-			label(281,261,Gear.title(p.gun)+" / "+Gear.ELEMENTS[p.gun[2]]+" / "+Gear.MODS[p.gun[3]],GOLD)
+			label(281,241,"K GEAR / I ARMORY / EMPTY SLOTS AUTO EQUIP",DIM)
+			if selected==7 or selected>=12:
+				var current=Gear.equipped(p,1 if selected==7 else selected-10)
+				label(281,261,"EMPTY / NEW PIECE WILL BE WORN" if current.is_empty() else "WORN "+Gear.title(current)+" / NEW ROLL STORED",GOLD)
+			else:
+				label(281,261,Gear.title(p.gun)+" / "+Gear.ELEMENTS[p.gun[2]]+" / "+Gear.MODS[p.gun[3]],GOLD)
 			hint="CLICK OR ENTER TO CRAFT   /   CROPS GROW DURING PLAY"
+		5:
+			loadout(p)
+			hint="T TUNE   Y REFIT   U UPGRADE   X REMOVE   /   ENTER ARMORY   K CLOSE"
 		4:
 			style_page(p)
 			hint="CHANGE WITH ARROWS   /   R PRESETS   /   F10 EXPORT PNG   /   P CLOSE"
@@ -619,9 +601,117 @@ func book():
 	box(65,295,510,1,Color("49485c"))
 	label(65,304,hint,DIM)
 	if book_tab==4:
-		label(65,322,status if elapsed<style_until and status!="" else "SHIFT + F1-F3   SAVE LOOK     /     F1-F3   LOAD LOOK",MINT)
+		label(65,322,status if elapsed<style_until and status!="" else "SHIFT + F1-F3 SAVE   /   F1-F3 LOAD   /   # COVERED BY GEAR",MINT)
 	else:
-		label(65,322,p.msg if p.notice>0 else "TAB  /  BACK TO FIELD",MINT)
+		label(65,322,p.msg if p.notice>0 else ("SELECT A SLOT   /   RIGHT CLICK TO REMOVE   /   MODS COST MATERIALS" if book_tab==5 else "TAB  /  BACK TO FIELD"),MINT)
+
+func recent_items(p):
+	if not p.has("recent") or p.hp==0: return
+	var y=113
+	for item in p.recent:
+		var s=Gear.slot(item)
+		var worn=Gear.equipped(p,s)==item
+		var tint=Color(Gear.COLORS[item[4]])
+		box(461,y,169,53,PANEL)
+		box(461,y,2,53,tint)
+		var tex=wardrobe.player(p,true,item)
+		var angle=2 if s==3 else 1 if s==4 else 0
+		draw_texture_rect_region(tex,Rect2(463,y+2,48,48),Sprites.region(angle,0))
+		label(511,y+6,Gear.TIERS[item[4]]+" / "+Gear.ELEMENTS[item[2]],tint)
+		label(511,y+17,Gear.title(item),IVORY)
+		label(511,y+28,Gear.mod_name(item),Color(Gear.TINT[item[2]]))
+		label(511,y+39,"K EQUIPPED" if worn else "I STORED",MINT)
+		y+=56
+
+func inspect_item(p,g,active):
+	var s=Gear.slot(g)
+	var current=Gear.equipped(p,s)
+	var ink=Color(Gear.COLORS[g[4]])
+	var element=Color(Gear.TINT[g[2]])
+	box(302,82,273,208,Color("1d2133"))
+	box(302,82,273,2,ink)
+	label(311,92,Gear.TIERS[g[4]]+"  /  L"+str(g[5])+"  /  "+Gear.SLOTS[s],ink)
+	label(507,92,"EQUIPPED" if active else "TRY ON",MINT)
+	label(311,106,Gear.title(g),IVORY,2)
+	var angle=2 if s==3 else (1 if s==4 else 0)
+	var tex=wardrobe.player(p,true,g)
+	box(310,126,104,101,Color("292e44"))
+	box(333,216,58,5,DARK)
+	draw_texture_rect_region(tex,Rect2(302,111,120,120),Sprites.region(angle,Sprites.pose(elapsed*.67,true)))
+	if s==0:
+		weapon(Vector2(453,154),g,Vector2.RIGHT,3)
+		var stats=Gear.stats(p,g)
+		label(425,191,"DMG %.2f X%d"%[stats[0],stats[4]],IVORY)
+		label(425,205,"MAG %d / %.1f PER SEC"%[stats[2],1./stats[1]],DIM)
+		var delta=stats[0]*stats[4]/stats[1]-p.stats[0]*p.stats[4]/p.stats[1]
+		label(311,260,"BURST DPS %+.1f  /  MAG %+d"%[delta,stats[2]-p.stats[2]],MINT if delta>=0 else RED)
+	else:
+		var second=0 if angle==2 else 2
+		draw_texture_rect_region(tex,Rect2(447,119,80,80),Sprites.region(second,0))
+		label(424,196,Gear.PERKS[s],DIM)
+		label(424,207,"+%d%%"%Gear.bonus(g),IVORY,2)
+		var delta=Gear.bonus(g)-Gear.bonus(current)
+		label(311,260,"PERK %+.0f%%  /  "%delta+("MATCH +2% GUN DMG" if g[2]==p.gun[2] else "DIFFERENT ELEMENT"),MINT if delta>=0 else RED)
+	label(311,234,Gear.ELEMENTS[g[2]]+" / "+Gear.mod_name(g),element)
+	label(311,247,Gear.MOD_INFO[g[3]] if s==0 else "MATCH YOUR GUN ELEMENT TO BOOST DAMAGE",DIM)
+	label(311,276,"WORN   "+("EMPTY" if current.is_empty() else Gear.TIERS[current[4]]+" "+Gear.title(current)),IVORY)
+
+func loadout(p):
+	selected=clampi(selected,0,4)
+	var g=Gear.equipped(p,selected)
+	var accent=MINT if g.is_empty() else Color(Gear.COLORS[g[4]])
+	box(65,82,222,207,Color("1c2135"))
+	for i in 7:
+		box(66,91+21*i,220,1,Color("262c42"))
+		box(85+i*30,83,1,158,Color("262c42"))
+	label(76,87,"P%d / "%(p.slot+1)+Gear.JOBS[p.job],IVORY)
+	label(211,87,"ARM "+str(p.armor),GOLD)
+	var tex=wardrobe.player(p,true)
+	var row=Sprites.pose(elapsed*.65,true)
+	for angle in [2,0]:
+		var size=148 if angle==0 else 80
+		var x=143 if angle==0 else 239
+		box(x-size*.22,232,size*.44,6,DARK)
+		draw_texture_rect_region(tex,Rect2(x-size/2,235-size*.925,size,size),Sprites.region(angle,row))
+	var matches=Gear.matches_element(p,p.gun)
+	var col=Color(Gear.TINT[p.gun[2]])
+	box(75,248,202,1,Color("454a62"))
+	label(76,257,Gear.ELEMENTS[p.gun[2]]+" LINK   "+str(matches)+"/4",col)
+	label(200,257,"+%d%% DMG"%(2*matches),MINT)
+	for i in 4:
+		box(76+i*50,272,47,5,col if i<matches else Color("41465c"))
+	for i in 5:
+		var item=Gear.equipped(p,i)
+		var empty=item.is_empty()
+		var y=82+i*26
+		book_row(296,y,280,Gear.SLOTS[i],DIM,25)
+		var rarity=DIM if empty else Color(Gear.COLORS[item[4]])
+		box(296,y,3,24,rarity)
+		label(351,y+8,"EMPTY" if empty else Gear.title(item),DARK if selected==i else rarity)
+		if not empty:
+			var tint=Color(Gear.TINT[item[2]])
+			box(483,y+7,9,10,DARK)
+			box(485,y+9,5,6,tint)
+			label(499,y+8,Gear.ELEMENTS[item[2]],DARK if selected==i else tint)
+			label(541,y+8,"L"+str(item[5]),DARK if selected==i else IVORY)
+	if g.is_empty():
+		label(300,223,"EMPTY SLOT",GOLD)
+		label(300,240,"CRAFT AT THE WORKBENCH OR OPEN A CACHE.",DIM)
+	else:
+		label(300,219,Gear.TIERS[g[4]]+" / "+Gear.mod_name(g)+" / "+Gear.ELEMENTS[g[2]],accent)
+		label(300,233,Gear.MOD_INFO[g[3]] if selected==0 else "+%d%% "%Gear.bonus(g)+Gear.PERKS[selected],IVORY)
+		for j in 3:
+			var cost=Gear.cost(p,j+1)
+			var affordable=p.bag[0]>=cost[0] and p.bag[1]>=cost[1] and p.bag[3]>=cost[3]
+			var caption=["T TUNE","Y REFIT","U UPGRADE"][j]
+			var price=str(cost[0])+" SCRAP"+[" 1 HERB",""," 1 CROP"][j]
+			if j==2 and g[4]==4:
+				price="MAX TIER"
+				affordable=false
+			var x=296+94*j
+			box(x,250,92,38,Color("252939"))
+			label(x+6,257,caption,MINT if affordable else DIM)
+			label(x+6,272,price,IVORY if affordable else DIM)
 
 func style_page(p):
 	var texture=wardrobe.player(p,true)
@@ -640,7 +730,7 @@ func style_page(p):
 	var frame=Sprites.pose(elapsed*.7,true)
 	for view in [1,2,0]:
 		var x=[190,102,278][view]
-		var size=160 if view==0 else 80
+		var size=148 if view==0 else 80
 		var w=37 if view==0 else 21
 		box(x-w,237,w*2,6,Color("111727"))
 		draw_texture_rect_region(texture,Rect2(x-size/2,240-size*.925,size,size),Sprites.region(view,frame))
@@ -654,6 +744,8 @@ func style_page(p):
 		book_row(326,y,249,Looks.FIELDS[i],DIM,21)
 		var choice=Looks.OPTIONS[i][style[i]]
 		if i==3 and style[i]==0: choice="AUTO / "+Gear.JOBS[p.job]
+		if i==3 and not p.worn[1].is_empty(): choice+=" #"
+		if i==8 and not p.worn[2].is_empty(): choice+=" #"
 		label(419,y+6,choice,DARK if active else IVORY)
 		label(546,y+6,"< >",DARK if active else GOLD)
 		if i in [0,2,5,7]:
@@ -747,33 +839,14 @@ func first_person_gun():
 	var kick=clampf(p.delay/maxf(.09,p.stats[1]),0.,1.)
 	var dy=roundf(6*kick+absf(dx)+42*minf(1.,p.reload*3))
 	draw_set_transform(Vector2(dx,dy),0,Vector2.ONE)
-	var finish=Color(Gear.MAKERS[g[1]][4])
-	var element=Color(Gear.TINT[g[2]])
-	var w=17 if g[0] in [2,3,7] else 12
-	var h=Gear.FRAMES[g[0]][6]
-	for i in 32:
-		var x=364+3*i
-		var y=235+4*i-h
-		var r=w+i*1.4
-		box(x-r,y,2*r,7,DARK)
-		box(x-r+4,y,1.35*r,6,finish.darkened(0.5))
-		box(x-r+4,y,6,5,finish)
-		box(x+r*0.42,y,3,4,element)
-	box(357,225-h,12,13,DARK)
-	box(361,226-h,4,5,element)
-	box(376,251,57,37,DARK)
-	box(381,256,46,19,Color("494659"))
-	box(388,260,31,6,element)
-	box(398,279,13,5,Color(Gear.COLORS[g[4]]))
-	for j in 6:
-		box(331-j*3,278+j*10,43,11,DARK)
-		box(335-j*3,278+j*10,29,8,Looks.dye(Looks.SKIN[p.style[0]],1))
-	box(287,329,79,36,Looks.dye(Looks.COAT[p.style[5]],1))
-	box(435,311,70,51,DARK)
-	box(441,318,51,43,Looks.dye(Looks.COAT[p.style[5]],0))
-	box(296,331,65,6,Looks.dye(Looks.TRIM[p.style[7]],2))
-	box(444,320,45,5,Looks.dye(Looks.TRIM[p.style[7]],1))
-	if p.delay>p.stats[1]*0.72 and p.swing<=0:
-		box(344,205-h,32,17,GOLD)
-		box(353,197-h,13,30,IVORY)
+	draw_texture_rect(wardrobe.forge.first_person(p),Rect2(300,183,252,192),false)
+	if p.delay>p.stats[1]*.72 and p.swing<=0:
+		var h=clampi((34-wardrobe.forge.LENGTH[g[0]])/2,0,8)
+		var at=Vector2(345+h*3,201+h*3)
+		var col=Color(Gear.TINT[g[2]])
+		if fx.effects: fx.glow(self,at,66,col,.62)
+		for n in 7:
+			var v=at+Vector2.from_angle(n*TAU/7.+elapsed*8.)*(11+n%3*6)
+			draw_line(at,v,col,4)
+		box(at.x-6,at.y-6,13,13,IVORY)
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
