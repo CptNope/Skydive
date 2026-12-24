@@ -1,0 +1,77 @@
+# Developer guide
+
+[Skydive](../README.md) / Engineering
+
+## Runtime map
+
+Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The main scene is a single Node2D. Its controller inherits the display script and creates the mixer and spatial viewport at runtime. Most of the game is built in code, so the editor scene tree is intentionally small.
+
+| Module | Owns | Useful entry points |
+| --- | --- | --- |
+| [main.gd](../scripts/main.gd) | Screen transitions, input, co-op transport, launch options | `_ready`, `command`, `_physics_process`, `broadcast`, `sync` |
+| [run.gd](../scripts/run.gd) | Authoritative world, combat, crafting, construction and persistence | `tick`, `fight`, `interact`, `action`, `build`, `save_run` |
+| [forest.gd](../scripts/forest.gd) | Seeded terrain, solid cells, navigation and map revisions | `_init`, `slide`, `trace`, `apply_changes` |
+| [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
+| [life.gd](../scripts/life.gd) | NPC decisions, animal movement, faction events | `populate`, `update`, `hit` |
+| [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
+| [display.gd](../scripts/display.gd) | World sprites, field kit, menus, HUD and placement | `_draw`, `ground`, `hud`, `book`, `build_mode` |
+| [perspective.gd](../scripts/perspective.gd) | Spatial cameras, terrain mesh and sprite pools | `setup`, `set_view`, `refresh` |
+| [effects.gd](../scripts/effects.gd) | Weather overlay, attack warnings, lighting and hit feedback | `sky`, `action`, `status` |
+| [sound.gd](../scripts/sound.gd) | Audio streams, listener projection and weather timing | `weather`, `emit`, `event`, `update` |
+
+## One simulation tick
+
+1. The controller translates local input and the current camera into a world-space direction, aim and bit flags. It consumes buffered presses so quick taps survive between frames.
+2. Solo and host instances own a `Run`. The host resets stale remote input after 0.35 seconds. Clients send commands to peer 1 and render received state.
+3. `Run.tick` advances simulation time, processes players, updates the beacon and ecology, handles normal spawning, advances zombie AI and checks defeat or extraction. The field kit and pause menu suspend solo ticks.
+4. The host broadcasts snapshots to peers that completed the join handshake. Rendering smooths positions separately. The local mixer consumes recent events and derives ambience from simulation time.
+
+Keep a new gameplay rule in the simulation. Add the corresponding drawing and sound after the state transition. Otherwise the host and client can disagree about whether an action succeeded.
+
+## World and navigation
+
+The district is a 49 × 49 grid with 32 world pixels per cell. The starting tower is at cell `(24, 24)`, centered at pixel `(784, 784)`. `Forest.pos` returns a cell center and `Forest.cell` converts pixels back to a cell. Fractional positions matter for collision.
+
+The seed drives terrain noise, six radial cabin sites, connecting roads, supply placement and isolated props. Alternating sites carry fuses. The seed recreates the starting map. The run also stores changes made after generation.
+
+`blocked` and `AStarGrid2D` must agree. A hut has multiple occupied cells that share an owner. Destruction clears its footprint. The structure layer handles placed solids separately. When editing terrain, check `version`, `broken`, `build_rev` and `builds` together. After a save restore or client join, `apply_changes` must reconstruct the same geometry. Test both walking and enemy routes around a closed and reopened gate.
+
+## Network protocol
+
+Godot ENet listens on UDP 24771 with a maximum of three clients. The host remains a player. Loopback explicitly binds to 127.0.0.1. LAN mode uses the default bind address. See [session setup](MULTIPLAYER.md).
+
+| Path | Delivery | Payload and behavior |
+| --- | --- | --- |
+| `hello` then `begin` | Reliable, default channel | Host creates a player and sends initial state. Client rebuilds the seeded district and applies changes. |
+| `steer` | Unreliable ordered, channel 2 | Motion, aim and ten action bits at a target interval of 0.032 seconds. Host limits motion and checks finite vectors. |
+| `request_action`, `search_inventory`, `request_build` | Reliable, channel 3 | Discrete kit, inventory and building actions. The host checks the sender. Equipping and scrapping also compare the expected weapon with the current row. |
+| `sync` | Unreliable, channel 1 | Whole-state snapshots at a target interval of 0.049 seconds. Fragments carry a frame ID, index, count and decoded size. |
+
+`broadcast` serializes the state using `var_to_bytes`, compresses it with Zstandard and splits the result into 1,100-byte pieces. A newer frame discards incomplete older pieces. The receiver accepts up to 64 pieces and 131,072 decoded bytes, then checks the seed and simulation time. These are hard receive limits. A large world can exceed them. Check serialized size before expanding replicated state.
+
+Each sound event has a monotonically increasing ID, time, cue, position and parameter. The host retains up to 40 events for about 0.36 seconds. The listener drops previously played IDs. Sound samples stay local. The protocol has no version handshake or player account identity.
+
+## Inventory and balance
+
+A weapon is an ordered six-value array. The fields are frame, maker, element, mod, rarity and level. The first five fields index tables, starting at zero. Level starts at one. The host keeps full stack counts and ordering in `Run.bags`. Each replicated player record includes only the visible page, count and search metadata for the stored inventory. Avoid mutating an array used as a dictionary key. Equip a copy before changing it.
+
+To add a weapon frame, update the frame table and random index range, review frame-specific rendering in both cameras and add the matching sound mapping. Roll, equip, search, upgrade, save, reload and scrap the new frame. Existing numeric IDs are part of the save format. Reordering them requires a migration.
+
+## Save format
+
+`user://skydive.sav` uses `FileAccess.store_var`. The version-one reader expects a 14-element array and calls `get_var(false)`.
+
+| Array offsets | Contents |
+| --- | --- |
+| 0–1 | Version marker and simulation state dictionary |
+| 2–6 | Random generator state, spawn timer, mob serial, path records and partially damaged props |
+| 7–8 | Solo weapon order and stack counts |
+| 9–13 | Ecology minds, next entity ID, update clock, population timer and raid timer |
+
+On load, the game rebuilds the forest, applies revisions, refreshes the visible weapon page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed. The current writer overwrites one file directly. There is no general migration pipeline or automatic fallback slot. Back up a known-good save before experimenting.
+
+## Presentation and assets
+
+Godot scales a 640 × 360 viewport. The overhead renderer draws directly to the canvas. A SubViewport builds the other three cameras over the same plane. Adding new world content usually requires matching changes in `display.gd` and `perspective.gd`. Confirm that markers remain visible, camera rotation moves directional audio correctly and placement still restores the previous view.
+
+For a new effect, add the WAV and lookup entry, emit a named cue from the simulation and map it in the local mixer. For new weather, keep the common phase calculation in `sound.gd` aligned with visual timing and HUD labels. See the [media inventory](MEDIA.md) and [test plan](TESTING.md).

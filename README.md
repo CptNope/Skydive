@@ -1,117 +1,51 @@
-# SKYDIVE
+# Skydive
 
-A four-camera pixel-art survival game for one to four players, made in Godot 4.4.1. Runs are cooperative, with no player-versus-player damage. All graphics are original pixel art. The game features spatial effects and weather-dependent forest ambience.
+A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Search six cabins for three fuses, restore the radio and survive the 45-second rescue countdown. If the squad wants better gear first, light a campfire beacon and take on Cinderhorn.
 
-## Start a game
+[Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
 
-Open project.godot with Godot 4.4.1, wait for the initial asset import, then press F5 in the editor. Windows users can also run Play Skydive.cmd. The launcher checks GODOT_EXE and the default portable editor folder on the OneDrive Desktop. It never installs software.
+![Skydive’s radio lookout at sunset, with the solo and co-op menus](docs/images/title.png)
 
-**Solo** starts a fresh district. During play press F5 in the game window to write the single solo save slot. Press F9 on the title screen to restore it. Press Esc for the menu. The field kit pauses solo play.
+## Play from source
 
-**Same computer** — Launch twice. In the first window choose Host Co-op then Host Loopback. In the second choose Join Co-op and connect to 127.0.0.1. Only the focused window reads movement and combat input.
+1. [Get the source ZIP](https://github.com/CptNope/Skydive/archive/refs/heads/main.zip) and extract it, or clone [CptNope/Skydive](https://github.com/CptNope/Skydive).
+2. In the Godot 4.4.1 Project Manager, import `project.godot` from the extracted folder. Wait for the textures and sound files to finish importing.
+3. Press **F5 in the editor** to run the main scene, then choose **Play Solo**. For a second player on this computer, follow the [loopback instructions](docs/MULTIPLAYER.md#same-computer).
 
-**Trusted LAN** — Choose Host LAN to listen on UDP 24771. Other players use Join Co-op, press Delete to clear the default address and type the host's IPv4 address. This mode is for a trusted network with direct connectivity. There is no matchmaking, relay, authentication or automatic network configuration. The host runs the simulation. Co-op menus stay live. The host can restart a completed run for the connected team. Leaving a session drops your character and its inventory. Solo saves are separate.
+The project uses GDScript and the Compatibility renderer. It needs no game plugins. The Windows launcher `Play Skydive.cmd` can use an existing Godot executable. See [setup and troubleshooting](docs/SETUP.md) for paths and commands. GitHub Pages hosts the handbook. Play the game locally in Godot.
 
-## Cameras
+## The first three decisions
 
-Press V during play to cycle overhead, isometric, first person and third person. Each player controls their own view. Overhead and isometric use cursor aiming. In first and third person, move the mouse horizontally or use the left and right arrows to turn. WASD moves relative to your heading. The dots under the objective show the direction of the fuses or radio.
+- **What should I carry?** Open the purple case near the tower with **E**. Press **I** to compare weapons. Right-clicking a stored weapon scraps one copy immediately.
+- **How should I fight?** Press **Tab** and combine a job, a passive trait and an active skill. Try Gunner, Quickdraw and Sentry. Press **F** to deploy the turret.
+- **Should we leave or stay?** The gold markers lead to the fuses. Before activating the radio you can hunt, farm, trade or [defend a campfire](docs/PLAYING.md#campfire-defense). One living teammate inside the extraction ring after the countdown wins for everyone.
 
-The 3D cameras show pixel sprites and block geometry. Combat, farming and terrain use the same horizontal grid in all views. Aiming is horizontal with a fixed camera pitch. B temporarily returns to overhead placement. Press B again to restore your camera. Esc releases the mouse.
+> **Before quitting** press **F5 in the solo game window** to overwrite the single save slot. Press **F9 on the title screen** to resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
 
-## Your first night
+## Four views of one district
 
-1. Collect the purple gun case near the radio. Press I to inspect your spare guns. Click a row to equip it, or right-click to turn it into scrap.
-2. Press Tab to select a job, trait and skill independently. Try a Gunner with Quickdraw and Sentry, or a Grower with Hunter and Mend. Press F to use the active skill.
-3. Gather supplies, build a shelter or farm, and hunt for better gear. The radio stays idle until you start it. There is no exploration deadline.
-4. Follow gold arrows to three fuses. Press E at each case. Return to the central radio and press E to call rescue. Survive 45 seconds. One standing teammate inside the ring secures the team victory. If the whole team falls, the run ends.
+Press **V** to change your camera without affecting teammates. All views share the same horizontal combat and collision rules. Construction temporarily uses overhead placement.
 
-## Campfire defense
-
-Before calling the rescue, press B, select 5 and left-click a nearby clear tile to place a campfire. It costs two wood and two stone. Press B to return to combat, stand beside the fire and press G. Anyone on the team can light the beacon. Build walls, leave yourself an escape route and reload first.
-
-Defend the fire through three waves. In the last wave, kill Cinderhorn before the timer expires. Its red circle marks a shockwave. Move out or press Ctrl just before the inner ring reaches the edge. A dodge costs 25 stamina, lasts 0.21 seconds and has a 1.25-second cooldown. It follows movement input, or your aim when stationary.
-
-Each victory gives every player 48 rounds, five scrap, experience and a Relic weapon. Every third victory in the same run gives a Mythic instead. The weapon goes to your armory. After a win or loss, wait 40 seconds before trying again. The event is optional. Losing the fire ends the defense and leaves the rescue available if a survivor remains.
-
-## Finding gear
-
-Press I, then / or click the search bar. Enter one or more terms such as `RELIC FROST`, `LUNA` or `SIPHON`. Press Enter to apply them. Delete clears the filter outside text entry. Browse with the mouse wheel or left and right arrows. Burst DPS compares projectile damage times pellet count and fire rate with the equipped gun. Reload time, extra projectiles from chance effects and secondary elemental damage are excluded.
-
-The district cycles through daylight, dusk, night and dawn. L switches atmospheric lights and weather on or off locally. Combat warnings remain visible.
-
-## Sound
-
-Press **F6** for effects volume, **F7** for ambience volume and **F8** to mute or restore the game. Each volume control cycles through 0%, 25%, 50%, 75% and 100%. Both start at 75%. These are local controls and reset when you quit. The pause menu shows the current levels. L toggles visual effects only.
-
-Weapon frames have different firing sounds and pitches. Reloads, melee strikes, building, zombie attacks, Cinderhorn, wild boars and fleeing deer have distinct cues. Nearby sounds pan with the camera and fade with distance. In co-op the host sends event IDs and positions, and each player hears a mix from their own location.
-
-Birdsong is strongest at dawn. Wind rises at dusk, insects take over at night, and rain and thunder follow storms and beacon battles. Walk toward a lit campfire to hear its crackle. The game crossfades the six ambience layers as conditions change.
-
-The 24 PCM WAV assets in the audio folder are edits of original recordings generated with OpenAI Sound. The project contains no music.
-
-## Controls
-
-| Input | Action |
+| Overhead | Isometric |
 | --- | --- |
-| WASD, Shift, Ctrl | Move, sprint, dodge |
-| G | Light the campfire beacon |
-| V, L | Switch cameras, toggle weather and lighting |
-| / in armory | Search stored weapons |
-| Mouse, left button | Aim, fire |
-| Right button or Space | Melee sweep |
-| R, Q, F | Reload, use medkit, activate skill |
-| E | Pick up, trade, toggle gate, harvest, repair or use radio |
-| Hold E | Revive a nearby teammate |
-| X | Break or harvest the adjacent tile in the aim direction |
-| Tab, I, C, M | Character, armory, workbench, district map |
-| 1–4 in field kit | Switch tabs |
-| Click, arrows, Enter | Select a row or perform its action |
-| Armory wheel, left/right | Turn inventory pages |
-| B | Enter or exit construction mode |
-| F5 in solo, F9 at title | Save, load |
-| Esc | Close panel or open session menu |
+| ![Overhead view of a fuse case and nearby zombies](docs/images/overhead.png) | ![Isometric view of the forest and a boarded cabin](docs/images/isometric.png) |
+| **First person** | **Third person** |
+| ![First-person view of Cinderhorn in the rain](docs/images/first-person.png) | ![Third-person view of the warning ring during the siege](docs/images/third-person.png) |
 
-## Construction and farming
+## Find an answer
 
-With B active, use the number keys or wheel to choose a tool. Use the left button to place, the right button to harvest or dismantle. Hold to repeat. The circle marks your reach. Materials display as owned/required. Watch the bottom message if a tile cannot be used.
+| I want to… | Start here |
+| --- | --- |
+| Launch, restore a save or diagnose a problem | [Setup and troubleshooting](docs/SETUP.md) |
+| Look up a key, revive a teammate or beat Cinderhorn | [Player guide and controls](docs/PLAYING.md) |
+| Compare classes, weapon parts or damage | [Loadouts and armory](docs/ARMORY.md) |
+| Find materials, build a shelter or grow food | [Fieldcraft and trading](docs/FIELDCRAFT.md) |
+| Host a session or reconnect | [Multiplayer](docs/MULTIPLAYER.md) |
+| Understand weather, sound effects or asset sources | [Sound and art](docs/MEDIA.md) |
+| Trace simulation, networking and save data | [Developer guide](docs/ARCHITECTURE.md) |
+| Reproduce a bug or check a change | [Test plan](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) |
+| See what works today and what might come next | [Changelog](CHANGELOG.md) · [Proposed roadmap](ROADMAP.md) |
 
-| Key | Tool | Use |
-| --- | --- | --- |
-| 1, 2 | Timber or stone wall | Block movement. Trapped zombies can break defenses. |
-| 3 | Gate | Open or close with E. Leave clearance for the gate. |
-| 4 | Plank floor | Lay a walkable floor. |
-| 5 | Campfire | Heals nearby survivors. |
-| 6 | Garden bed | Halves growth time for seeds planted here. |
-| 7 | Dig pond | Create an impassable water tile. |
-| 8 | Raise bank | Build a breakable earthen barrier. |
-| 9 | Fill ground | Level a bank or reclaim a pond. |
-| 0 | Bridge | Make water passable. Dismantling exposes the pond again. |
+## Project status
 
-Harvest trees for timber, rocks for stone and huts for both. Broken props can drop salvage. Bullets and melee also damage obstacles. Construction tools can clear crops, loot and NPCs. The map boundary stays fixed. A broken fuse or radio can be rebuilt with E near the radio foundation. Step off the foundation before repairing it.
-
-Stand on a clear tile or garden bed and use C to sow corn or sage. Return after the crop matures and press E. Corn gives food, sage gives herbs and both return seeds. Wardens defend the area and trade ammunition for crops. Growers raise food and trade it for scrap. Raiders seize supplies and attack. Deer flee and boars can charge. The district map shows movement and reports activity outside your view.
-
-## Equipment and storage
-
-Eight frames, six makers, six elements, eight attachments, five rarities and twenty levels yield 230,400 possible weapon configurations. Appearance is assembled from shared parts, so level and stat differences can share a silhouette. Inspect a gun to see its damage per projectile, rate, magazine and effects. Modify the equipped gun at the workbench. Wild game provides meat for stew and armor. Experience comes from combat, harvesting, loot and crafting. Leveling awards scrap and a medkit.
-
-There is no fixed inventory slot limit. Equal weapons stack and resources use integer counters. The host sends only the current page of weapon stacks for each character. Available memory, disk space and numeric ranges are practical limits.
-
-## Project layout
-
-- scripts/sound.gd handles spatial playback, loop mixing and local volume controls.
-- scripts/beacon.gd runs campfire defense and rewards.
-- scripts/effects.gd draws the boss, weather, alerts and hit feedback.
-- scripts/perspective.gd renders the three spatial camera modes.
-- scripts/main.gd handles input, menus, hosting and synchronization.
-- scripts/run.gd owns combat, loot, building, farming and solo saves.
-- scripts/gear.gd defines the modular loot tables, recipes and inventory.
-- scripts/forest.gd generates the district and updates pathfinding.
-- scripts/life.gd drives the factions and wildlife.
-- scripts/display.gd draws the world, composite characters, weapons and interface.
-- art contains the original pixel textures and bitmap alphabet.
-
-To replay a layout, append `-- --solo --seed=47310` to a Godot game command. Local networking also supports `-- --host-local` and `-- --join-local`. The seed reproduces the initial layout. Encounters depend on play.
-
-
-
+This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Two instances have been tested on loopback. Four separate machines and public internet play have not been verified. There is no PvP mode, account service, matchmaking, persistent multiplayer world or packaged browser game.

@@ -1,0 +1,62 @@
+# Test plan
+
+[Skydive](../README.md) / Verification
+
+Use a disposable run and back up any valued solo save first. The current project has one slot shared by copies using the same Godot user directory. These are repeatable manual checks. The Pages workflow builds documentation only.
+
+## Baseline
+
+Record the commit, Godot version, OS, seed, camera, solo or multiplayer mode and expected result. Start with Godot 4.4.1 and seed `47310`. Repeat gameplay checks on a fresh seed before treating a layout-specific result as general.
+
+```sh
+godot --headless --path . --import
+godot --path . -- --solo --seed=47310
+```
+
+Expect the central radio, one standing survivor, a three-fuse objective and a responsive HUD. Watch Godot Output for script errors, missing resources or failures to load sounds. Use the game's Quit option when checking audio teardown.
+
+## Solo regression checklist
+
+| Test | Actions | Pass condition |
+| --- | --- | --- |
+| Launch | Start from a clean source tree and enter solo play | All textures load, the survivor moves and the opening objective is visible. |
+| Cameras | Press V through four modes, turn and fire. Enter and exit B from each. | Aim follows the chosen view. Construction uses overhead and restores the selected camera. |
+| Loadout | Change all three character rows and use F. Switch skills during cooldown. | The selected effects apply. Switching skills does not grant another immediate activation. |
+| Armory | Craft weapons, search by two terms, compare the selected gun, equip and scrap a spare. | Filtered rows match both terms. The old gun is stored and only one selected copy is scrapped. |
+| Economy | Harvest a tree and a rock using tools. Place a bed, sow corn and collect it. | Direct yield is five wood and five stone. The bed halves the 25-second timer and harvesting returns seeds. |
+| Terrain | Dig a pond, place a bridge, remove it and fill the pond. Build and toggle a gate. | Collision changes in that order. The gate cannot close on an occupant. |
+| Repair | Break a fuse with the tool and destroy the tower. Clear its footprint and use E nearby. | Tower and lost fuse can be repaired. The three-fuse route remains completable. |
+| Rescue | Collect three fuses, start the radio, wait outside the ring and return after zero. | Timer reaching zero alone does not end the run. Entering the ring triggers Extracted. |
+| Defeat | Let all survivors fall. Start another run. | Signal Lost appears. Restart clears the previous state. |
+
+## Beacon and persistence
+
+1. Place a fire. Press G beside it. Break the fire before victory. Confirm the event ends, the rescue remains available and a new defense is blocked for 40 seconds.
+2. Start a second defense. Wait for wave three. Save with F5 while the boss is active. Return to the title screen, press F9 and confirm the same seed, structures, inventory, fire and boss return.
+3. On separate attempts, take a shockwave without protection and dodge the same attack with Ctrl. A full unarmored hit costs 28 HP. A timed dodge avoids it.
+4. Defeat the boss and compare inventory, ammo and scrap before and after. Repeat for three wins in a single run. The third reward should be Mythic.
+5. For a large inventory regression, use a development fixture with many distinct rolls plus duplicate stacks. Check the last page, a zero-result search and a two-term search before and after save/load. Confirm the equipped weapon and count remain consistent.
+
+## Two-instance loopback
+
+Use [the loopback launch commands](MULTIPLAYER.md#command-line-method). Keep both instances on the same computer. No LAN listener is needed for these checks.
+
+- [ ] Join and verify the seed, player markers and shared objectives.
+- [ ] Move and shoot from the client. Switch its camera and mute audio. The host should see movement and shots while retaining its own view and mix.
+- [ ] Collect a single fuse. Both windows should show one counter increment and the case should disappear.
+- [ ] Plant, destroy a hut and place a wall from different windows. Compare collision and the visible changes.
+- [ ] Down one survivor and hold E with the other. Confirm revival, then verify that simultaneous defeat ends the run.
+- [ ] Start a defense from the client, check both boss warnings and verify each connected player receives a reward.
+- [ ] Complete extraction, restart as host and check both windows return to the same district. Disconnect the guest and confirm the host can continue.
+
+## Audio and performance
+
+Check each weapon frame, reload, melee, wildlife flight and zombie attack. Walk away from a fire and listen through a weather change. Compare each camera. Toggle F6, F7, F8 and L independently. Listen for repeated reports from one shot and abrupt loop seams.
+
+For a stress check, record mob count, number of structures, frame time, encoded snapshot bytes and decoded bytes. Incomplete or oversized snapshots can leave a client behind. Compare against [the protocol limits](ARCHITECTURE.md#network-protocol).
+
+## Coverage and open checks
+
+Development checks on the initial Windows build exercised 100 generated layouts for fuse reachability, three automated extractions, two-instance loopback, a save with more than 15,000 weapons, boss rewards and a captured game mix. These were development runs outside this repository. They do not run on every push.
+
+Still to verify systematically are four simultaneous players, separate-machine LAN behavior, long sessions with dense building, save recovery after interruption, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).

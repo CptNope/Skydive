@@ -1,0 +1,71 @@
+# Player guide
+
+[Skydive](../README.md) / Player guide
+
+## First extraction
+
+You start south of the radio. In the overhead view, the nearby red case holds a medkit, green holds ammunition, purple holds a weapon and bronze holds salvage. Move close and press **E**. Your equipped Field Pine Carbine starts with 16 rounds loaded and 80 in reserve.
+
+1. **Choose a role.** Open **Tab**. Click a job, trait or skill to cycle it. You can change any of the three independently. [Loadout examples](ARMORY.md#starter-builds) cover combat, support and farming.
+2. **Follow the gold markers.** Three of the six cabin sites have fuses. Pick them up with **E**. The squad shares the counter. Press **M** to see the district, other players and the radio log.
+3. **Decide when to call.** Gather ammunition and heal before returning to the central radio. Ambient spawns become more frequent as the run progresses. You can tackle the optional campfire defense before sending the rescue call.
+4. **Restore the signal.** With three fuses collected, press **E** near the intact radio. The 45-second countdown starts. A destroyed radio pauses it until repaired.
+5. **Extract.** At zero, at least one living teammate must be inside the radio ring. If everyone is outside, move back into the ring. If everyone goes down, the run ends with Signal Lost.
+
+### Repair a broken objective
+
+If you destroy a fuse with the harvesting tool, return to the central foundation and press **E** for each lost fuse. If the tower falls, have standing players step off the center tile, stay nearby and press **E** to rebuild. Neither repair consumes materials. Press again after each interaction and check the mission text.
+
+## Controls
+
+| Input | During play |
+| --- | --- |
+| WASD, Shift | Move and sprint |
+| Mouse, left button | Aim and fire. Hold to keep firing. |
+| Right button or Space | Sweep nearby targets with a melee strike, including when out of ammunition |
+| Ctrl | Dodge along movement input or, when stationary, in the aim direction |
+| R | Reload. An empty magazine also triggers reload if you have reserve rounds. |
+| Q | Spend a medkit for up to 55 HP |
+| F | Use your active skill |
+| E | Interact with a nearby item, crop, gate, trader, repair or radio |
+| Hold E | Revive a downed teammate |
+| X | Swing a harvesting tool at the adjacent tile in your aim direction |
+| G | Start the optional defense beside a campfire |
+| B | Enter or leave construction |
+| Tab, I, C, M | Open character, armory, workbench or district map |
+| V | Cycle cameras |
+| L | Toggle local weather and lighting effects |
+| F5, F9 | Save during solo play or pause, load from the title screen |
+| F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
+| Esc | Close the current panel, exit construction or open the session menu |
+
+**Inside the field kit** use 1–4 to switch tabs, W/S or up/down to select a row and Enter to act. Use left/right to change a character choice or turn armory pages. Tab or Esc closes the kit. While editing a search, Enter applies it and Esc cancels text entry. The kit pauses solo play only.
+
+**Inside construction** the mouse buttons change roles. Left places a piece, right harvests or dismantles. Use 1–9, 0 or the wheel to select tools. See [the construction table](FIELDCRAFT.md#construction-tools).
+
+## Cameras and orientation
+
+**V** cycles overhead → isometric → first person → third person. Each player controls their own camera. In overhead and isometric views, aim at the cursor. In the two closer views, turn with horizontal mouse movement or left/right arrows. WASD then moves relative to your heading. The camera pitch is fixed and aim stays horizontal.
+
+All four cameras use the same collision grid. Tall sprites and buildings can hide a target. Switch to overhead for a clear placement view. **B** temporarily does this during construction and restores the prior camera when you leave it.
+
+## Fighting and recovery
+
+Reload behind cover. Projectiles stop at solid tiles, and a missed shot can damage a structure. Right-click melee can hit several targets in front of you without spending ammunition. Armor absorbs damage before HP. A standing ally can hold **E** close to a downed survivor to restore them to 60 HP with two seconds of protection. The Medic fills the revive meter twice as quickly. Mend heals standing survivors only.
+
+A dodge costs **25 stamina**, lasts **0.21 seconds** and has a **1.25-second cooldown**. Watch the lower-left indicator. A dodge avoids damage while active but still collides with walls and water. If you are too tired, release Shift and let stamina recover.
+
+## Campfire defense
+
+![A defense in progress, with the campfire, Cinderhorn and the two shockwave rings](images/defense.png)
+
+**Start before calling rescue.** Press B, select 5 and place a campfire on a clear tile. You start with enough materials. Press B again and stand beside the fire. Reload, choose an escape route, then press G. Any teammate can start the event. The selected fire begins the defense at 24 durability.
+
+- **First wave** begins after four seconds. The following waves normally arrive 12 seconds apart, even if enemies remain. Watch the fire meter. Pull enemies away from the fire by intercepting them.
+- **Third wave** brings Cinderhorn. The red ring marks its impact zone for 1.4 seconds. Move outside the circle or dodge as the inner ring reaches the edge. An unmitigated hit deals 28 damage.
+- **Win** by killing Cinderhorn while the fire stands, before the 100-second limit. You can leave surviving lesser enemies alive. Each player receives 48 rounds, five scrap, 30 XP up to the level cap, and a Relic weapon. Every third win in this run gives a Mythic instead. Look in the armory after victory.
+- **Recover** if the fire breaks or the timer runs out. The event ends, but the rescue remains available to survivors. Wait 40 seconds after a result before lighting another beacon. If the whole squad falls, the run ends.
+
+## When E does something unexpected
+
+The game looks for a downed ally first, then nearby loot, plots, gates, objective repairs, traders and finally radio activation. Move away from a competing interaction, or finish it first. Use short taps around a crowded base so you do not accidentally pick up several items or toggle a gate twice.

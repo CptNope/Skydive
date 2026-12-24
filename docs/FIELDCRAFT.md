@@ -1,0 +1,76 @@
+# Fieldcraft and trading
+
+[Skydive](../README.md) / Fieldcraft
+
+## A first shelter
+
+A fresh survivor has eight wood, six stone, seven scrap, three herbs and five seeds. Try this small base before heading out.
+
+1. Press **B**, then **5**. Place a campfire beside the crossroads, a few steps away from the radio and pickups.
+2. Place two timber walls with **1**, leaving an opening. Put a garden bed nearby with **6**. This uses seven wood and two stone in total.
+3. Exit with **B**, stand on the bed, press **C** and choose **Sow Corn**. Close the kit to let solo time advance. After 12.5 seconds, press **E** to harvest.
+4. Trade one crop to a Warden for 60 rounds or turn a crop into seeds. Add a gate after harvesting another tree. Keep the center of the radio clear for repairs.
+
+A campfire restores three HP per second to living players within 77 world pixels. Pressing G near it starts [campfire defense](PLAYING.md#campfire-defense). Leave the fire unlit as a beacon until you are ready.
+
+## Harvesting and demolition
+
+Aim at the adjacent tile and press **X**. For more precise targeting, enter construction with **B** and hold the right mouse button on a tile within the circle. Stop as soon as the object breaks so you do not destroy the drop underneath it.
+
+| Final tool strike on | Direct material yield |
+| --- | --- |
+| Tree | 5 wood |
+| Rock | 5 stone |
+| Cabin | 10 wood and 5 stone |
+| Previously undisturbed bare ground | 1 stone |
+
+Tool strikes give the direct yield. Shooting or striking obstacles in combat can break them without granting that yield. Watch for a salvage case or a weapon cache afterward. A tool can also clear crops, break supplies and harm nearby NPCs. A broken objective can be [repaired at the tower](PLAYING.md#repair-a-broken-objective).
+
+## Construction tools
+
+Press **B** to enter placement mode. Pick a tool with the number row or wheel. Left-click places, right-click dismantles and holding repeats. Read resource counts as **owned / required**. Exit with **B** or **Esc**. Building does not pause the game.
+
+| Key | Piece | Wood | Stone | Scrap | Use |
+| --- | --- | ---: | ---: | ---: | --- |
+| 1 | Timber wall | 2 | 0 | 0 | Solid barrier, 32 durability |
+| 2 | Stone wall | 0 | 3 | 0 | Solid barrier, 72 durability |
+| 3 | Gate | 3 | 0 | 1 | E opens or closes it. Keep the tile clear. |
+| 4 | Plank floor | 1 | 0 | 0 | Walkable floor |
+| 5 | Campfire | 2 | 2 | 0 | Healing and optional defense event |
+| 6 | Garden bed | 1 | 0 | 0 | Halves growth time for new crops |
+| 7 | Dig pond | 0 | 0 | 0 | Makes a tile impassable |
+| 8 | Raise bank | 0 | 2 | 0 | Solid earthen barrier |
+| 9 | Fill ground | 0 | 0 | 0 | Levels a bank or fills a pond |
+| 0 | Bridge | 2 | 0 | 0 | Cross a pond. Removing it reveals the water. |
+
+The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
+
+## Workbench recipes
+
+Press **C** anywhere. The workbench shows what you own and what you need. Select a row and press **Enter**, or click to craft immediately. These are the standard costs. A Tinker pays one less scrap wherever the recipe normally costs at least two.
+
+| Recipe | Cost | Result |
+| --- | --- | --- |
+| Build Weapon | 4 scrap | One new gun at your current level |
+| Tune Element | 2 scrap, 1 herb | Advance the equipped gun to the next element |
+| Swap Mod | 2 scrap | Advance to the next attachment |
+| Upgrade | 5 scrap, 1 crop | Raise the equipped gun one rarity tier, up to Mythic |
+| Ammo Box | 1 scrap | 40 reserve rounds |
+| Medkit | 2 herbs | One kit for Q |
+| Stew | 1 meat, 1 crop | Immediately heal up to 45 HP and gain 25 seconds of Haste |
+| Armor | 3 scrap, 1 meat | Add 50 armor, capped at 100 |
+| Sentry | 4 scrap, 1 herb | Place a turret for 45 seconds |
+| Seed Pack | 1 crop | 4 seeds |
+| Sow Corn | 1 seed | Grow food in 25 seconds |
+| Sow Sage | 1 seed | Grow herbs in 20 seconds |
+
+Stand on an empty tile or garden bed before sowing. Each harvest gives three units of crop or herb plus two seeds. The Grower job raises produce to six and leaves seed yield unchanged. The game displays a countdown when you approach an immature plot.
+
+## Neighbors and wildlife
+
+- **Wardens** defend the district. Press E nearby to exchange one crop for 60 reserve rounds.
+- **Growers** plant and harvest their own fields. Give one scrap for two crops while the faction has stock. Check **M** for the current stock. Trades have a short cooldown.
+- **Raiders** take ammunition, weapon caches and salvage. They attack other factions and players. A player who kills a raider receives scrap and a weapon roll.
+- **Deer** flee danger. **Boars** can charge when cornered. A player hunt yields two meat, or four with Hunter.
+
+The district continues simulating outside the camera. Check the map's radio log when you hear fighting or arrive at an empty cache.
