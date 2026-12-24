@@ -1,0 +1,45 @@
+name: Check the game
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            archive: Godot_v4.4.1-stable_linux.x86_64.zip
+            binary: Godot_v4.4.1-stable_linux.x86_64
+          - os: windows-latest
+            archive: Godot_v4.4.1-stable_win64.exe.zip
+            binary: Godot_v4.4.1-stable_win64_console.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get Godot 4.4.1
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/4.4.1-stable/${{ matrix.archive }}"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+      - name: Run every regression
+        run: |
+          export GODOT="$RUNNER_TEMP/godot/${{ matrix.binary }}"
+          chmod +x "$GODOT"
+          bash tools/run_checks.sh

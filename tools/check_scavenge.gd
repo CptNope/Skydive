@@ -107,7 +107,7 @@ func _initialize():
 	var path="user://npc-test-%d-%d.tmp"%[OS.get_process_id(),Time.get_ticks_usec()]
 	var restored=Run.new(1)
 	check(r.save_run(path) and restored.read_run(path),"Mid-search save")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Run.Vault.erase(path)
 	for i in 14: restored.tick(.1)
 	check(AI.slots(restored.state.life[id].kit)[0]==BETTER.slice(0,6),"Resume search")
 	r.undead(AT+Vector2(-30,0),2)

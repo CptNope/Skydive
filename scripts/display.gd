@@ -49,6 +49,15 @@ var close_bags=[]
 var loot_id=0
 var displayed_items=PackedByteArray()
 var drop_refresh=0.
+const Vault = preload("res://scripts/vault.gd")
+var save_rows=[]
+var run_slot=0
+var run_name=""
+var editing_name=false
+var confirm_slot=-1
+var save_notice=0.
+var save_text=""
+var save_failed=false
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 
@@ -86,7 +95,8 @@ func icon(x,y,n,c):
 		[34,119,34,0,119,127,85],
 		[15,9,41,121,41,9,15],
 		[62,65,65,73,65,73,62],
-		[30,18,82,113,82,18,30]]
+		[30,18,82,113,82,18,30],
+		[126,75,73,65,93,93,127]]
 	for j in 7:
 		for i in 7:
 			if shapes[n][j] & (64>>i): box(x+i,y+j,1,1,c)
@@ -120,10 +130,13 @@ func title_screen():
 		box(x,124,30,1,GOLD)
 		label(x+39,121,"ZOMBIE SURVIVAL",GOLD,1,5)
 		box(x+193,124,41,1,GOLD)
-		var titles = ["PLAY SOLO","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","QUIT"]
+		var titles = ["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","QUIT"]
 		for i in titles.size():
-			button(x,158+i*31,183,titles[i],i)
-		label(x,334,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
+			button(x,150+i*30,183,titles[i],[0,5,1,2,3,4][i])
+		label(x,340,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
+		return
+	if screen=="saves":
+		save_list()
 		return
 	box(26,27,273,305,Color("0e1220ee"))
 	box(26,27,273,2,GOLD)
@@ -465,10 +478,61 @@ func overlay():
 		center(320,157,msg,DIM)
 	else:
 		center(320,157,"WORLD SEED "+str(state.seed),DIM)
-	if paused or mode!="CLIENT":
-		button(219,186,202,"RESUME" if paused else "NEW RUN")
-	button(219,220,202,"MAIN MENU")
-	center(320,260,mixer.summary(),DIM)
+	if paused and mode=="SOLO":
+		button(219,173,202,"RESUME")
+		button(219,204,202,"SAVE RUN")
+		button(219,235,202,"MAIN MENU")
+	else:
+		if paused or mode!="CLIENT":
+			button(219,186,202,"RESUME" if paused else "NEW RUN")
+		button(219,220,202,"MAIN MENU")
+	center(320,268,mixer.summary(),DIM)
+
+# Loading shows the autosave and three slots. Saving offers only the slots.
+func save_list():
+	var saving=not state.is_empty()
+	box(0,0,640,360,Color("080a16b8" if saving else "080a1660"))
+	box(110,24,420,312,Color("0e1220f4"))
+	box(110,24,420,2,GOLD)
+	label(130,39,"SAVE RUN" if saving else "LOAD RUN",GOLD,2)
+	if saving: label(395,43,"#%d  /  %s"%[state.seed,Vault.clock(state.time)],DIM)
+	for i in save_rows.size():
+		var row=save_rows[i]
+		var meta=row.meta
+		var y=66+i*46
+		var active=selected==i
+		buttons.append(Rect2(130,y,380,41))
+		box(130,y,380,41,Color("2f3047") if active else Color("1b1d2d"))
+		box(130,y,2,41,GOLD if active else Color("464050"))
+		if active: box(130,y+40,380,1,GOLD)
+		label(142,y+9,"AUTO" if row.slot==Vault.AUTO else str(row.slot),GOLD if active else DIM)
+		if row.status!="ok":
+			label(178,y+9,{"missing":"EMPTY SLOT","damaged":"DAMAGED FILE","newer":"NEEDS A NEWER GAME VERSION"}[row.status],DIM if row.status=="missing" else RED)
+			if row.status=="damaged": label(178,y+25,"NO READABLE BACKUP FOUND",DIM)
+		else:
+			label(178,y+9,Vault.title(meta),IVORY)
+			var tag="THIS RUN" if saving and row.slot==run_slot else ""
+			if row.source!="slot": tag="RECOVERED COPY"
+			if tag!="": label(498-6*tag.length(),y+9,tag,MINT)
+			label(178,y+25,"#%d"%meta.seed,GOLD)
+			label(232,y+25,Vault.clock(meta.time),IVORY)
+			label(286,y+25,"L%d  "%meta.level+Vault.objective(meta),IVORY)
+			var date=Vault.stamp(meta.saved)
+			label(498-6*date.length(),y+25,date,DIM)
+		if confirm_slot==row.slot and active:
+			box(178,y+20,332,20,Color("6b2f33"))
+			label(184,y+27,"REPLACES THIS RUN  /  PRESS AGAIN TO CONFIRM",IVORY)
+	if saving:
+		label(130,213,"NAME",DIM)
+		box(168,205,342,22,Color("303146"))
+		label(178,213,run_name+("_" if editing_name and sin(elapsed*5)>0 else "") if editing_name or run_name!="" else Vault.title({"name":"","seed":state.seed}),IVORY if run_name!="" or editing_name else DIM)
+		label(498-6*13,213,"ENTER WHEN OK" if editing_name else "N TO RENAME",GOLD)
+		label(130,238,"F5 KEEPS SAVING TO THE SLOT YOU CHOOSE.",DIM)
+		label(130,251,"THE PREVIOUS SAVE STAYS BESIDE IT AS A BACKUP.",DIM)
+	else:
+		label(130,256,"SOLO RUNS AUTOSAVE EVERY 2 MINUTES AND WHEN YOU LEAVE.",DIM)
+	button(130,280,183,"BACK")
+	label(130,317,status if status!="" else "UP/DOWN CHOOSE   /   ENTER "+("SAVE" if saving else "LOAD")+"   /   ESC BACK",RED if status!="" else DIM)
 
 func scavenging():
 	var hero=state.players[local_id]
@@ -557,7 +621,12 @@ func _draw():
 			recent_items(state.players[local_id])
 		if screen=="build": build_mode()
 		elif screen=="book": book()
+		elif screen=="saves": save_list()
 		elif screen!="play": overlay()
+	if elapsed<save_notice and not state.is_empty() and screen!="saves":
+		var wide=6*save_text.length()+14
+		box(630-wide,101,wide,16,DARK)
+		label(637-wide,106,save_text,RED if save_failed else MINT)
 	if elapsed<sound_notice:
 		box(184,2,272,17,DARK)
 		center(320,7,mixer.summary(),MINT)

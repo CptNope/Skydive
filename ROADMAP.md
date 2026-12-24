@@ -2,7 +2,7 @@
 
 [Skydive](README.md) / Project direction
 
-Skydive has a playable rescue mission and an optional boss fight. The next priority is making a long run worth keeping. These milestones are proposals, in suggested order. There are no assigned release dates. See the [changelog](CHANGELOG.md) for what has shipped in source.
+Skydive has a playable rescue mission and an optional boss fight. Solo runs are now protected by verified saves. The next priority is keeping a squad together. These milestones are proposals, in suggested order. There are no assigned release dates. See the [changelog](CHANGELOG.md) for what has shipped in source.
 
 ## Playable today
 
@@ -13,18 +13,12 @@ Skydive has a playable rescue mission and an optional boss fight. The next prior
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
 | Co-op | Direct host plus up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
-| Persistence | Manual solo save and resume | One slot, direct overwrite, no fallback |
+| Persistence | Three named solo slots, autosave, verified writes and automatic backup recovery | Solo only. Co-op worlds are not saved |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
 
 ## 1. Protect long runs
 
-**Goal.** A player can try a new build or recover from an interrupted save without losing a settlement.
-
-- Write a temporary save, validate it and keep the last good file. Add named slots and show the seed, play time and objective before loading.
-- Preserve a version-one fixture and test migration, invalid data and interruption during a write.
-- Move the seed, extraction and inventory checks into a repeatable Godot test suite. Track a representative large inventory and a boss fight in progress.
-
-**Ready when** an interrupted write preserves the previous run, a version-one save restores the same inventory and structures, and the tests report the failing seed on an unreachable objective.
+**Shipped in source.** Saves are staged, verified and swapped in with the last good copy kept. Three named slots and an autosave show the seed, play time and objective before loading. Automated checks cover files from two earlier revisions, interrupted writes, invalid data, a 15,000-gun inventory, a boss fight in progress, 201 districts and three complete extractions. See [saves and backups](docs/SETUP.md#saves-and-backups) and the [test plan](docs/TESTING.md#save-regression).
 
 ## 2. Keep the squad together
 

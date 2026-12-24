@@ -1,7 +1,10 @@
 extends "res://scripts/display.gd"
 const Run = preload("res://scripts/run.gd")
 const PORT = 24771
-const SAVE_PATH = "user://skydive.sav"
+const AUTOSAVE = 120.
+var run_id = ""
+var next_autosave = AUTOSAVE
+var saves_from = "menu"
 var run
 var peer
 var net_time = 0.0
@@ -53,6 +56,7 @@ func shutdown():
 	set_physics_process(false)
 	set_process_input(false)
 	mixer.silence()
+	keep_run()
 	reset_net()
 	page("menu")
 	# Give the audio thread time to release its last buffers before teardown.
@@ -64,6 +68,8 @@ func page(name):
 		loot_id=0
 		displayed_items=PackedByteArray()
 	editing_search=false
+	editing_name=false
+	confirm_slot=-1
 	screen = name
 	selected = 0
 	status = ""
@@ -121,11 +127,165 @@ func new_world():
 	facing.clear()
 	walking_until.clear()
 	run.join(1)
+	bind_run(0,"",new_id())
 	for id in ready_ids:
 		run.join(id)
 		begin.rpc_id(id,Salvage.snapshot(state))
 	page("play")
 	print("Started ",mode," seed ",state.seed)
+
+func new_id():
+	return Crypto.new().generate_random_bytes(8).hex_encode()
+
+func bind_run(slot,title,id):
+	run_slot=slot
+	run_name=title
+	run_id=id
+	next_autosave=state.time+AUTOSAVE
+
+func save_slot(slot):
+	return run.save_run(Vault.path(slot),{"name":run_name,"run":run_id,"slot":run_slot,"saved":int(Time.get_unix_time_from_system())})
+
+func announce_save(text,ok=true):
+	save_text=text
+	save_failed=not ok
+	save_notice=elapsed+2.5
+
+# A finished run is never written over the last playable autosave.
+func autosave():
+	next_autosave=state.time+AUTOSAVE
+	var ok=save_slot(Vault.AUTO)
+	announce_save("AUTOSAVED" if ok else "AUTOSAVE FAILED",ok)
+	return ok
+
+# Very short runs would only push a longer one out of the autosave.
+func keep_run():
+	if mode!="SOLO" or not run or state.result!="" or state.time<AUTOSAVE: return ""
+	return "AUTOSAVED  /  F9 TO RESUME" if autosave() else "AUTOSAVE FAILED"
+
+func open_saves():
+	saves_from=screen
+	save_rows.clear()
+	var saving=not state.is_empty()
+	for slot in range(1 if saving else Vault.AUTO,Vault.SLOTS+1):
+		var row=Vault.recover(Vault.path(slot),false)
+		row.slot=slot
+		save_rows.append(row)
+	page("saves")
+	# Start on this run's slot, then an empty one. Loading starts on the newest.
+	var best=-1
+	for i in save_rows.size():
+		var row=save_rows[i]
+		if saving:
+			if row.slot==run_slot:
+				selected=i
+				return
+			if best<0 and row.status=="missing": best=i
+		elif row.status=="ok" and (best<0 or row.meta.saved>save_rows[best].meta.saved): best=i
+	selected=maxi(0,best)
+
+func quick_save():
+	if run_slot>0:
+		# Another window may have used the slot since this run was saved.
+		var there=Vault.recover(Vault.path(run_slot),false)
+		if there.status=="ok" and there.meta.run in ["",run_id]:
+			var ok=save_slot(run_slot)
+			announce_save("SAVED TO SLOT %d"%run_slot if ok else "SAVE FAILED / LAST SAVE KEPT",ok)
+			return
+		run_slot=0
+	open_saves()
+
+func pick_save(i):
+	if i>=save_rows.size():
+		back()
+		return
+	var row=save_rows[i]
+	if state.is_empty():
+		load_slot(row.slot)
+		return
+	if row.status!="missing" and row.slot!=run_slot and confirm_slot!=row.slot:
+		confirm_slot=row.slot
+		return
+	var previous=run_slot
+	run_slot=row.slot
+	if save_slot(row.slot):
+		page(saves_from)
+		announce_save("SAVED TO SLOT %d"%run_slot)
+	else:
+		run_slot=previous
+		confirm_slot=-1
+		status="SAVE FAILED  /  THE SLOT WAS NOT CHANGED"
+
+func load_slot(slot):
+	var found=Vault.recover(Vault.path(slot))
+	var restored=Run.new(1)
+	if found.status!="ok" or not restored.unpack(found.data):
+		status={"missing":"THIS SLOT IS EMPTY","newer":"UPDATE THE GAME TO LOAD THIS RUN"}.get(found.status,"THIS SAVE COULD NOT BE READ")
+		return
+	reset_net()
+	mode="SOLO"
+	run=restored
+	state=run.state
+	mixer.reset(state.get("sound_id",0))
+	map=run.map
+	var meta=found.meta
+	var id=meta.run if meta.run!="" else new_id()
+	var home=slot
+	if slot==Vault.AUTO:
+		# Resume into the matching manual slot only while it holds this same run.
+		home=meta.slot
+		var there=Vault.recover(Vault.path(home),false) if home>0 else found
+		if home==0 or there.status!="ok" or there.meta.run!=id: home=0
+	bind_run(home,meta.name,id)
+	page("play")
+	if found.source!="slot": announce_save("RECOVERED FROM BACKUP" if found.source=="bak" else "RECOVERED INTERRUPTED SAVE")
+
+func saves_input(event):
+	if editing_name:
+		if event is InputEventKey and event.pressed:
+			match event.keycode:
+				KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE:
+					editing_name=false
+					run_name=run_name.strip_edges()
+				KEY_BACKSPACE: run_name=run_name.left(-1)
+				KEY_DELETE: run_name=""
+				_:
+					if event.unicode>0 and run_name.length()<Vault.NAME_SIZE and char(event.unicode).to_upper() in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -":
+						run_name+=char(event.unicode).to_upper()
+			return
+		if not (event is InputEventMouseButton and event.pressed): return
+		editing_name=false
+		run_name=run_name.strip_edges()
+	var before=selected
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_ESCAPE:
+				if not event.echo: back()
+				return
+			KEY_UP,KEY_W: selected=posmod(selected-1,save_rows.size()+1)
+			KEY_DOWN,KEY_S: selected=(selected+1)%(save_rows.size()+1)
+			KEY_N:
+				if not state.is_empty() and not event.echo: editing_name=true
+			KEY_ENTER,KEY_KP_ENTER:
+				if not event.echo:
+					pick_save(selected)
+					return
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		var clicked=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+		if clicked and not state.is_empty() and Rect2(168,205,342,22).has_point(event.position):
+			editing_name=true
+			return
+		for i in buttons.size():
+			if buttons[i].has_point(event.position):
+				selected=i
+				if selected!=before: confirm_slot=-1
+				if clicked:
+					pick_save(i)
+					return
+				break
+	if selected!=before:
+		confirm_slot=-1
+		status=""
 
 func connect_to_game():
 	reset_net()
@@ -258,7 +418,7 @@ func command():
 func _physics_process(dt):
 	if screen=="connecting" and elapsed-connect_at>8:
 		_failed()
-	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book"]):
+	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves"]):
 		return
 	if screen=="build" and elapsed>=next_build and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
 		construction(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
@@ -279,12 +439,14 @@ func _physics_process(dt):
 	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
 	if state.result!="" and screen!="end":
 		page("end")
+	elif mode=="SOLO" and state.time>=next_autosave: autosave()
 
 func back():
 	match screen:
 		"book": page("play")
 		"play": page("pause")
 		"pause": page("play")
+		"saves": page(saves_from)
 		"connecting":
 			reset_net()
 			page("join")
@@ -298,10 +460,11 @@ func choose(i):
 		"menu":
 			match i:
 				0: start_run("SOLO")
-				1: page("host")
-				2: page("join")
-				3: page("help")
-				4: shutdown()
+				1: open_saves()
+				2: page("host")
+				3: page("join")
+				4: page("help")
+				5: shutdown()
 		"host":
 			if i==2: back()
 			else: start_run(["LOOPBACK","LAN"][i])
@@ -313,9 +476,13 @@ func choose(i):
 				page("play")
 			elif i==0 and run:
 				new_world()
+			elif i==1 and screen=="pause" and mode=="SOLO":
+				open_saves()
 			else:
+				var note=keep_run()
 				reset_net()
 				page("menu")
+				status=note
 		_: back()
 
 @rpc("any_peer","call_remote","reliable",3)
@@ -609,21 +776,15 @@ func _input(event):
 	if screen=="book":
 		book_input(event)
 		return
+	if screen=="saves":
+		saves_input(event)
+		return
 	if event is InputEventKey and event.pressed:
 		if event.keycode==KEY_F5 and mode=="SOLO" and screen in ["play","pause"] and not event.echo:
-			run.message(state.players[1],"SAVED" if run.save_run(SAVE_PATH) else "SAVE FAILED")
+			quick_save()
 			return
 		if event.keycode==KEY_F9 and screen=="menu" and not event.echo:
-			var restored=Run.new(1)
-			if restored.read_run(SAVE_PATH):
-				reset_net()
-				mode="SOLO"
-				run=restored
-				state=run.state
-				mixer.reset(state.get("sound_id",0))
-				map=run.map
-				page("play")
-			else: status="NO SOLO SAVE FOUND"
+			open_saves()
 			return
 		if event.keycode==KEY_ESCAPE and not event.echo:
 			back()

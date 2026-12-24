@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Verification
 
-Use a disposable run and back up any valued solo save first. The current project has one slot shared by copies using the same Godot user directory. These are repeatable manual checks. The Pages workflow builds documentation only.
+Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
 ## Baseline
 
@@ -14,6 +14,30 @@ godot --path . -- --solo --seed=47310
 ```
 
 Expect the central radio, one standing survivor, a three-fuse objective and a responsive HUD. Watch Godot Output for script errors, missing resources or failures to load sounds. Use the game's Quit option when checking audio teardown.
+
+## Run every suite
+
+```sh
+GODOT=/path/to/godot bash tools/run_checks.sh
+```
+
+[The script](../tools/run_checks.sh) imports the project, runs all six suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+
+## Save regression
+
+```sh
+godot --headless --path . --script res://tools/check_saves.gd
+```
+
+[The save checks](../tools/check_saves.gd) load two files written by [the first public prototype and the faction construction revision](../tools/fixtures), both during a Cinderhorn fight. They compare supplies, stored guns, structures and collision, then upgrade each file and confirm that the reloaded copy plays on identically. They cut a write short at more than 200 points, stop between the two renames, flip bits in a finished slot and reject invalid data. They also save 15,000 guns, validate every tick of two five-minute runs and drive the menus with key events.
+
+## District regression
+
+```sh
+godot --headless --path . --script res://tools/check_runs.gd -- 200 10000
+```
+
+[The district checks](../tools/check_runs.gd) generate seed 47310 and 200 more, starting at 10000. Any district with a missing or unreachable fuse is reported with its seed. A shielded test survivor then walks three districts with normal controls, collects the fuses, starts the radio, waits outside the ring and returns to be extracted.
 
 ## Equipment regression
 
@@ -75,7 +99,7 @@ In the live game press **M**, choose a row, cycle through three camps, zoom, ret
 ## Beacon and persistence
 
 1. Place a fire. Press G beside it. Break the fire before victory. Confirm the event ends, the rescue remains available and a new defense is blocked for 40 seconds.
-2. Start a second defense. Wait for wave three. Save with F5 while the boss is active. Return to the title screen, press F9 and confirm the same seed, structures, inventory, fire and boss return.
+2. Start a second defense. Wait for wave three. Save with F5 while the boss is active. Return to the title screen, press F9, choose the run and confirm the same seed, structures, inventory, fire and boss return.
 3. On separate attempts, take a shockwave without protection and dodge the same attack with Ctrl. A full unarmored hit costs 28 HP. A timed dodge avoids it.
 4. Defeat the boss and compare inventory, ammo and scrap before and after. Repeat for three wins in a single run. The third reward should be Mythic.
 5. For a large inventory regression, use a development fixture with many distinct rolls plus duplicate stacks. Check the last page, a zero-result search and a two-term search before and after save/load. Confirm the equipped weapon and count remain consistent.
@@ -101,10 +125,12 @@ For a stress check, record mob count, number of structures, frame time, encoded 
 
 ## Coverage and open checks
 
-Development checks on the initial Windows build exercised 100 generated layouts for fuse reachability, three automated extractions, two-instance loopback, a save with more than 15,000 weapons, boss rewards and a captured game mix. These were development runs outside this repository. They do not run on every push.
+Six suites run on every pull request. They do not cover rendering, sound or a live network session.
+
+Development checks on the initial Windows build exercised 100 generated layouts for fuse reachability, three automated extractions, two-instance loopback, a save with more than 15,000 weapons, boss rewards and a captured game mix. These were development runs outside this repository. Fuse reachability, extraction and the large save now have repeatable versions above.
 
 A later four-instance loopback exercise used four distinct outfits and a wave with more than 40 zombies. All instances received the same four appearances. The two-instance regression also checked extraction and restart.
 
 A four-instance loopback check with 45 zombies verified that all three guests saw the same test actor's equipment before death. Each guest sent two take-all requests. All four instances agreed on a single recipient for the exact gun and wearables.
 
-Still to verify systematically are full four-player missions, separate-machine LAN behavior, long sessions with dense building, save recovery after interruption, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).
+Still to verify systematically are full four-player missions, separate-machine LAN behavior, long sessions with dense building, power loss during a save on real hardware, other platforms and packaged exports. Report failures with the [reproduction outline](../CONTRIBUTING.md#report-a-bug).

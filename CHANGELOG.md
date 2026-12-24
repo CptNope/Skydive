@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Protected saves
+
+- Added three named solo slots and an autosave. The [Load Run screen](docs/SETUP.md#saves-and-backups) shows the seed, play time, level and objective. Existing saves appear in slot 1.
+- A save is written beside the slot, read back and only then swapped in. The previous copy stays as a backup and loads by itself if the slot is missing or damaged.
+- The first F5 in a new run asks for a slot. Replacing a different run needs a second press. Leaving a solo run autosaves it.
+- Added [save checks](tools/check_saves.gd) with files from two earlier revisions, [district checks](tools/check_runs.gd) and a workflow that runs all six suites on Linux and Windows. Saves from this revision do not open in earlier ones.
+
 ## Faction construction
 
 - Wardens, Growers and Raiders now harvest trees and rocks, haul supplies, build workshops and depots, and replace timber defenses with stone.

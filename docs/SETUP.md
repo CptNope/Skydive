@@ -12,7 +12,7 @@ Extract the entire repository before opening `project.godot`. Keep `Main.tscn`, 
 
 1. Import `project.godot` in Godot's Project Manager.
 2. Open the project and wait for the first import to finish.
-3. Press **F5** in the editor to run `Main.tscn`. The title screen should offer Play Solo, Host Co-op, Join Co-op, Field Guide and Quit.
+3. Press **F5** in the editor to run `Main.tscn`. The title screen should offer Play Solo, Load Run, Host Co-op, Join Co-op, Field Guide and Quit.
 4. Click the game window. Choose **Play Solo** and check for the radio tower, an orange survivor and a minimap in the upper right.
 
 ## Windows launcher
@@ -39,12 +39,26 @@ The first command imports assets. The second starts a solo game. Arguments after
 
 ## Saves and backups
 
-**One solo slot** is stored at `user://skydive.sav`. In this project the usual Windows location is `%APPDATA%\Godot\app_userdata\Skydive\skydive.sav`. In the Godot editor, **Project → Open User Data Folder** locates the active folder.
+**Three solo slots and an autosave** live in the `user://` folder. In this project the usual Windows location is `%APPDATA%\Godot\app_userdata\Skydive`. In the Godot editor, **Project → Open User Data Folder** locates the active folder.
 
-- In solo play, close the field kit or placement mode. Press **F5** during play or at the pause menu. Resume if necessary to see the save notification. Each save replaces the prior slot.
-- Press **F9** from the title screen to resume. Play Solo starts a fresh district. It does not load the slot.
-- Before updating the engine or game, exit Skydive and copy `skydive.sav` to a separate folder. Restore only a backup you trust, with the game closed. Two copies of this project under the same user can share the same slot.
-- The save includes the district, structures, crops, inventory stacks, active encounters and simulation state. Camera and volume preferences reset. No autosave, cloud sync or co-op restore is provided.
+![The Load Run screen lists the autosave and three slots with their seed, play time, level and objective](images/saves.png)
+
+| File | Contents |
+| --- | --- |
+| `skydive.sav` | Slot 1. A save from an earlier revision appears here |
+| `skydive-2.sav`, `skydive-3.sav` | Slots 2 and 3 |
+| `skydive-auto.sav` | The latest autosave |
+| The same name plus `.bak` | The previous good copy of that file |
+
+- **Save.** Press **F5** during solo play or choose Save Run from the pause menu. The first F5 in a new run asks for a slot. After that F5 updates the same slot. Press **N** on the save screen to name the run.
+- **Replace.** Choosing a slot that holds a different run needs a second press to confirm.
+- **Load.** Press **F9** or choose Load Run on the title screen. The newest run is selected. Play Solo always starts a fresh district.
+- **Autosave.** Solo runs save every two minutes of play, when you return to the main menu and when you close the window. There is one autosave for all runs. A new run first replaces it after two minutes, so give a settlement you care about its own slot.
+- **Recover.** A new save has to read back correctly before it replaces the old one. If a slot is missing or damaged, the game offers the backup and labels it Recovered Copy.
+
+Before updating the engine or game, exit Skydive and copy the `.sav` files to a separate folder. This revision reads earlier saves. Earlier revisions cannot read files saved by this one. Two copies of this project under the same user share the same slots.
+
+The save includes the district, structures, crops, inventory stacks, active encounters and simulation state. Camera and volume preferences reset. No cloud sync or co-op restore is provided.
 
 ## Troubleshooting
 
@@ -54,7 +68,8 @@ The first command imports assets. The second starts a solo game. Arguments after
 | Blank screen or missing textures | Confirm you extracted the ZIP, then open the project in the editor. Check the first error in Output after import finishes. |
 | I cannot find the cursor | First- and third-person views capture it. Press Esc for the menu or V to return to a cursor-based camera. |
 | F5 starts the game again | Focus the running game window. The editor also uses F5. |
-| F9 reports no save | Check the title screen, active user folder, filename and game revision. Preserve the file before starting another save. |
+| A slot is empty or reads Damaged File | Check the active user folder and filename. Copy the `.sav`, `.bak` and any `.tmp` files somewhere safe before saving to that slot again. |
+| A slot needs a newer game version | Update the project. The file was written by a later revision and has not been changed. |
 | The world stops when I open the inventory | Solo pauses in the field kit. Co-op remains live. |
 | The radio does nothing | Clear nearby pickups or gates, check all three fuses, finish any active defense and check for a repair prompt. |
 | A teammate cannot join | See [connection checks](MULTIPLAYER.md#connection-checks). |
