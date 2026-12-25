@@ -790,7 +790,7 @@ func book_input(event):
 			return
 		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			for k in 3:
-				if Rect2(277,103+29*k,295,26).has_point(event.position):
+				if Rect2(277,99+23*k,295,21).has_point(event.position):
 					watch_camp(k)
 					return
 	if book_tab==6:

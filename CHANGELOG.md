@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Faction jobs
+
+- Friendly and neutral factions [post jobs](docs/FIELDCRAFT.md#take-a-job): bring building materials, defend their camp, hunt, or steal for the Raiders. The District page lists them, and jobs in progress show during play.
+- Everyone in the squad is paid in gear or supplies, and trust rises. Better trust means better gear.
+- Wood and stone you deliver goes into the camp's stores and gets built with.
+- The District page is tighter to make room. The radio log shows three lines.
+
 ## A guided first run
 
 - New players get one tip at a time, when it matters: how to fire as the first zombie closes in, how to heal when badly hurt, where to take the fuses. Following a tip retires it.

@@ -174,8 +174,9 @@ func deposit(p,g):
 	stacks[g]+=1
 	p.total+=1
 
-func add_gun(p,rng):
+func add_gun(p,rng,least=0):
 	var g = roll(rng,p.lv)
+	g[4]=maxi(g[4],least)
 	p.recent=[g.duplicate()]
 	p.recent_time=3.
 	deposit(p,g)

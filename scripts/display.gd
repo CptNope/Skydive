@@ -65,6 +65,7 @@ var save_failed=false
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const Standing = Life.Standing
+const Contracts = preload("res://scripts/contracts.gd")
 
 func load_art():
 	fx.setup(art)
@@ -366,6 +367,9 @@ func prompt(p):
 	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD FUSE"
 	for a in state.life.values():
 		if a.kind<3 and p.pos.distance_to(a.pos)<40 and p.trade<=0 and not Standing.hostile(state,a.kind):
+			var job=Contracts.of(state,a.kind)
+			var count=Contracts.carrying(state,p,a.kind)
+			if count>0: return "[E] GIVE %d %s / %d OF %d"%[count,Gear.MATERIALS[job.what],job.have,job.need]
 			return ["[E] CROP FOR AMMO","[E] SCRAP FOR FOOD","[E] %d SCRAP FOR A GUN"%Standing.GUN_PRICE][a.kind]
 	if state.cells==3 and state.hold<0 and p.pos.distance_to(Forest.BASE)<65:
 		return "[E]  START RADIO"
@@ -636,6 +640,7 @@ func _draw():
 		if screen=="play":
 			fx.status(self)
 			recent_items(state.players[local_id])
+			job_list(state.players[local_id])
 		if screen=="build": build_mode()
 		elif screen=="book": book()
 		elif screen=="saves": save_list()
@@ -728,19 +733,19 @@ func atlas(p):
 			if Life.Settlement.own(state,c,k): box(66+c.x*4,85+c.y*4,4,4,col)
 		box(pt.x-4,pt.y-4,9,9,DARK)
 		center(pt.x,pt.y-3,Life.NAMES[k][0],col)
-		var y=103+29*k
-		box(277,y,295,26,Color("21263b"))
-		box(277,y,2,26,col)
-		label(284,y+4,Life.Settlement.NAMES[k]+" / "+Life.Settlement.STAGES[camp.stage],col)
+		var y=99+23*k
+		box(277,y,295,21,Color("21263b"))
+		box(277,y,2,21,col)
+		label(284,y+3,Life.Settlement.NAMES[k]+" / "+Life.Settlement.STAGES[camp.stage],col)
 		for i in 10:
-			box(284+i*11,y+17,9,3,col if i<camp.built else Color("474b5f"))
+			box(284+i*11,y+14,9,3,col if i<camp.built else Color("474b5f"))
 		for j in 4:
 			var n=camp.stock[j] if j<3 else camp.made
-			center(436+36*j,y+9,str(n),IVORY)
-	label(280,88,"SETTLEMENTS",GOLD)
-	for j in 4: center(436+36*j,88,["WOOD","STONE","SCRAP","MADE"][j],DIM)
+			center(436+36*j,y+7,str(n),IVORY)
+	label(280,86,"SETTLEMENTS",GOLD)
+	for j in 4: center(436+36*j,86,["WOOD","STONE","SCRAP","MADE"][j],DIM)
 	for k in 3:
-		var y=193+12*k
+		var y=171+11*k
 		var v=Standing.of(state,k)
 		var mood=RED if Standing.hostile(state,k) else (MINT if v>=Standing.FRIENDLY else IVORY)
 		label(281,y,Standing.NAMES[k],Color(Life.COLORS[k]))
@@ -749,8 +754,35 @@ func atlas(p):
 		box(358,y,1,7,IVORY)
 		label(395,y,Standing.tier(state,k),mood)
 		label(450,y,Standing.offer(state,k),DIM)
-	label(281,233,"RADIO LOG",GOLD)
-	for i in mini(4,state.feed.size()): label(281,245+11*i,state.feed[i],DIM)
+	label(281,206,"JOBS",GOLD)
+	for k in 3:
+		var y=217+11*k
+		var job=Contracts.of(state,k)
+		label(281,y,Standing.NAMES[k],Color(Life.COLORS[k]))
+		if job.is_empty():
+			label(328,y,"NOTHING FOR ENEMIES" if Standing.hostile(state,k) else "NEXT JOB SOON",Color("6f7683"))
+			continue
+		label(328,y,Contracts.title(job),IVORY)
+		label(454,y,"%d/%d"%[job.have,job.need],MINT if job.have>0 else IVORY)
+		label(490,y,Contracts.PAY[k],GOLD)
+		var left=ceili(maxf(0.,job.until-state.time))
+		label(548,y,"%d:%02d"%[left/60,left%60],RED if left<60 else DIM)
+	label(281,253,"RADIO LOG",GOLD)
+	for i in mini(3,state.feed.size()): label(281,264+10*i,state.feed[i],DIM)
+
+# Jobs in progress, or offered by a camp close by.
+func job_list(p):
+	var y=98
+	for k in 3:
+		var job=Contracts.of(state,k)
+		if job.is_empty() or (job.have==0 and p.pos.distance_to(map.pos(state.camps[k].at))>280.): continue
+		var text=Contracts.title(job)
+		box(10,y,155,24,PANEL)
+		box(10,y,2,24,Color(Life.COLORS[k]))
+		label(17,y+4,text,IVORY)
+		label(17,y+14,Standing.NAMES[k],Color(Life.COLORS[k]))
+		label(160-6*("%d/%d"%[job.have,job.need]).length(),y+14,"%d/%d"%[job.have,job.need],MINT if job.have>0 else GOLD)
+		y+=26
 
 func search_fallen(p):
 	if not state.drops.has(loot_id): return

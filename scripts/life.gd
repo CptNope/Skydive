@@ -47,6 +47,7 @@ func hit(r,id,damage,p=null):
 	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
 	if p!=null:
 		r.Gear.xp(p,6)
+		r.Contracts.hunted(r,a.kind)
 		if a.kind in [3,4]:
 			p.bag[2]+=4 if p.trait==4 else 2
 			r.message(p,"GAME MEAT RECOVERED")
@@ -75,6 +76,7 @@ func update(r,dt):
 	raid-=step
 	var s = r.state
 	Standing.update(r)
+	r.Contracts.update(r)
 	if population<=0:
 		population=8
 		var counts=[0,0,0,0,0,0]
