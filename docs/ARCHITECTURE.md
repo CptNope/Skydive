@@ -114,6 +114,10 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 
 `state.case` holds the open case, or an empty dictionary. `Cases.motives` lists only reasons that are true at that moment, from camp stores, food and standing. An attack waits until every player is at least 430 pixels away. That is off screen in the overhead view. In first person a sharp eye could still catch a distant wall falling. `state.strikes` queues the revenge that follows. Read cases through `Cases.of`, which copes with a host that has none.
 
+### Cinderhorn
+
+`Beacon.prepare` picks an attack and stores its shape in `state.event`. `Beacon.danger` decides who is inside it, both for the damage on the host and for the warning on each screen, so the two always agree. `Beacon.busy` holds him still from the warning until the attack ends.
+
 ## Save format
 
 [vault.gd](../scripts/vault.gd) owns the files. `Run.pack` returns a 14-element array and `Run.unpack` restores it. A version-two file wraps that array in a checked container. All numbers are little endian.

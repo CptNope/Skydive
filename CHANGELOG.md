@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Cinderhorn learns to charge
+
+- [Cinderhorn](docs/PLAYING.md#cinderhorn) has two new attacks: a charge down a marked lane and a cone of fire. Each has its own shape on the ground, sound and advice on screen.
+- He now stands still while he winds up, attacks more often and has nearly twice the health.
+- Dodge prompts show your own key after remapping.
+- Leaving the page after a run has ended no longer asks for confirmation.
+
 ## Menus and a field kit you can read
 
 - **Large text** now covers every menu, from the title and pause screens to saves, room codes and settings.

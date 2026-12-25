@@ -47,7 +47,8 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 - Shipped: [tips during the first run](docs/PLAYING.md#tips-while-you-play).
 - Shipped: [controller](docs/PLAYING.md#controller) and [touch](docs/PLAYING.md#phones-and-tablets) support.
 - Shipped: [settings](docs/PLAYING.md#settings) with key remapping, large text and separate effects and ambience levels.
-- Add controller remapping and distinct boss warnings.
+- Shipped: [three boss attacks](docs/PLAYING.md#cinderhorn), each with its own warning.
+- Add controller remapping.
 - Prepare a versioned desktop export, release notes and a compatibility matrix. Test on a clean machine, including a full rescue with the exported build.
 - Review art, sound and code distribution terms before publishing packages.
 

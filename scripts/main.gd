@@ -143,7 +143,7 @@ func page(name):
 	status = ""
 	buttons.clear()
 	update_mouse()
-	if web: JavaScriptBridge.eval("window.skydiveBusy=%s"%("false" if state.is_empty() else "true"),true)
+	if web: JavaScriptBridge.eval("window.skydiveBusy=%s"%("false" if state.is_empty() or name=="end" else "true"),true)
 
 func update_mouse():
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if screen in ["play","build"] else Input.MOUSE_MODE_VISIBLE

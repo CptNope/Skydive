@@ -547,6 +547,10 @@ func menu_items():
 		"CLIENT": return ["RESUME","SETTINGS","MAIN MENU"]
 	return ["RESUME","SAVE WORLD","SETTINGS","MAIN MENU"]
 
+func dodge_key():
+	if pads.device: return "B"
+	return "CTRL" if not web and prefs.binds[KEY_T]==KEY_T else prefs.label_of(KEY_T)
+
 func gun_line(g):
 	return Gear.TIERS[g[4]]+"  /  "+Gear.title(g)+"  /  "+Gear.ELEMENTS[g[2]]
 
