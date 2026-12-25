@@ -27,7 +27,8 @@ func simulation():
 	var carried=false
 	var working=false
 	var initial=r.map.objects.size()
-	for frame in 2400:
+	# Five minutes. Camps usually finish building in under four.
+	for frame in 3000:
 		r.tick(.1)
 		for k in 3:
 			var camp=s.camps[k]

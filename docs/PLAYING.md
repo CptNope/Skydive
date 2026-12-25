@@ -14,6 +14,21 @@ The bar at the bottom of the screen teaches one thing at a time. It explains sho
 
 Your game remembers which tips you have seen, across runs and in co-op. Open **Field Guide** from the title screen to hide them or replay them from the start.
 
+### The first minute
+
+A new run starts quietly, so use it to try the controls and search the closest cabin.
+
+| Time | What changes |
+| --- | --- |
+| 0:10 | The first zombie appears, out of sight. Others follow slowly |
+| 0:40 | Runners join in |
+| 1:00 | Zombies reach their usual pace. Raiders and boars stop holding back |
+| 1:10 | Brutes join in |
+
+Until 1:00, Raiders and boars leave you alone unless you attack one. That also angers any others of its kind nearby. For the first three minutes, a zombie you kill is likelier to leave rounds if you have fewer than 32.
+
+Attacks on the three camps and campfire defenses keep their own schedule. Stay clear of a camp under siege until you are ready.
+
 ### Your first goals
 
 1. **Choose a role.** Open **Tab**. Click a job, trait or skill to cycle it. You can change any of the three independently. [Loadout examples](ARMORY.md#starter-builds) cover combat, support and farming.

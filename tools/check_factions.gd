@@ -126,6 +126,8 @@ func violence():
 			var p=q[1]
 			var a=q[2][0]
 			r.state.standing[k]=-40 if angry else 0
+			# Past the opening truce with Raiders.
+			r.state.time=120.
 			check(shots(r,p,6.)==angry,"%s %s"%[Standing.NAMES[k],"did not attack" if angry else "attacked a neutral survivor"])
 			# Bullets pass by friends and hit enemies.
 			q=scene([k])

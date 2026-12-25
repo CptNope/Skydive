@@ -45,6 +45,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 **Goal.** A new player can launch a tested build, adjust controls and join a friend without opening the editor.
 
 - Shipped: [tips during the first run](docs/PLAYING.md#tips-while-you-play).
+- Shipped: [a gentler first minute](docs/PLAYING.md#the-first-minute).
 - Shipped: [controller](docs/PLAYING.md#controller) and [touch](docs/PLAYING.md#phones-and-tablets) support.
 - Shipped: [settings](docs/PLAYING.md#settings) with key remapping, large text and separate effects and ambience levels.
 - Shipped: [three boss attacks](docs/PLAYING.md#cinderhorn), each with its own warning.

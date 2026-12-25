@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## A gentler first minute
+
+- The [first minute](docs/PLAYING.md#the-first-minute) gives new players time to learn the controls. The first zombie appears after ten seconds and the others follow slowly, reaching the usual pace after a minute.
+- Runners now wait 40 seconds and brutes wait 70.
+- Raiders and boars leave you alone for the first minute unless you attack them.
+- For the first three minutes, zombies you kill are likelier to leave rounds when you are running low.
+
 ## Cinderhorn learns to charge
 
 - [Cinderhorn](docs/PLAYING.md#cinderhorn) has two new attacks: a charge down a marked lane and a cone of fire. Each has its own shape on the ground, sound and advice on screen.

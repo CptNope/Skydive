@@ -19,7 +19,14 @@ var map
 var state
 var controls = {}
 var rng = RandomNumberGenerator.new()
-var timer = 1.5
+# The first minute is for learning the controls. Zombies come late, slowly and
+# one kind at a time, and reach the usual pace after a minute.
+const QUIET = 10.
+const SETTLE = 60.
+# Early on, the fallen are likelier to carry rounds when the shooter is low.
+const SHORT = 32
+const SUPPLY = 180.
+var timer = QUIET
 var serial = 0
 var paths = {}
 
@@ -128,9 +135,9 @@ func spawn():
 			continue
 		var kind = 0
 		var roll = rng.randf()
-		if roll < 0.22 and state.time>15:
+		if roll < 0.22 and state.time>40:
 			kind = 1
-		elif roll>0.84 and state.time>30:
+		elif roll>0.84 and state.time>70:
 			kind = 2
 		undead(at,kind)
 		break
@@ -176,8 +183,9 @@ func zap(id,power,p):
 	state.blood.append([z.pos,state.time])
 	if state.blood.size()>50: state.blood.pop_front()
 	var c=map.cell(z.pos)
-	if rng.randf()<0.26 and not state.loot.has(c):
-		state.loot[c]=[1,1,2,4,4,5,7][rng.randi_range(0,6)]
+	var dry=p!=null and state.time<SUPPLY and p.clip+p.reserve<SHORT
+	if rng.randf()<(0.5 if dry else 0.26) and not state.loot.has(c):
+		state.loot[c]=1 if dry else [1,1,2,4,4,5,7][rng.randi_range(0,6)]
 
 # The worker collects materials. The culprit answers to the owner.
 func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
@@ -664,7 +672,8 @@ func tick(dt):
 	timer -= dt
 	if timer<=0 and state.mobs.size()<52 and state.event.is_empty():
 		spawn()
-		timer = (0.51 if state.hold>=0 else maxf(0.7,2.25-state.time*0.012))/(1+0.50*(state.players.size()-1))
+		var usual=maxf(0.7,2.25-state.time*0.012)
+		timer = (0.51 if state.hold>=0 else lerpf(4.5,usual,minf(1.,state.time/SETTLE)))/(1+0.50*(state.players.size()-1))
 	for id in state.mobs.keys():
 		mob_tick(id,state.mobs[id],dt)
 	if not state.players.values().any(func(p):return p.hp>0):
