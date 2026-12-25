@@ -108,7 +108,7 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 
 ### Camp attacks
 
-`state.case` holds the open case, or an empty dictionary. `Cases.motives` lists only reasons that are true at that moment, from camp stores, food and standing. An attack waits until every player is at least 430 pixels away, which is farther than any camera shows. `state.strikes` queues the revenge that follows. Read cases through `Cases.of`, which copes with a host that has none.
+`state.case` holds the open case, or an empty dictionary. `Cases.motives` lists only reasons that are true at that moment, from camp stores, food and standing. An attack waits until every player is at least 430 pixels away. That is off screen in the overhead view. In first person a sharp eye could still catch a distant wall falling. `state.strikes` queues the revenge that follows. Read cases through `Cases.of`, which copes with a host that has none.
 
 ## Save format
 

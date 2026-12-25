@@ -10,6 +10,11 @@ Entries describe the public source tree. The project has no numbered release ass
 - Examine clues around the camp to learn [who did it and why](docs/FIELDCRAFT.md#solve-a-camp-attack). Tell the victim for pay and trust, or let the attacker buy your silence.
 - Victims hit back. Without the truth, they hit the wrong camp.
 
+## Easier looting, safer rejoining
+
+- **E** now takes everything from a dropped bag, and holding it sweeps up several. **Z** still opens one to pick single items. A new tip explains both.
+- A brief network hiccup can no longer hand your survivor to a second copy of the game that joins with the same ID.
+
 ## Faction jobs
 
 - Friendly and neutral factions [post jobs](docs/FIELDCRAFT.md#take-a-job): bring building materials, defend their camp, hunt, or steal for the Raiders. The District page lists them, and jobs in progress show during play.

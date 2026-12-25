@@ -11,7 +11,32 @@ func check(value,note):
 		errors+=1
 		push_error(note)
 
+# E takes whole bags, but only once nothing else is asking for it.
+func with_e():
+	var run=Run.new(47310)
+	run.join(1)
+	var s=run.state
+	var p=s.players[1]
+	s.life.clear()
+	run.ecology.minds.clear()
+	run.ecology.population=9999.
+	run.timer=9999.
+	s.loot.clear()
+	for i in 3: s.drops[900+i]=[p.pos+Vector2(10*i,0),3,Salvage.roll(s.seed,i+1,3,1),0.]
+	s.drops[950]=[p.pos+Vector2(60,0),3,Salvage.roll(s.seed,9,3,1),0.]
+	s.loot[run.map.cell(p.pos)]=2
+	var kits=p.kits
+	run.controls[1]=[Vector2.ZERO,Vector2.RIGHT,8]
+	run.tick(.01)
+	check(p.kits==kits+1 and s.drops.size()==4,"A bag got in the way of a medkit")
+	var total=p.total
+	run.tick(.01)
+	check(s.drops.size()==3 and not s.drops.has(900) and p.total>total,"E did not take the nearest bag")
+	for i in 5: run.tick(.01)
+	check(s.drops.keys()==[950],"Holding E did not sweep up the rest, or reached too far")
+
 func _initialize():
+	with_e()
 	var run=Run.new(47310)
 	run.join(1)
 	var s=run.state

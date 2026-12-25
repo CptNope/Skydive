@@ -507,6 +507,12 @@ func interact(p,dt):
 		state.hold = 45.0
 		cue("radio",p.pos)
 		message(p,"RESCUE INBOUND")
+		return
+	# Last, so a bag on the ground never gets in the way of anything else.
+	var bags_near=Salvage.near(state,p.pos)
+	if not bags_near.is_empty():
+		var bag=bags_near[0]
+		Salvage.collect(self,state.players.find_key(p),bag,-1,state.drops[bag][2])
 
 func player_tick(p,cmd,dt):
 	if p.hp==0:

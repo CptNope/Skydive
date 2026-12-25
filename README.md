@@ -44,7 +44,7 @@ A Warden can take a Brute's gun, put on its armor and leave the old pieces in th
 
 ## Loot their gear
 
-See a Raider carrying a rare rifle? Once they fall, move to the bag and press **Z**. Compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
+See a Raider carrying a rare rifle? Once they fall, move to the bag and press **E** to take it all. Or press **Z**, compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
 
 ![A Runner's four remaining items and a preview of the recovered Pine SMG](docs/images/field-loot.png)
 

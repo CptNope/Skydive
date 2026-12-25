@@ -380,6 +380,8 @@ func prompt(p):
 	if state.cells==3 and state.hold<0 and p.pos.distance_to(Forest.BASE)<65:
 		return "[E]  START RADIO"
 	if p.notice>0 and p.msg.length()<=32: return p.msg
+	if not close_bags.is_empty() and state.drops.has(close_bags[0]):
+		return "[E] LOOT %s / [Z] LOOK"%Salvage.NAMES[state.drops[close_bags[0]][1]]
 	if state.event.is_empty() and state.hold<0 and state.ready_at<=state.time:
 		for c in state.builds:
 			if state.builds[c][0]==4 and p.pos.distance_to(map.pos(c))<66:

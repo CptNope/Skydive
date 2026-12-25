@@ -38,7 +38,8 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 | Q | Spend a medkit for up to 55 HP |
 | F | Use your active skill |
 | E | Interact with a nearby item, crop, gate, trader, repair or radio |
-| Z | [Search the fallen](#search-the-fallen) when a bag is nearby |
+| E beside a bag | Take everything a fallen zombie or neighbor was carrying. Hold it to sweep up several bags |
+| Z | [Look inside a bag](#search-the-fallen) and pick single items |
 | Hold E | Revive a downed teammate |
 | X | Swing a harvesting tool at the adjacent tile in your aim direction |
 | G | Start the optional defense beside a campfire |
@@ -75,7 +76,7 @@ Look for a satchel with a colored arrow where a faction member or infected fell.
 
 ![Comparing a Runner's Ember SMG with the equipped Lead Carbine before taking it](images/field-loot.png)
 
-1. Step close until the **Z** prompt names the fallen actor. Press **Z** to open Field Loot. **Left** and **Right** switch between nearby bags.
+1. Step close until the prompt names the fallen actor. Press **E** to take everything at once, or **Z** to open Field Loot and choose. **Left** and **Right** switch between nearby bags.
 2. Move through the list with **Up** and **Down** or hover to compare an item and see it on your character. Click a row or press **Enter** to take just that piece. Press **E** inside the panel to take everything in this bag.
 3. Empty wearable slots fill automatically. Weapons and spare wearables go into the Armory. Use **I** to equip them or **K** to inspect what you are wearing. **Z** or **Esc** closes the panel.
 

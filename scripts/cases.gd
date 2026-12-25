@@ -10,7 +10,7 @@ enum {CASING,TRACKS,MOTIVE}
 enum {SHORT,HUNGRY,ALLIES,GREED}
 const FIRST=130.
 const LASTS=270.
-const UNSEEN=430.   # Farther than any camera shows.
+const UNSEEN=430.   # Off screen from above. Up close in first person, trees and fog hide most of it.
 const TOLD=8
 const SNITCH=-10
 const HUSH=10
