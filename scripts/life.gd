@@ -5,6 +5,8 @@ const Standing=preload("res://scripts/standing.gd")
 const F = preload("res://scripts/forest.gd")
 const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
 const COLORS = ["6ee4f3","abe973","ff714f","f7b584","b28a87","ffca68"]
+# Raiders and boars leave newcomers alone this long, unless attacked first.
+const TRUCE = 60.
 var minds = {}
 var next_id = 0
 var clock = 0.0
@@ -35,12 +37,23 @@ func wild(r):
 		if not r.map.blocked.has(c): return r.map.pos(c)
 	return r.SPAWN
 
+# True while this raider or boar still lets players be.
+func patient(s,k,b):
+	return k in [2,4] and s.time<TRUCE and not b.get("angry",false)
+
+# Attacking one ends the truce with every other of its kind close by.
+func provoke(s,id):
+	var a=s.life[id]
+	for other in s.life:
+		if s.life[other].kind==a.kind and s.life[other].pos.distance_to(a.pos)<200.: minds[other].angry=true
+
 func hit(r,id,damage,p=null):
 	if not r.state.life.has(id): return
 	var a = r.state.life[id]
 	a.hp-=damage*r.Salvage.reduction(a,a.kind<3)
 	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
 	a.hit=0.17
+	if p!=null and r.state.time<TRUCE: provoke(r.state,id)
 	if p!=null and a.kind<3: Standing.struck(r,a.kind,a.hp<=0)
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
@@ -134,7 +147,7 @@ func update(r,dt):
 					target=npc
 					group="npc"
 					key=other
-		if k in [3,4] or Standing.hostile(s,k):
+		if k in [3,4] or (Standing.hostile(s,k) and not patient(s,k,b)):
 			for p in s.players.values():
 				var d=a.pos.distance_to(p.pos)
 				if d<best and p.hp>0:
@@ -160,7 +173,7 @@ func update(r,dt):
 				r.cue("flee" if k==3 else "boar",a.pos)
 				b.fire=5.5
 			dir=target.pos.direction_to(a.pos)
-			if k==4 and best<68:
+			if k==4 and best<68 and not (group=="player" and patient(s,k,b)):
 				dir=-dir
 				if best<18 and group=="player": r.hurt(target,8)
 			speed=78
