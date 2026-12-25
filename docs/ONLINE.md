@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Online
 
-Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 11 MB. A desktop browser with WebGL 2, a keyboard and a mouse is required.
+Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 11 MB. You need a browser with WebGL 2, and a keyboard and mouse, [a controller](PLAYING.md#controller) or [a touch screen](PLAYING.md#phones-and-tablets).
 
 ## Invite a squad
 

@@ -58,6 +58,43 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 
 **Inside construction** the mouse buttons change roles. Left places a piece, right harvests or dismantles. Use 1–9, 0 or the wheel to select tools. See [the construction table](FIELDCRAFT.md#construction-tools).
 
+## Controller
+
+Press any button and the prompts switch to controller names. Xbox names are used here. Move the mouse or press a key to switch back.
+
+| Input | During play |
+| --- | --- |
+| Left stick, click it | Move, sprint until you stop |
+| Right stick | Aim. In first and third person it turns the view |
+| RT, LT | Fire, melee |
+| A | Pick up, talk, use the radio. Hold it to revive |
+| B, X, Y | Dodge, reload, skill |
+| LB, RB | Use a medkit, harvest |
+| D-pad up, down | Start a campfire defense, look inside a bag |
+| D-pad left, right | Change camera, build |
+| View, Menu | Field kit, pause and save |
+
+**Building:** the right stick moves the cursor, **RT** places, **LT** removes, **LB** and **RB** change tools and **B** leaves. **In menus:** D-pad or left stick to move, **A** to choose and **B** to go back. **LB** and **RB** turn the pages of the field kit. Room codes are typed on a letter grid. If the controller disconnects during a run, the game opens the pause menu.
+
+## Phones and tablets
+
+Open the game in the browser and hold the device sideways. Everything works by touch, including online rooms.
+
+![Two thumbs on a phone: the left one moves, the right one aims and fires](images/touch.png)
+
+| Touch | During play |
+| --- | --- |
+| Drag on the left | Move. Drag well past the ring to run |
+| Drag on the right | Aim and fire. In first and third person it turns the view, and you fire when an enemy is in your sights |
+| USE, or tap the prompt | Pick up, talk, use the radio, start a campfire defense. Hold it to revive |
+| HIT, LOAD, HEAL, SKILL, DODGE, CHOP | Melee, reload, medkit, skill, dodge, harvest |
+| Tap the map | District page with jobs and trust |
+| KIT, BUILD, VIEW, PAUSE, LOOK | Field kit, building, camera, pause and save, look inside a bag |
+
+**Building:** tap tiles to place, or switch **PLACE** to **REMOVE**. **In menus:** hold a row for the second action, such as scrapping a gun or removing gear, and swipe to turn armory pages.
+
+Controllers and touch get a little help with aiming. Shots bend toward an enemy close to your line of fire. Naming saves, searching the armory and exporting your look still need a keyboard.
+
 ## Cameras and orientation
 
 **V** cycles overhead → isometric → first person → third person. Each player controls their own camera. In overhead and isometric views, aim at the cursor. In the two closer views, turn with horizontal mouse movement or left/right arrows. WASD then moves relative to your heading. The camera pitch is fixed and aim stays horizontal.

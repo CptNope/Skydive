@@ -61,6 +61,11 @@ var confirm_slot=-1
 var save_notice=0.
 var save_text=""
 var guide=preload("res://scripts/guide.gd").new()
+var pads=preload("res://scripts/controls.gd").new()
+
+# Where the player points: the mouse, a controller's cursor or a finger.
+func cursor():
+	return get_local_mouse_position() if pads.device==0 else pads.pointer
 var save_failed=false
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
@@ -87,6 +92,7 @@ func box(x,y,w,h,col):
 		draw_rect(Rect2(roundf(x),roundf(y),roundf(w),roundf(h)),col)
 
 func label(x,y,s,col=IVORY,scale_factor=1,spacing=1):
+	if pads.device: s=pads.line(s)
 	for l in s:
 		var i = CHARS.find(l)
 		if i>=0:
@@ -94,6 +100,7 @@ func label(x,y,s,col=IVORY,scale_factor=1,spacing=1):
 		x += (5+spacing)*scale_factor
 
 func center(x,y,s,col=IVORY,sz=1):
+	if pads.device: s=pads.line(s)
 	label(x-(s.length()*3*sz),y,s,col,sz)
 
 func icon(x,y,n,c):
@@ -153,6 +160,7 @@ func title_screen():
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
 		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
+		if pads.device: rows=pads.HELP[pads.device]
 		for i in rows.size():
 			label(x,120+i*10,rows[i][0],IVORY)
 			label(x+105,120+i*10,rows[i][1],DIM)
@@ -174,13 +182,14 @@ func title_screen():
 		label(x,98,"ROOM CODE" if web else "ROOM CODE OR IPV4 ADDRESS",GOLD)
 		box(x,119,223,27,Color("303146"))
 		label(x+10,129,address+("_" if sin(elapsed*5)>0 else ""))
-		label(x,157,"DEL TO CLEAR",DIM)
+		if pads.device: pads.draw_letters(self)
+		else: label(x,157,"DEL TO CLEAR",DIM)
 		button(x,228,223,"CONNECT")
 		button(x,260,223,"BACK")
 	if screen=="connecting":
 		label(x,128,"OPENING A ROOM" if mode=="ONLINE" else "CONTACTING "+address,GOLD)
 		button(x,251,223,"CANCEL")
-	label(x,302 if screen=="host" else 178,status,MINT if status.begins_with("PRESS") else RED)
+	label(x,302 if screen=="host" else (296 if screen=="join" and pads.device else 178),status,MINT if status.begins_with("PRESS") else RED)
 
 func update_camera(dt):
 	if shown.size()>512:
@@ -420,7 +429,7 @@ func hud():
 	box(38,30,p.energy*0.9,3,MINT)
 	label(135,18,str(p.hp))
 	label(18,38,"P%d"%[p.slot+1],PALETTE[p.slot])
-	label(38,38,"[Q] MEDKIT  X"+str(p.kits),DIM)
+	label(38,38,pads.say("[Q] MEDKIT  X")+str(p.kits),DIM)
 	var mission = "FIND FUSES  %d/3"%state.cells
 	if state.cells==3: mission = "RESTORE THE RADIO"
 	if state.hold>=0: mission = "SURVIVE  %02dS"%ceili(state.hold) if state.hold>0 else "GET TO THE RADIO"
@@ -445,31 +454,40 @@ func hud():
 		var q = map.cell(a.pos)
 		box(558+q.x*1.37,13+q.y*1.37,3,3,IVORY if p==a else PALETTE[a.slot])
 		if a.hp==0: marker(a.pos,RED)
-	box(10,323,133,27,PANEL)
-	weapon(Vector2(22,335),p.gun,Vector2.RIGHT,1)
-	label(50,330,"%02d"%p.clip,GOLD if p.clip>0 else RED,2)
-	label(79,334,"/ %03d"%p.reserve)
-	label(117,334,"R",DIM)
-	box(10,298,151,23,PANEL)
-	label(17,305,"[F] "+Gear.SKILLS[p.skill],MINT)
-	label(109,305,"READY" if p.cooldown<=0 else "%02dS"%ceili(p.cooldown),IVORY)
+	var touch=pads.device==2
+	if touch:
+		# Thumbs cover the lower corners, and the buttons show the rest.
+		box(164,293,46,21,PANEL)
+		center(188,300,"%02d/%03d"%[p.clip,p.reserve],GOLD if p.clip>0 else RED)
+	else:
+		box(10,323,133,27,PANEL)
+		weapon(Vector2(22,335),p.gun,Vector2.RIGHT,1)
+		label(50,330,"%02d"%p.clip,GOLD if p.clip>0 else RED,2)
+		label(79,334,"/ %03d"%p.reserve)
+		label(117,334,"X" if pads.device else "R",DIM)
+		box(10,298,151,23,PANEL)
+		label(17,305,pads.say("[F] ")+Gear.SKILLS[p.skill],MINT)
+		label(109,305,"READY" if p.cooldown<=0 else "%02dS"%ceili(p.cooldown),IVORY)
 	box(10,50,155,15,PANEL)
 	label(18,53,"L%d "%p.lv+Gear.JOBS[p.job]+" / ARM "+str(p.armor),GOLD)
 	box(10,64,155*p.xp/(25.+5*p.lv),1,GOLD)
 	box(10,70,121,15,PANEL)
-	label(16,74,"V / "+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
-	box(463,306,167,18,PANEL)
-	label(470,312,"TAB KIT / K GEAR / B BUILD",IVORY)
-	if screen=="play" and not close_bags.is_empty() and p.hp>0:
+	label(16,74,pads.say("V / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
+	if not touch:
+		box(463,306,167,18,PANEL)
+		label(470,312,"TAB KIT / K GEAR / B BUILD",IVORY)
+	if screen=="play" and not touch and not close_bags.is_empty() and p.hp>0:
 		var bag=state.drops[close_bags[0]]
 		var tier=Salvage.highest(bag[2])
-		var text="[Z] "+Salvage.NAMES[bag[1]]+" / "+str(bag[2].size()/6)+(" ITEM" if bag[2].size()==6 else " ITEMS")
+		var text=pads.say("[Z] ")+Salvage.NAMES[bag[1]]+" / "+str(bag[2].size()/6)+(" ITEM" if bag[2].size()==6 else " ITEMS")
 		box(10,252,151,21,PANEL)
 		box(10,252,2,21,Color(Gear.COLORS[tier]))
 		label(17,259,text,Color(Gear.COLORS[tier]))
 	var note = prompt(p)
 	if note!="":
-		box(218,293,204,21,PANEL)
+		note=pads.say(note)
+		var wide=maxf(204,note.length()*6+14)
+		box(320-wide/2,293,wide,21,PANEL)
 		center(320,300,note,GOLD)
 	box(171,328,298,20,PANEL)
 	if guide.text!="":
@@ -481,10 +499,10 @@ func hud():
 	else:
 		var g=p.gun
 		center(320,334,Gear.TIERS[g[4]]+"  /  "+Gear.title(g)+"  /  "+Gear.ELEMENTS[g[2]],Color(Gear.COLORS[g[4]]))
-	box(490,328,140,22,PANEL)
-	center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
-	if screen=="play":
-		var m = Vector2(320,180) if view_mode>=2 else get_local_mouse_position().round()
+	if not touch: box(490,328,140,22,PANEL)
+	if not touch: center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
+	if screen=="play" and (not touch or view_mode>=2 or pads.firing):
+		var m = Vector2(320,180) if view_mode>=2 else cursor().round()
 		for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
 			draw_line(m+v*3,m+v*8,DARK,3)
 			draw_line(m+v*4,m+v*7,IVORY)
@@ -514,7 +532,7 @@ func overlay():
 		center(320,157,"WORLD SEED "+str(state.seed),DIM)
 	var items=menu_items()
 	for i in items.size(): button(219,(171 if items.size()>2 else 186)+i*29,202,items[i])
-	center(320,291,mixer.summary(),DIM)
+	if not pads.device: center(320,291,mixer.summary(),DIM)
 
 # Loading shows the autosave and three slots. Saving offers only the slots.
 func save_list():
@@ -651,6 +669,7 @@ func _draw():
 			fx.status(self)
 			recent_items(state.players[local_id])
 			job_list(state.players[local_id])
+			if pads.device==2: pads.draw_play(self,state.players[local_id])
 		if screen=="build": build_mode()
 		elif screen=="book": book()
 		elif screen=="saves": save_list()
@@ -1175,20 +1194,23 @@ func draw_build(p,a):
 func build_mode():
 	var p=state.players[local_id]
 	var tool=Forest.TOOLS[tool_index]
-	var c=map.cell(get_local_mouse_position()+camera)
+	var c=map.cell(cursor()+camera)
 	var q=map.pos(c)-camera
 	var ok=map.pos(c).distance_to(p.pos)<=137 and map.terrain.has(c)
 	var color=MINT if ok else RED
 	draw_arc(p.pos-camera,137,0,TAU,64,Color("def8da77"))
 	draw_rect(Rect2(q-Vector2(16,16),Vector2(32,32)),Color(color,0.25))
 	draw_rect(Rect2(q-Vector2(16,16),Vector2(32,32)),color,false,2)
-	var m=get_local_mouse_position()
+	var m=cursor()
 	box(m.x-4,m.y-1,9,2,IVORY)
 	box(m.x-1,m.y-4,2,9,IVORY)
 	box(0,288,640,72,DARK)
 	label(17,297,"BUILD   /   "+tool[0],GOLD,2)
 	label(332,298,"WOOD %d/%d   STONE %d/%d   SCRAP %d/%d"%[p.bag[5],tool[1],p.bag[6],tool[2],p.bag[0],tool[3]],IVORY)
 	label(17,320,"1-0 OR WHEEL SELECT   /   LMB PLACE   /   RMB HARVEST OR REMOVE   /   B EXIT",DIM)
+	if pads.device==2:
+		pads.draw_build(self)
+		return
 	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","E OPENS AND CLOSES","LAY A WOOD FLOOR","HEAL HERE / G TO DEFEND","SOW HERE FOR DOUBLE GROWTH","BLOCK MOVEMENT WITH WATER","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A POND","SPAN WATER WITH PLANKS"]
 	label(17,340,"[%d] "%[(tool_index+1)%10]+notes[tool_index],MINT)
 	if p.notice>0: label(333,340,p.msg,GOLD)

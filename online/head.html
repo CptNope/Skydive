@@ -38,3 +38,18 @@
   addEventListener("beforeunload", (event) => { if (window.skydiveBusy) event.preventDefault(); });
 })();
 </script>
+<style>
+#turn { display: none; position: fixed; inset: 0; z-index: 9; background: #0f1220; color: #ffb75b;
+  font: 600 20px/1.5 system-ui, sans-serif; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+#turn small { display: block; color: #abb2ae; font-weight: 400; font-size: 15px; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) { #turn { display: flex; } }
+canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+</style>
+<script>
+addEventListener("DOMContentLoaded", () => {
+  const note = document.createElement("div");
+  note.id = "turn";
+  note.innerHTML = "<div>Turn your phone sideways<small>Skydive needs the wide side of the screen.</small></div>";
+  document.body.append(note);
+});
+</script>

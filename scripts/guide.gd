@@ -111,7 +111,7 @@ func tick(dt,g):
 	else: linger-=dt
 	if best=="" and linger<=0.: clear()
 	if current=="": return
-	text=TIPS[rank(current)][1]
+	text=g.pads.tip(current,TIPS[rank(current)][1])
 	if not TIPS[rank(current)][2]:
 		spent[current]=spent.get(current,0.)+dt
 		if spent[current]>=SHOW: learn(current)
