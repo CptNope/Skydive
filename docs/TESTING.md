@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all eleven suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all twelve suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -78,6 +78,14 @@ godot --headless --path . --script res://tools/check_controls.gd
 ```
 
 [The control checks](../tools/check_controls.gd) press every controller button and touch control on the real game, in play, building and menus. They also confirm that switching devices releases whatever was held, and that every prompt has wording for each device.
+
+## Settings regression
+
+```sh
+godot --headless --path . --script res://tools/check_settings.gd
+```
+
+[The settings checks](../tools/check_settings.gd) change every option from the title, a paused run, a controller and touch. They swap keys, confirm that typing a room code is never remapped and reject a damaged settings file.
 
 ## Online regression
 

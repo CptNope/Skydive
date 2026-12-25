@@ -112,6 +112,7 @@ func tick(dt,g):
 	if best=="" and linger<=0.: clear()
 	if current=="": return
 	text=g.pads.tip(current,TIPS[rank(current)][1])
+	if not g.pads.device: text=g.prefs.say(text)
 	if not TIPS[rank(current)][2]:
 		spent[current]=spent.get(current,0.)+dt
 		if spent[current]>=SHOW: learn(current)

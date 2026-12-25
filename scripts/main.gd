@@ -48,6 +48,7 @@ func _ready():
 	Input.joy_connection_changed.connect(_controller_changed)
 	# Phones start with touch wording. Anything else switches at the first touch.
 	if ["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k)): pads.device=2
+	prefs.apply(self)
 	player_token=read_token()
 	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
@@ -136,6 +137,7 @@ func page(name):
 	editing_search=false
 	editing_name=false
 	confirm_slot=-1
+	binding=-1
 	screen = name
 	selected = 0
 	status = ""
@@ -562,14 +564,14 @@ func command():
 	if screen not in ["play","build"] or not DisplayServer.window_is_focused() and DisplayServer.get_name()!="headless":
 		return Run.IDLE
 	if pads.device: return pads.command(self)
-	var motion = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	var motion = Vector2(int(prefs.down(KEY_D))-int(prefs.down(KEY_A)),int(prefs.down(KEY_S))-int(prefs.down(KEY_W)))
 	var aim = (get_local_mouse_position()-(state.players[local_id].pos-camera-Vector2(0,12))).normalized()
 	if screen=="play" and view_mode==1:
 		var cursor=get_local_mouse_position()-Vector2(320,176)
 		motion=motion.rotated(-PI/4)
 		aim=Vector2(cursor.x,cursor.y/0.632).rotated(-PI/4).normalized()
 	elif screen=="play" and view_mode>=2:
-		look=look.rotated((int(Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_LEFT)))*0.046).normalized()
+		look=look.rotated((int(prefs.down(KEY_RIGHT))-int(prefs.down(KEY_LEFT)))*0.046).normalized()
 		motion=motion.rotated(look.angle()+PI/2)
 		aim=look
 	if aim==Vector2.ZERO:
@@ -577,19 +579,19 @@ func command():
 	var flags = buffered
 	buffered = 0
 	if screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): flags |= 1
-	if Input.is_key_pressed(KEY_X): flags |= 128
-	if Input.is_key_pressed(KEY_SHIFT): flags |= 2
-	if Input.is_key_pressed(KEY_R): flags |= 4
-	if not Input.is_key_pressed(KEY_E): wait_for_e_release=false
+	if prefs.down(KEY_X): flags |= 128
+	if prefs.down(KEY_SHIFT): flags |= 2
+	if prefs.down(KEY_R): flags |= 4
+	if not prefs.down(KEY_E): wait_for_e_release=false
 	elif not wait_for_e_release: flags |= 8
-	if Input.is_key_pressed(KEY_Q): flags |= 16
-	if Input.is_key_pressed(KEY_SPACE) or (screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)): flags |= 32
+	if prefs.down(KEY_Q): flags |= 16
+	if prefs.down(KEY_SPACE) or (screen=="play" and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)): flags |= 32
 	return [motion.normalized(),aim,flags]
 
 func _physics_process(dt):
 	if screen=="connecting" and elapsed-connect_at>(13 if peer is Room else 8):
 		_failed()
-	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves"]):
+	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves","settings","keys"]):
 		return
 	if screen=="build" and elapsed>=next_build and pads.building()>0: construction(pads.building()==2)
 	elif screen=="build" and elapsed>=next_build and pads.device==0 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
@@ -620,6 +622,13 @@ func back():
 		"play": page("pause")
 		"pause": page("play")
 		"saves": page(saves_from)
+		"settings":
+			page(settings_from)
+			if settings_from=="pause": selected=menu_items().find("SETTINGS")
+			elif settings_from=="menu": selected=5
+		"keys":
+			page("settings")
+			selected=6
 		"connecting":
 			var hosting=mode=="ONLINE"
 			reset_net()
@@ -638,7 +647,8 @@ func choose(i):
 				2: page("host")
 				3: page("join")
 				4: page("help")
-				5: shutdown()
+				5: open_settings()
+				6: shutdown()
 		"host":
 			var kinds=["ONLINE","SAVED"] if web else ["ONLINE","SAVED","LOOPBACK","LAN"]
 			if i>=kinds.size(): back()
@@ -656,6 +666,7 @@ func choose(i):
 				"NEW RUN": new_world()
 				"SAVE RUN","SAVE WORLD": open_saves()
 				"INVITE FRIENDS": go_online()
+				"SETTINGS": open_settings()
 				"COPY INVITE LINK": copy_invite()
 				_:
 					var note=keep_run()
@@ -773,6 +784,68 @@ func take_drop(index):
 		Salvage.collect(run,1,loot_id,index,displayed_items)
 	else:
 		request_drop.rpc_id(1,loot_id,index,displayed_items)
+
+var settings_from="menu"
+
+func open_settings():
+	settings_from=screen
+	page("settings")
+
+# Turn the player's own keys into the ones the game was written for. Menus keep
+# the originals, apart from the keys that open and close a panel.
+func own_key(event):
+	if not prefs.custom() or editing_name or editing_search: return event
+	var code=prefs.translate(event.keycode)
+	if code==event.keycode or (screen not in ["play","build"] and not (screen in ["book","watch"] and code in prefs.CLOSERS)): return event
+	event=event.duplicate()
+	event.keycode=code
+	return event
+
+func pick_setting(i,step=1):
+	if screen=="keys":
+		status=""
+		if i<prefs.ACTIONS.size(): binding=i
+		elif i==prefs.ACTIONS.size(): back()
+		else:
+			prefs.reset_keys()
+			prefs.store()
+		return
+	if i<6: prefs.change(self,i,step)
+	elif i==7: back()
+	elif pads.device: status="PRESS ANY KEY ON A KEYBOARD FIRST"
+	else: page("keys")
+
+func settings_input(event):
+	var count=buttons.size()
+	if event is InputEventKey and event.pressed:
+		if binding>=0:
+			if event.echo: return
+			var row=binding
+			binding=-1
+			if event.keycode==KEY_ESCAPE: return
+			if not prefs.bind(prefs.ACTIONS[row][1],event.keycode,web): status="THAT KEY CANNOT BE CHANGED"
+			return
+		match event.keycode:
+			KEY_ESCAPE:
+				if not event.echo: back()
+			KEY_UP,KEY_W: if count: selected=posmod(selected-1,count)
+			KEY_DOWN,KEY_S: if count: selected=(selected+1)%count
+			KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
+				var step=1 if event.keycode in [KEY_RIGHT,KEY_D] else -1
+				if screen=="keys": selected=clampi(selected+9*step,0,count-1)
+				elif selected<6: prefs.change(self,selected,step)
+			KEY_ENTER,KEY_KP_ENTER:
+				if not event.echo: pick_setting(selected)
+		return
+	if not (event is InputEventMouseMotion or event is InputEventMouseButton): return
+	for i in count:
+		if not buttons[i].has_point(event.position): continue
+		if binding<0: selected=i
+		if event is InputEventMouseButton and event.pressed:
+			binding=-1
+			if event.button_index==MOUSE_BUTTON_LEFT: pick_setting(i)
+			elif event.button_index==MOUSE_BUTTON_RIGHT and screen=="settings" and i<6: prefs.change(self,i,-1)
+		return
 
 func loot_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -915,8 +988,13 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 
 func _input(event):
 	if pads.handle(self,event): return
+	if screen in ["settings","keys"]:
+		settings_input(event)
+		return
+	if event is InputEventKey and event.pressed and not pads.faking: event=own_key(event)
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F6,KEY_F7,KEY_F8]:
 		mixer.adjust(event.keycode)
+		prefs.keep(self)
 		sound_notice=elapsed+2.2
 		return
 	if screen=="watch":
@@ -979,7 +1057,9 @@ func _input(event):
 			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P,KEY_K] and not event.echo:
 				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4,KEY_K:5}[event.keycode])
 				return
-			if event.keycode==KEY_L and not event.echo: fx.effects=not fx.effects
+			if event.keycode==KEY_L and not event.echo:
+				fx.effects=not fx.effects
+				prefs.keep(self)
 			if event.keycode==KEY_G and not event.echo: buffered |= 256
 			# Ctrl+W closes a browser tab, so the web build dodges with T alone.
 			if (event.keycode==KEY_T or (event.keycode==KEY_CTRL and not web)) and not event.echo: buffered |= 512

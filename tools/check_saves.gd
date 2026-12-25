@@ -285,7 +285,7 @@ func screens():
 	game.state.time+=30.
 	var left=game.state.time
 	press(game,KEY_ESCAPE)
-	game.choose(3)
+	game.choose(game.menu_items().find("MAIN MENU"))
 	check(game.screen=="menu" and game.state.is_empty() and Vault.read(Vault.path(0)).meta.time>=left,"Leaving did not autosave")
 	press(game,KEY_F9)
 	check(game.save_rows[game.selected].slot in [0,2],"Newest run not selected")

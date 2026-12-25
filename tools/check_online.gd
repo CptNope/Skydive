@@ -172,6 +172,8 @@ func rejoin(host,guests,code):
 	old=g.local_id
 	before=owned(host.run,host.state.players[old])
 	g.set_physics_process(false)
+	# Its last words may still be on the way.
+	check(await until(func():return host.elapsed-host.last_input.get(old,-9.)>.7,10.),"The connection never went quiet")
 	if not await connected(guests[1],code): return
 	check(not host.state.players.has(old) and owned(host.run,host.state.players[guests[1].local_id])==before,"A silent connection kept the survivor")
 	g.set_physics_process(true)

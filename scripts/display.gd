@@ -62,6 +62,13 @@ var save_notice=0.
 var save_text=""
 var guide=preload("res://scripts/guide.gd").new()
 var pads=preload("res://scripts/controls.gd").new()
+const Settings=preload("res://scripts/settings.gd")
+var prefs=Settings.new()
+var binding=-1
+var prompt_rect=Rect2(212,288,216,30)
+
+func say(text):
+	return pads.say(text) if pads.device else prefs.say(text)
 
 # Where the player points: the mouse, a controller's cursor or a finger.
 func cursor():
@@ -110,7 +117,8 @@ func icon(x,y,n,c):
 		[15,9,41,121,41,9,15],
 		[62,65,65,73,65,73,62],
 		[30,18,82,113,82,18,30],
-		[126,75,73,65,93,93,127]]
+		[126,75,73,65,93,93,127],
+		[16,127,16,0,4,127,4]]
 	for j in 7:
 		for i in 7:
 			if shapes[n][j] & (64>>i): box(x+i,y+j,1,1,c)
@@ -144,14 +152,17 @@ func title_screen():
 		box(x,124,30,1,GOLD)
 		label(x+39,121,"ZOMBIE SURVIVAL",GOLD,1,5)
 		box(x+193,124,41,1,GOLD)
-		var titles = ["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","QUIT"]
+		var titles = ["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","SETTINGS","QUIT"]
 		if web: titles.pop_back()
 		for i in titles.size():
-			button(x,150+i*30,183,titles[i],[0,5,1,2,3,4][i])
+			button(x,(150 if titles.size()<7 else 146)+i*(30 if titles.size()<7 else 27),183,titles[i],[0,5,1,2,3,6,4][i])
 		label(x,340,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
 		return
 	if screen=="saves":
 		save_list()
+		return
+	if screen in ["settings","keys"]:
+		settings_page()
 		return
 	box(26,27,273,305,Color("0e1220ee"))
 	box(26,27,273,2,GOLD)
@@ -161,6 +172,9 @@ func title_screen():
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
 		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
 		if pads.device: rows=pads.HELP[pads.device]
+		elif prefs.custom():
+			var k=func(code):return prefs.label_of(code)
+			rows=[[k.call(KEY_W)+" "+k.call(KEY_A)+" "+k.call(KEY_S)+" "+k.call(KEY_D),"MOVE"],[k.call(KEY_SHIFT),"SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / "+k.call(KEY_SPACE),"MELEE"],[k.call(KEY_R),"RELOAD"],[k.call(KEY_Q),"USE MEDKIT"],[k.call(KEY_E),"LOOT / RADIO"],["HOLD "+k.call(KEY_E),"REVIVE TEAMMATE"],[k.call(KEY_F)+" / "+k.call(KEY_X),"SKILL / BREAK"],[k.call(KEY_TAB),"FIELD KIT"],[k.call(KEY_M),"MAP"],[k.call(KEY_B)+" / F5","BUILD / SAVE"],[k.call(KEY_V)+" / L","VIEW / EFFECTS"],[k.call(KEY_T)+" / "+k.call(KEY_G),"DODGE / DEFEND"],[k.call(KEY_Z),"LOOK IN A BAG"]]
 		for i in rows.size():
 			label(x,120+i*10,rows[i][0],IVORY)
 			label(x+105,120+i*10,rows[i][1],DIM)
@@ -429,7 +443,7 @@ func hud():
 	box(38,30,p.energy*0.9,3,MINT)
 	label(135,18,str(p.hp))
 	label(18,38,"P%d"%[p.slot+1],PALETTE[p.slot])
-	label(38,38,pads.say("[Q] MEDKIT  X")+str(p.kits),DIM)
+	label(38,38,say("[Q] MEDKIT  X")+str(p.kits),DIM)
 	var mission = "FIND FUSES  %d/3"%state.cells
 	if state.cells==3: mission = "RESTORE THE RADIO"
 	if state.hold>=0: mission = "SURVIVE  %02dS"%ceili(state.hold) if state.hold>0 else "GET TO THE RADIO"
@@ -464,41 +478,47 @@ func hud():
 		weapon(Vector2(22,335),p.gun,Vector2.RIGHT,1)
 		label(50,330,"%02d"%p.clip,GOLD if p.clip>0 else RED,2)
 		label(79,334,"/ %03d"%p.reserve)
-		label(117,334,"X" if pads.device else "R",DIM)
+		label(117,334,"X" if pads.device else prefs.label_of(KEY_R).left(3),DIM)
 		box(10,298,151,23,PANEL)
-		label(17,305,pads.say("[F] ")+Gear.SKILLS[p.skill],MINT)
+		label(17,305,say("[F] ")+Gear.SKILLS[p.skill],MINT)
 		label(109,305,"READY" if p.cooldown<=0 else "%02dS"%ceili(p.cooldown),IVORY)
 	box(10,50,155,15,PANEL)
 	label(18,53,"L%d "%p.lv+Gear.JOBS[p.job]+" / ARM "+str(p.armor),GOLD)
 	box(10,64,155*p.xp/(25.+5*p.lv),1,GOLD)
 	box(10,70,121,15,PANEL)
-	label(16,74,pads.say("V / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
+	label(16,74,(pads.say("V / ") if pads.device else prefs.label_of(KEY_V)+" / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
 	if not touch:
 		box(463,306,167,18,PANEL)
-		label(470,312,"TAB KIT / K GEAR / B BUILD",IVORY)
+		label(470,312,"TAB KIT / K GEAR / B BUILD" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
 	if screen=="play" and not touch and not close_bags.is_empty() and p.hp>0:
 		var bag=state.drops[close_bags[0]]
 		var tier=Salvage.highest(bag[2])
-		var text=pads.say("[Z] ")+Salvage.NAMES[bag[1]]+" / "+str(bag[2].size()/6)+(" ITEM" if bag[2].size()==6 else " ITEMS")
+		var text=say("[Z] ")+Salvage.NAMES[bag[1]]+" / "+str(bag[2].size()/6)+(" ITEM" if bag[2].size()==6 else " ITEMS")
 		box(10,252,151,21,PANEL)
 		box(10,252,2,21,Color(Gear.COLORS[tier]))
 		label(17,259,text,Color(Gear.COLORS[tier]))
 	var note = prompt(p)
-	if note!="":
-		note=pads.say(note)
+	if note!="" and prefs.large:
+		var tip=guide.text if guide.text!="" else gun_line(p.gun)
+		big_note(say(note),348-lines_of(tip).size()*19-14,GOLD)
+		prompt_rect=big_rect
+	elif note!="":
+		note=say(note)
 		var wide=maxf(204,note.length()*6+14)
 		box(320-wide/2,293,wide,21,PANEL)
+		prompt_rect=Rect2(314-wide/2,288,wide+12,30)
 		center(320,300,note,GOLD)
-	box(171,328,298,20,PANEL)
-	if guide.text!="":
+	if prefs.large: big_note(guide.text if guide.text!="" else gun_line(p.gun),352,IVORY if guide.text!="" else Color(Gear.COLORS[p.gun[4]]))
+	else: box(171,328,298,20,PANEL)
+	if prefs.large: pass
+	elif guide.text!="":
 		box(171,328,2,20,GOLD)
 		var x=320-guide.text.length()*3
 		for word in guide.text.split(" "):
 			label(x,334,word,GOLD if word.begins_with("[") or word.ends_with("]") else IVORY)
 			x+=6*word.length()+6
 	else:
-		var g=p.gun
-		center(320,334,Gear.TIERS[g[4]]+"  /  "+Gear.title(g)+"  /  "+Gear.ELEMENTS[g[2]],Color(Gear.COLORS[g[4]]))
+		center(320,334,gun_line(p.gun),Color(Gear.COLORS[p.gun[4]]))
 	if not touch: box(490,328,140,22,PANEL)
 	if not touch: center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
 	if screen=="play" and (not touch or view_mode>=2 or pads.firing):
@@ -511,28 +531,80 @@ func hud():
 func menu_items():
 	if screen=="end": return ["MAIN MENU"] if mode=="CLIENT" else ["NEW RUN","MAIN MENU"]
 	match mode:
-		"SOLO": return ["RESUME","SAVE RUN","INVITE FRIENDS","MAIN MENU"]
-		"ONLINE": return ["RESUME","SAVE WORLD","COPY INVITE LINK","MAIN MENU"]
-		"CLIENT": return ["RESUME","MAIN MENU"]
-	return ["RESUME","SAVE WORLD","MAIN MENU"]
+		"SOLO": return ["RESUME","SAVE RUN","INVITE FRIENDS","SETTINGS","MAIN MENU"]
+		"ONLINE": return ["RESUME","SAVE WORLD","COPY INVITE LINK","SETTINGS","MAIN MENU"]
+		"CLIENT": return ["RESUME","SETTINGS","MAIN MENU"]
+	return ["RESUME","SAVE WORLD","SETTINGS","MAIN MENU"]
+
+func gun_line(g):
+	return Gear.TIERS[g[4]]+"  /  "+Gear.title(g)+"  /  "+Gear.ELEMENTS[g[2]]
+
+# Large prompts wrap into the space between the corner panels.
+func lines_of(text):
+	return Settings.wrap(text,18 if pads.device==2 else 24)
+
+var big_rect=Rect2()
+
+func big_note(text,bottom,color):
+	var rows=lines_of(text)
+	var wide=0
+	for row in rows: wide=maxi(wide,row.length()*12)
+	var y=bottom-rows.size()*19-6
+	box(314-wide/2,y,wide+12,rows.size()*19+5,PANEL)
+	big_rect=Rect2(314-wide/2,y,wide+12,rows.size()*19+5)
+	for i in rows.size():
+		var x=320-rows[i].length()*6
+		for word in rows[i].split(" "):
+			label(x,y+4+i*19,word,GOLD if word.begins_with("[") or word.ends_with("]") else color,2,1)
+			x+=12*word.length()+12
+
+func settings_page():
+	box(0,0,640,360,Color("080a16b8" if not state.is_empty() else "080a1660"))
+	box(110,20,420,322,Color("0e1220f4"))
+	box(110,20,420,2,GOLD)
+	label(130,34,"SETTINGS" if screen=="settings" else "CHANGE KEYS",GOLD,2)
+	if screen=="settings":
+		for i in Settings.ROWS.size():
+			var y=60+i*30
+			var on=selected==i
+			book_row(130,y,380,Settings.ROWS[i],IVORY,26)
+			var text=prefs.value(i)
+			if i==6: text="KEYBOARD ONLY" if pads.device else ("CUSTOM" if prefs.custom() else "STANDARD")
+			label(498-6*text.length(),y+9,text,DARK if on else MINT)
+			if i<2:
+				for n in 4: box(330+n*18,y+8,14,10,(DARK if on else GOLD) if n<(prefs.effects if i==0 else prefs.ambience) else Color("6b6478" if on else "393c50"))
+		button(130,276,183,"BACK")
+		label(130,314,Settings.ABOUT[selected] if selected>=0 and selected<7 else "",IVORY)
+		label(130,327,status if status!="" else "LEFT RIGHT CHANGE   /   ENTER CHOOSE   /   ESC BACK",RED if status!="" else DIM)
+		return
+	for i in Settings.ACTIONS.size():
+		var x=130+192*int(i/9)
+		var y=58+(i%9)*24
+		var on=selected==i
+		book_row(x,y,188,Settings.ACTIONS[i][0],IVORY,22)
+		var text="PRESS A KEY" if binding==i else prefs.label_of(Settings.ACTIONS[i][1]).left(12)
+		label(x+182-6*text.length(),y+7,text,DARK if on else MINT)
+	button(130,280,183,"BACK")
+	button(327,280,183,"STANDARD KEYS")
+	label(130,318,status if status!="" else ("ESC TO CANCEL" if binding>=0 else "ENTER THEN PRESS A KEY   /   A KEY IN USE SWAPS PLACES"),RED if status!="" else DIM)
 
 func overlay():
 	box(0,0,640,360,Color("080a16b8"))
-	box(188,78,264,226,PANEL)
-	box(188,78,264,2,GOLD)
+	box(188,70,264,254,PANEL)
+	box(188,70,264,2,GOLD)
 	var paused = screen=="pause"
 	var heading = ("PAUSED" if mode=="SOLO" else "SQUAD MENU") if paused else state.result
-	center(320,103,heading,GOLD,2)
-	center(320,134,"FUSES %d/3   /   KILLS %d   /   %dS"%[state.cells,state.kills,int(state.time)])
+	center(320,88,heading,GOLD,2)
+	center(320,116,"FUSES %d/3   /   KILLS %d   /   %dS"%[state.cells,state.kills,int(state.time)])
 	if mode!="SOLO":
 		var msg = ("ROOM CODE  "+room_code if room_code!="" else "SESSION LIVE  /  UDP 24771") if paused else "WAIT FOR HOST TO RESTART"
 		if not paused and mode!="CLIENT": msg = "SQUAD SIZE  "+str(state.players.size())
-		center(320,157,msg,DIM)
+		center(320,138,msg,DIM)
 	else:
-		center(320,157,"WORLD SEED "+str(state.seed),DIM)
+		center(320,138,"WORLD SEED "+str(state.seed),DIM)
 	var items=menu_items()
-	for i in items.size(): button(219,(171 if items.size()>2 else 186)+i*29,202,items[i])
-	if not pads.device: center(320,291,mixer.summary(),DIM)
+	for i in items.size(): button(219,(158 if items.size()>3 else 174)+i*29,202,items[i])
+	if not pads.device: center(320,311,mixer.summary(),DIM)
 
 # Loading shows the autosave and three slots. Saving offers only the slots.
 func save_list():
@@ -673,6 +745,7 @@ func _draw():
 		if screen=="build": build_mode()
 		elif screen=="book": book()
 		elif screen=="saves": save_list()
+		elif screen in ["settings","keys"]: settings_page()
 		elif screen!="play": overlay()
 	if elapsed<save_notice and not state.is_empty() and screen!="saves":
 		var wide=6*save_text.length()+14

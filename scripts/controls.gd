@@ -33,6 +33,7 @@ var on_letters=true
 var last_screen=""
 var touched_at=-9.
 var load_until=-9.
+var assist=true
 
 func use(g,kind):
 	if device==kind: return
@@ -281,7 +282,7 @@ func play_part(g,at):
 		g.open_book(3)
 		return "none"
 	var best="move" if at.x<300 else "aim"
-	if Rect2(212,288,216,30).has_point(at) and g.prompt(g.state.players[g.local_id])!="": best="use"
+	if g.prompt_rect.has_point(at) and g.prompt(g.state.players[g.local_id])!="": best="use"
 	var near=INF
 	for b in big_buttons(g):
 		var d=at.distance_to(b[1])
@@ -411,7 +412,7 @@ func command(g):
 	elif motion!=Vector2.ZERO and g.elapsed-aimed>.7: facing=motion.normalized()
 	firing=flags&1!=0
 	var aim=facing
-	if flags&33:
+	if flags&33 and assist:
 		var foe=target(g,p,ASSIST)
 		if foe!=null: aim=p.pos.direction_to(foe)
 	pointer=base+to_screen(aim,view)*76.
@@ -473,6 +474,7 @@ const LINES={
 	"CLICK TO TAKE    /    UP DOWN SELECT    /    LEFT RIGHT CHANGE BAG":["UP DOWN SELECT    /    LB RB CHANGE BAG","TAP AN ITEM TO TAKE IT"],
 	"< > SWITCH CAMP    Z ZOOM    M MAP    ESC RETURN":["< > SWITCH CAMP    A ZOOM    B RETURN","TAP A SIDE TO SWITCH CAMP    TAP THE MIDDLE TO ZOOM"],
 	"1-0 OR WHEEL SELECT   /   LMB PLACE   /   RMB HARVEST OR REMOVE   /   B EXIT":["LB RB SELECT   /   RIGHT STICK AIM   /   RT PLACE   /   LT REMOVE   /   B EXIT",""],
+	"LEFT RIGHT CHANGE   /   ENTER CHOOSE   /   ESC BACK":["LEFT RIGHT CHANGE   /   B BACK","TAP TO CHANGE   /   HOLD TO GO BACK"],
 	"BUILD A CAMPFIRE WITH B THEN 5":["BUILD A CAMPFIRE FIRST","BUILD A CAMPFIRE FIRST"],
 	"PLANTED / E TO HARVEST WHEN RIPE":["PLANTED / A TO HARVEST","PLANTED / USE TO HARVEST"],
 	"+2 SCRAP / Z TO SEARCH":["+2 SCRAP","+2 SCRAP"],

@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Settings
+
+- A [settings screen](docs/PLAYING.md#settings) on the title and pause menus: volume, screen effects, aiming help and large prompts. It works with every kind of input.
+- Change the key for any action. Prompts and the Field Guide show your own keys.
+- Volume and screen effects are now remembered between visits.
+
 ## Controllers and touch screens
 
 - Play with [a controller](docs/PLAYING.md#controller): twin-stick aiming, building, menus and room codes, with matching prompts.
