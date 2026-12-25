@@ -36,6 +36,7 @@ static func press(g,rect,text,color,action,on=true):
 
 static func draw(g,p):
 	g.hot.clear()
+	if g.ink!=null: g.ink.clear()
 	g.box(0,0,640,360,INK)
 	var tab=g.book_tab
 	if tab==6: loot_head(g)

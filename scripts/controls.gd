@@ -224,7 +224,8 @@ static func small_buttons(g):
 
 const RING=Vector2(556,266)
 
-static func letter_rect(i):
+static func letter_rect(i,big=false):
+	if big: return Rect2(8+(i%8)*78,90+(i/8)*50,76,47)
 	return Rect2(47+(i%8)*28,152+(i/8)*24,27,23)
 
 static func tool_rect(i):
@@ -254,11 +255,11 @@ func finger_down(g,id,at):
 		"join":
 			if f.part=="menu":
 				for i in 24:
-					if letter_rect(i).has_point(at):
+					if letter_rect(i,g.prefs.large).has_point(at):
 						letter=i
 						f.part="none"
 						type(g)
-				if Rect2(47,119,226,27).has_point(at):
+				if (Rect2(8,40,624,42) if g.prefs.large else Rect2(47,119,226,27)).has_point(at):
 					f.part="none"
 					key(g,KEY_BACKSPACE)
 	if f.part=="menu":

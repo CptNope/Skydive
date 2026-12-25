@@ -104,7 +104,7 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 - **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
 - **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
-- **Large text.** Doubles the size of prompts, tips, warnings and the [field kit](#large-field-kit). On by default on phones and tablets.
+- **Large text.** Doubles the size of every menu, prompts, tips, warnings and the [field kit](#large-field-kit). On by default on phones and tablets.
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys.
 
 ### Large field kit

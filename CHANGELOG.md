@@ -4,9 +4,10 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
-## A field kit you can read
+## Menus and a field kit you can read
 
-- **Large text** now covers the whole [field kit](docs/PLAYING.md#large-field-kit), with big buttons to equip, scrap, craft, tune and take. Phones and tablets start with it on.
+- **Large text** now covers every menu, from the title and pause screens to saves, room codes and settings.
+- It also covers the whole [field kit](docs/PLAYING.md#large-field-kit), with big buttons to equip, scrap, craft, tune and take. Phones and tablets start with it on.
 - In the large kit, tapping a recipe or gun shows its cost and stats first instead of crafting or equipping at once.
 
 ## Settings
