@@ -6,6 +6,15 @@ const code = () => Array.from({ length: 5 }, () => letters[Math.floor(Math.rando
 let failed = 0;
 const check = (ok, what) => { if (!ok) { failed++; console.error("FAILED:", what); } };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Shared build machines can stall for a second, so wait for the event itself.
+const arrives = async (test, what, ms = 10000) => {
+  for (const stop = Date.now() + ms; !test() && Date.now() < stop; ) await pause(10);
+  check(test(), what);
+};
+const closes = async (who, code, what) => {
+  await arrives(() => who.closed, `${what} (still open)`);
+  check(!who.closed || who.closed[0] === code, `${what} (closed with ${who.closed})`);
+};
 
 function join(room, role, v = "2") {
   const ws = new WebSocket(`${base}/api/room/${room}?role=${role}&v=${v}`);
@@ -49,30 +58,26 @@ for (let i = 0; i < 3; i++) guests.push(await join(room, "guest"));
 const [a, b, c] = guests;
 check(new Set(guests.map((g) => g.id)).size === 3 && guests.every((g) => g.id > 1), "guest ids");
 check((await join(room, "guest")).closed?.[0] === 4003, "fifth player accepted");
-await pause(50);
-check(same(host.notes, guests.map((g) => ({ t: "join", id: g.id }))), "host was not told who joined");
+await arrives(() => same(host.notes, guests.map((g) => ({ t: "join", id: g.id }))), "host was not told who joined");
 
 host.ws.send(frame([[a.id, b.id, c.id], "all"], [[b.id], "only b"], [[a.id, 999], "a"]));
 a.ws.send(frame([[1], "from a"], [[b.id], "sneaky"], [[1], "again"]));
-await pause(150);
+await arrives(() => [a, b, host].every((m) => m.got.length >= 2) && c.got.length, "messages lost");
+await pause(150); // Time for anything that should not have been sent.
 check(same(a.got, [[1, "all"], [1, "a"]]) && same(b.got, [[1, "all"], [1, "only b"]]) && same(c.got, [[1, "all"]]), "delivery or order");
 check(same(host.got, [[a.id, "from a"], [a.id, "again"]]), "guest to host");
 host.ws.send(new Uint8Array(0));
 
 c.ws.close();
-await pause(150);
-check(same(host.notes.at(-1), { t: "leave", id: c.id }), "host was not told who left");
+await arrives(() => same(host.notes.at(-1), { t: "leave", id: c.id }), "host was not told who left");
 b.ws.send(new Uint8Array([1, 1, 0, 0, 0, 255, 255, 255, 0, 7]));
-await pause(150);
-check(b.closed?.[0] === 4006, "malformed frame tolerated");
+await closes(b, 4006, "malformed frame tolerated");
 const d = await join(room, "guest");
 check(d.id > 1, "freed place not reusable");
 for (let i = 0; i < 200; i++) d.ws.send(frame([[1], "flood"]));
-await pause(300);
-check(d.closed?.[0] === 4006, "flood tolerated");
+await closes(d, 4006, "flood tolerated");
 host.ws.close();
-await pause(200);
-check(a.closed?.[0] === 4005, "guests were not told the host left");
+await closes(a, 4005, "guests were not told the host left");
 check((await join(room, "guest")).closed?.[0] === 4002, "room outlived its host");
 
 const site = base.replace(/^ws/, "http");
