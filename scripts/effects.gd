@@ -174,18 +174,86 @@ func ring(d,at,radius,col):
 			d.draw_line(last,pos,col,2)
 		last=pos
 
+# Ground shapes are lists of points, so every camera shows them the same way.
+func ground_line(d,points,col,width=2.):
+	var last=FAR
+	for at in points:
+		var pos=project(d,at,.085)
+		if pos!=FAR and last!=FAR and last.distance_to(pos)<420: d.draw_line(last,pos,col,width)
+		last=pos
+
+func ground_fill(d,points,col):
+	var shape=PackedVector2Array()
+	for at in points:
+		var pos=project(d,at,.06)
+		if pos==FAR: return
+		shape.append(pos)
+	if not Geometry2D.triangulate_polygon(shape).is_empty(): d.draw_colored_polygon(shape,col)
+
+static func circle(at,radius):
+	return range(33).map(func(j):return at+Vector2.from_angle(j*TAU/32.)*radius)
+
+static func lane(e,part):
+	var side=e.aim.orthogonal()*Beacon.LANE
+	var end=e.from+e.aim*(e.reach+22.)*part
+	return [e.from+side,end+side,end-side,e.from-side,e.from+side]
+
+static func cone(e,radius):
+	var turn=e.aim.angle()
+	return [e.from]+range(13).map(func(j):return e.from+Vector2.from_angle(turn+Beacon.ARC*(j/6.-1.))*radius)+[e.from]
+
+func boss_warning(d,e,player):
+	var s=d.state
+	var kind=Beacon.attack(e)
+	if not e.get("blast",[]).is_empty() and s.time-e.blast[1]<.45 and e.blast[0]!=Beacon.SLAM:
+		var t=(s.time-e.blast[1])/.45
+		if e.blast[0]==Beacon.CHARGE: ground_line(d,lane(e,1.),Color(ASH,1.-t),3.)
+		else:
+			ground_fill(d,cone(e,Beacon.FLAME*minf(1.,.35+t*2.)),Color(FIRE,.5*(1.-t)))
+			for n in 34:
+				var way=Vector2.from_angle(e.aim.angle()+Beacon.ARC*(fposmod(n*.618,1.)*2.-1.))
+				var pos=project(d,e.from+way*Beacon.FLAME*minf(1.,(n%7+3)/9.*(t*1.8+.3)),.1+t*(n%5)*.16)
+				if pos!=FAR: d.box(pos.x-2,pos.y-3,4,6,Color(d.GOLD if n%3 else d.RED,1.-t))
+	if e.windup<=0: return
+	var t=clampf(1.-(e.windup-s.time)/Beacon.WINDUP[kind],0.,1.)
+	var danger=player.hp>0 and Beacon.danger(d.map,e,player.pos)
+	var tint=Color(d.RED,.15+.2*t)
+	match kind:
+		Beacon.SLAM:
+			ground_fill(d,circle(e.target,Beacon.RADIUS),tint)
+			ring(d,e.target,Beacon.RADIUS,d.RED)
+			ring(d,e.target,t*Beacon.RADIUS,d.GOLD)
+		Beacon.CHARGE:
+			ground_fill(d,lane(e,1.),tint)
+			ground_line(d,lane(e,1.),d.RED)
+			# Arrowheads run the way he will.
+			for n in 5:
+				var at=e.from+e.aim*(e.reach+22.)*fposmod(n/5.+s.time*.9,1.)
+				var side=e.aim.orthogonal()*Beacon.LANE*.6
+				ground_line(d,[at-e.aim*14.+side,at,at-e.aim*14.-side],d.GOLD,3.)
+		Beacon.BREATH:
+			ground_fill(d,cone(e,Beacon.FLAME),tint)
+			ground_line(d,cone(e,Beacon.FLAME),d.RED)
+			ground_line(d,cone(e,Beacon.FLAME*t),d.GOLD)
+	if player.hp<=0 or not s.mobs.has(e.boss) or (not danger and player.pos.distance_to(s.mobs[e.boss].pos)>330.): return
+	var words=Beacon.WARN[kind] if danger else "YOU ARE CLEAR"
+	var col=d.GOLD if danger else d.MINT
+	if d.prefs.large:
+		d.big_note(words,87,col)
+		return
+	var how=d.dodge_key()+"  /  DODGE" if danger and d.pads.device!=2 else ""
+	# Low on the screen, clear of the fight, with the time left along the top.
+	var y=274 if how=="" else 261
+	d.box(238,y-5,164,291-y,d.DARK)
+	d.box(238,y-5,164*(1.-t),2,d.RED if danger else d.MINT)
+	d.center(320,y+2,words,col)
+	if how!="": d.center(320,y+15,how,d.IVORY)
+
 func action(d):
 	var s=d.state
 	var player=s.players[d.local_id]
 	var e=s.event
-	if not e.is_empty() and e.windup>0:
-		var t=clampf(1.-(e.windup-s.time)/Beacon.WARNING,0.,1.)
-		ring(d,e.target,Beacon.RADIUS,d.RED)
-		ring(d,e.target,t*Beacon.RADIUS,d.GOLD)
-		if player.pos.distance_to(e.target)<Beacon.RADIUS:
-			d.box(238,235,164,25,d.DARK)
-			d.center(320,241,"T  /  DODGE" if d.web else "CTRL  /  DODGE",d.GOLD)
-			d.box(244,252,152*t,3,d.RED)
+	if not e.is_empty(): boss_warning(d,e,player)
 	if s.pulse.size()>0 and s.time-s.pulse[1]<.42:
 		var t=(s.time-s.pulse[1])/.42
 		ring(d,s.pulse[0],88+t*21,Color(FIRE,1.-t))
@@ -193,7 +261,8 @@ func action(d):
 	for id in s.mobs:
 		var a=s.mobs[id]
 		if a.has("boss"):
-			glow(d,project(d,a.pos,.83),57,FIRE,.21)
+			var ready=not e.is_empty() and e.windup>0
+			glow(d,project(d,a.pos,.83),78 if ready else 57,FIRE,.34+.14*sin(s.time*22.) if ready else .21)
 	for v in s.hits:
 		var t=(s.time-v[0])/.55
 		var pos=project(d,v[1],.86)
@@ -244,13 +313,15 @@ func status(d):
 			d.center(320,40,"CINDERHORN",d.GOLD)
 			d.box(232,51,176*a.hp/a.max_hp,3,d.RED)
 		d.marker(d.map.pos(e.cell),FIRE)
-	if s.until>s.time and d.prefs.large: d.big_note(s.headline,68+d.lines_of(s.headline).size()*19,d.GOLD)
+	var warned=not s.event.is_empty() and s.event.windup>0
+	if warned: pass
+	elif s.until>s.time and d.prefs.large: d.big_note(s.headline,68+d.lines_of(s.headline).size()*19,d.GOLD)
 	elif s.until>s.time:
 		d.box(210,261,220,20,d.PANEL)
 		d.center(320,267,s.headline,d.GOLD)
 	var p=s.players[d.local_id]
 	if d.pads.device==2: return
 	d.box(10,278,151,18,d.PANEL)
-	d.label(17,284,"T / DODGE" if d.web else "CTRL / DODGE",d.IVORY)
+	d.label(17,284,d.dodge_key()+" / DODGE",d.IVORY)
 	var ready=p.recover<=0 and p.energy>=25
 	d.label(109,284,"READY" if ready else ("TIRED" if p.energy<25 else "%.1fS"%p.recover),d.MINT if ready else d.RED)

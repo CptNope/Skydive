@@ -143,14 +143,28 @@ A nearby [NPC can take upgrades](FIELDCRAFT.md#npc-scavenging) from an enemy bag
 
 ## Campfire defense
 
-![A defense in progress, with the campfire, Cinderhorn and the two shockwave rings](images/defense.png)
+![A defense in progress, with the campfire, Cinderhorn and the ring of his slam](images/defense.png)
 
 **Start before calling rescue.** Press B, select 5 and place a campfire on a clear tile. You start with enough materials. Press B again and stand beside the fire. Reload, choose an escape route, then press G. Any teammate can start the event. The selected fire begins the defense at 24 durability.
 
 - **First wave** begins after four seconds. The following waves normally arrive 12 seconds apart, even if enemies remain. Watch the fire meter. Pull enemies away from the fire by intercepting them.
-- **Third wave** brings Cinderhorn. The red ring marks its impact zone for 1.4 seconds. Move outside the circle or dodge as the inner ring reaches the edge. An unmitigated hit deals 28 damage.
+- **Third wave** brings [Cinderhorn](#cinderhorn).
 - **Win** by killing Cinderhorn while the fire stands, before the 100-second limit. You can leave surviving lesser enemies alive. Each player receives 48 rounds, five scrap, 30 XP up to the level cap, and a Relic weapon with a matching-rarity wearable. Every third win in this run gives two Mythics instead. Look in the armory after victory.
 - **Recover** if the fire breaks or the timer runs out. The event ends, but the rescue remains available to survivors. Wait 40 seconds after a result before lighting another beacon. If the whole squad falls, the run ends.
+
+### Cinderhorn
+
+He stands still and marks the ground before each attack. The caption says how to get out, and changes to **You are clear** once you have. The line along its top is the time left.
+
+![Cinderhorn about to charge down a marked lane with arrows](images/charge.png)
+
+| On the ground | What happens | Way out | Damage |
+| --- | --- | --- | --- |
+| A ring around someone | He slams that spot after 1.4 seconds | Leave the ring | 28 |
+| A lane with arrows | He charges down it after 1.3 seconds, as far as the first solid thing | Step aside | 24 |
+| A cone in front of him | He breathes fire after 1.6 seconds | Get behind him, or behind cover | 22 |
+
+He shows each attack as soon as there is room for it, then picks what suits the distance and rarely repeats himself. Walking is enough to escape all three. A [dodge](#fighting-and-recovery) through the moment it lands works too. While he stands still, he is an easy target.
 
 ## When E does something unexpected
 

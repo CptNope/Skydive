@@ -578,6 +578,7 @@ func mob_tick(id,z,dt):
 			zap(id,1.,null)
 			return
 	z.hit = maxf(0,z.hit-dt)
+	if z.has("boss") and Beacon.busy(state): return
 	var best = INF
 	var victim
 	for p in state.players.values():
