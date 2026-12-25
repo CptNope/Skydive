@@ -60,6 +60,7 @@ var editing_name=false
 var confirm_slot=-1
 var save_notice=0.
 var save_text=""
+var guide=preload("res://scripts/guide.gd").new()
 var save_failed=false
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
@@ -149,11 +150,12 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE SOLO"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
+		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
 		for i in rows.size():
 			label(x,120+i*10,rows[i][0],IVORY)
 			label(x+105,120+i*10,rows[i][1],DIM)
-		button(x,286,223,"BACK")
+		button(x,286,108,"BACK")
+		button(x+115,286,108,"HIDE TIPS" if guide.active() else "REPLAY TIPS")
 	if screen=="host":
 		label(x,86,"UP TO FOUR SURVIVORS",GOLD)
 		label(x,106,"ONLINE     /   SHARE A ROOM CODE",IVORY)
@@ -457,13 +459,16 @@ func hud():
 	if note!="":
 		box(218,293,204,21,PANEL)
 		center(320,300,note,GOLD)
-	if state.time>=12:
-		box(171,328,298,20,PANEL)
+	box(171,328,298,20,PANEL)
+	if guide.text!="":
+		box(171,328,2,20,GOLD)
+		var x=320-guide.text.length()*3
+		for word in guide.text.split(" "):
+			label(x,334,word,GOLD if word.begins_with("[") or word.ends_with("]") else IVORY)
+			x+=6*word.length()+6
+	else:
 		var g=p.gun
 		center(320,334,Gear.TIERS[g[4]]+"  /  "+Gear.title(g)+"  /  "+Gear.ELEMENTS[g[2]],Color(Gear.COLORS[g[4]]))
-	if state.time<12:
-		box(171,328,298,20,PANEL)
-		center(320,334,"WASD MOVE / LMB FIRE / E LOOT / X HARVEST")
 	box(490,328,140,22,PANEL)
 	center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
 	if screen=="play":

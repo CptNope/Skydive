@@ -265,6 +265,7 @@ func _initialize():
 	for game in games: game.queue_free()
 	for i in 3: await process_frame
 	for i in 4: Vault.erase(Vault.path(i))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root+"guide.cfg"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root))
 	print("Online failures ",errors)
 	quit(1 if errors else 0)

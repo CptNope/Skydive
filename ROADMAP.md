@@ -44,6 +44,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 
 **Goal.** A new player can launch a tested build, adjust controls and join a friend without opening the editor.
 
+- Shipped: [tips during the first run](docs/PLAYING.md#tips-while-you-play).
 - Add remapping, readable interface scaling, distinct boss warnings and separate effects and ambience levels.
 - Prepare a versioned desktop export, release notes and a compatibility matrix. Test on a clean machine, including a full rescue with the exported build.
 - Review art, sound and code distribution terms before publishing packages.
