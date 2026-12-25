@@ -64,6 +64,8 @@ func play():
 	# Movement. The headless driver has no keyboard, so send the command itself.
 	var g=guests[0]
 	var before=host.state.players[g.local_id].pos
+	# Otherwise the game's own idle commands compete with these.
+	g.set_physics_process(false)
 	for i in 12:
 		g.steer.rpc_id(1,Vector2.LEFT,Vector2.LEFT,0)
 		await create_timer(.05).timeout
@@ -72,6 +74,7 @@ func play():
 	g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,512)
 	g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,0)
 	check(await until(func():return host.state.players[g.local_id].recover>0.),"A quick dodge was lost")
+	g.set_physics_process(true)
 	g.request_action.rpc_id(1,0,0,false,[])
 	check(await until(func():return host.state.players[g.local_id].job==1),"Guest action")
 	check(await until(func():return guests.all(func(k):return k.state.players[g.local_id].job==1)),"Action did not reach every guest")
