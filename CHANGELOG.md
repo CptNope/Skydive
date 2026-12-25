@@ -8,7 +8,7 @@ Entries describe the public source tree. The project has no numbered release ass
 
 - Skydive is on [itch.io](https://cptnope.itch.io/skydive), free with optional donations. Online rooms work between itch.io, the website and desktop copies.
 - The browser build now starts on hosts that unpack the compressed engine file themselves.
-- Added a [press kit](docs/press/README.md).
+- Added a [press kit](https://github.com/CptNope/Skydive/tree/main/docs/press).
 
 ## Return to the squad
 
