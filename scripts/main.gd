@@ -45,6 +45,9 @@ func _ready():
 	multiplayer.peer_disconnected.connect(_left)
 	multiplayer.connection_failed.connect(_failed)
 	multiplayer.server_disconnected.connect(_failed)
+	Input.joy_connection_changed.connect(_controller_changed)
+	# Phones start with touch wording. Anything else switches at the first touch.
+	if ["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k)): pads.device=2
 	player_token=read_token()
 	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
@@ -62,6 +65,12 @@ func _ready():
 		connect_to_game()
 	elif "--solo" in OS.get_cmdline_user_args():
 		start_run("SOLO")
+
+# A controller that drops out must not leave the survivor standing there.
+func _controller_changed(_id,connected):
+	if connected or pads.device!=1 or not Input.get_connected_joypads().is_empty(): return
+	pads.use(self,0)
+	if screen in ["play","build"]: page("pause")
 
 var closing=false
 var wait_for_e_release=false
@@ -136,7 +145,7 @@ func page(name):
 
 func update_mouse():
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if screen in ["play","build"] else Input.MOUSE_MODE_VISIBLE
-	if screen=="play" and view_mode>=2:
+	if screen=="play" and view_mode>=2 and pads.device==0:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func reset_net():
@@ -552,6 +561,7 @@ func steer(motion:Vector2,aim:Vector2,flags:int):
 func command():
 	if screen not in ["play","build"] or not DisplayServer.window_is_focused() and DisplayServer.get_name()!="headless":
 		return Run.IDLE
+	if pads.device: return pads.command(self)
 	var motion = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
 	var aim = (get_local_mouse_position()-(state.players[local_id].pos-camera-Vector2(0,12))).normalized()
 	if screen=="play" and view_mode==1:
@@ -581,7 +591,8 @@ func _physics_process(dt):
 		_failed()
 	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves"]):
 		return
-	if screen=="build" and elapsed>=next_build and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+	if screen=="build" and elapsed>=next_build and pads.building()>0: construction(pads.building()==2)
+	elif screen=="build" and elapsed>=next_build and pads.device==0 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
 		construction(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	net_time -= dt
 	if run:
@@ -892,7 +903,7 @@ func book_input(event):
 var next_build=0.0
 
 func construction(remove):
-	var cell=map.cell(get_local_mouse_position()+camera)
+	var cell=map.cell(cursor()+camera)
 	next_build=elapsed+0.21
 	if run: run.build(1,cell,tool_index,remove)
 	else: request_build.rpc_id(1,cell,tool_index,remove)
@@ -903,6 +914,7 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 	if run and ready_ids.has(id): run.build(id,cell,index,remove)
 
 func _input(event):
+	if pads.handle(self,event): return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_F6,KEY_F7,KEY_F8]:
 		mixer.adjust(event.keycode)
 		sound_notice=elapsed+2.2
@@ -1018,6 +1030,7 @@ func _process(dt):
 	elapsed += dt
 	mixer.update(self,dt)
 	guide.tick(dt,self)
+	pads.tick(self)
 	if not state.is_empty():
 		update_camera(dt)
 		drop_markers()

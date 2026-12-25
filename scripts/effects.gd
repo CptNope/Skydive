@@ -248,6 +248,7 @@ func status(d):
 		d.box(210,261,220,20,d.PANEL)
 		d.center(320,267,s.headline,d.GOLD)
 	var p=s.players[d.local_id]
+	if d.pads.device==2: return
 	d.box(10,278,151,18,d.PANEL)
 	d.label(17,284,"T / DODGE" if d.web else "CTRL / DODGE",d.IVORY)
 	var ready=p.recover<=0 and p.energy>=25

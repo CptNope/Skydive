@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Controllers and touch screens
+
+- Play with [a controller](docs/PLAYING.md#controller): twin-stick aiming, building, menus and room codes, with matching prompts.
+- Play on [a phone or tablet](docs/PLAYING.md#phones-and-tablets) in the browser with on-screen sticks and buttons.
+- Prompts, tips and the Field Guide follow whichever device you used last. Keyboard and mouse are unchanged.
+
 ## Who hit the camp?
 
 - Factions now rob each other when nobody is watching, for reasons that are true at the time: shortages, hunger, jealousy of your friends or greed.
