@@ -38,7 +38,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 - Link harvests, grazing, population recovery and weather. Add storage access rules and repair priorities for a shared base.
 - Shipped: [kept items](docs/ARMORY.md#keep-and-clear-out) that cannot be scrapped, and clearing out the rest.
 - Shipped: [three saved loadouts](docs/ARMORY.md#save-a-loadout).
-- Add a preview of weapon changes before spending scarce materials.
+- Shipped: [a preview](docs/ARMORY.md#match-the-elements) of every tune, refit and upgrade before spending materials.
 
 **Ready when** two squads can pursue different faction outcomes on the same seed, a farm survives a save cycle, and a protected weapon cannot be lost to bulk salvage. Recheck the network budget with the extra world state.
 

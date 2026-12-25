@@ -2,12 +2,48 @@ extends SceneTree
 # Run after import with godot --headless --path . --script res://tools/check_gear.gd
 const Run=preload("res://scripts/run.gd")
 const Gear=preload("res://scripts/gear.gd")
+const Display=preload("res://scripts/display.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 var fail_count=0
 func check(ok,note):
 	if not ok:
 		fail_count+=1
 		push_error(note)
+
+# What the page promises is what the workbench does, for every role and piece.
+func previews():
+	var r=Run.new(47310)
+	r.join(1)
+	var p=r.state.players[1]
+	var seen={}
+	for i in 1200:
+		p.bag=[90,90,90,90,90,90,90]
+		p.job=i%8
+		p.trait=(i/8)%8
+		p.gun=Gear.roll(r.rng,1+i%20)
+		for s in 4: p.worn[s]=[] if r.rng.randf()<.2 else [8+s*3+i%3,i%6,r.rng.randi_range(0,5),i%8,r.rng.randi_range(0,4),1+i%20]
+		Gear.update(p)
+		var s=i%5
+		var recipe=1+i%3
+		var next=Gear.preview(p,s,recipe)
+		var before=[Gear.dps(p),p.stats[2],Gear.equipped(p,s).duplicate(),p.gun.duplicate(),p.worn.duplicate(true)]
+		if Gear.equipped(p,s).is_empty() or (recipe==3 and Gear.equipped(p,s)[4]==4):
+			check(next.is_empty(),"Promised a change that cannot happen")
+			continue
+		check(p.gun==before[3] and p.worn==before[4],"Looking changed the gear")
+		r.action(1,5,recipe*10+s)
+		var now=Gear.equipped(p,s)
+		var name=[Gear.ELEMENTS[now[2]],Gear.mod_name(now),Gear.TIERS[now[4]]][recipe-1]
+		var change=""
+		if p.stats[2]!=before[1]: change="MAG%+d "%(p.stats[2]-before[1])
+		if absf(Gear.dps(p)-before[0])>=.05: change+="DPS%+.1f"%(Gear.dps(p)-before[0])
+		check(now!=before[2] and next[0]==name and next[2]==change.strip_edges(),"Promised %s, got %s %s"%[next,name,change])
+		if s>0 and recipe==3: check(next[1]=="+%d%% TO +%d%%"%[Gear.bonus(before[2]),Gear.bonus(now)],"Perk: "+next[1])
+		for k in 3:
+			check(next[k].length()<=15,"Too wide: "+next[k])
+			for l in next[k]: check(l in Display.CHARS,"No letter "+l)
+		seen[next[0]]=true
+	check(seen.size()==6+16+4,"Only %d outcomes seen"%seen.size())
 
 # Everything a player owns, worn or stored, as a count for each roll.
 func owned(p,store):
@@ -260,6 +296,7 @@ func _initialize():
 	print("Checked crafting, drops, refits, storage, damage links, save and migration")
 	keeping()
 	loadouts()
+	previews()
 	# Compare pixels across the entire three-angle strip, independent of texture IDs.
 	for shape in 20:
 		var g=[shape,0,0,0,0,1]

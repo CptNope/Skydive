@@ -318,9 +318,7 @@ func craft(p,i,target=0):
 	message(p,Gear.RECIPES[i][0]+" READY")
 	match i:
 		0: message(p,bags[p.slot].add_gun(p,rng))
-		1: part[2]=(part[2]+1)%Gear.ELEMENTS.size()
-		2: part[3]=(part[3]+1)%Gear.MODS.size()
-		3: part[4]+=1
+		1,2,3: Gear.alter(part,i)
 		4: p.reserve+=40
 		5: p.kits+=1
 		6:
