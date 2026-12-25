@@ -687,7 +687,11 @@ func request_action(tab:int,index:int,alt:bool,expected:Array):
 			if Gear.equipped(state.players[id],index%10)!=expected: return
 		if tab==1 and index>=0:
 			var rows=state.players[id].stock
-			if index>=rows.size() or rows[index][0]!=expected: return
+			if index==Run.CLEAR:
+				if state.players[id].spare!=expected: return
+			else:
+				var row=index-Run.KEEP if index>=Run.KEEP else index
+				if row>=rows.size() or rows[row][0]!=expected: return
 		run.action(id,tab,index,alt)
 
 @rpc("any_peer","call_remote","reliable",3)
@@ -712,11 +716,30 @@ func inventory_action(index,alt=false):
 		run.action(1,book_tab,index,alt)
 	else:
 		var rows=state.players[local_id].stock
-		var expected=rows[index][0] if book_tab==1 and index>=0 and index<rows.size() else []
+		var row=index-Run.KEEP if index>=Run.KEEP else index
+		var expected=rows[row][0] if book_tab==1 and row>=0 and row<rows.size() else []
+		if book_tab==1 and index==Run.CLEAR: expected=state.players[local_id].spare
 		if book_tab==5: expected=Gear.equipped(state.players[local_id],index%10)
 		request_action.rpc_id(1,book_tab,index,alt,expected)
 
+func clear_out():
+	var spare=state.players[local_id].get("spare",[])
+	# The large page shows the search where the question would be.
+	if spare.is_empty() or (prefs.large and state.players[local_id].search!=""): return
+	if sure():
+		clear_until=0.
+		inventory_action(Run.CLEAR)
+		return
+	clearing=spare.duplicate()
+	clear_until=elapsed+4.
+
+func keep_item(i):
+	var rows=state.players[local_id].stock
+	# A guest may be connected to a host that cannot keep items.
+	if i>=0 and i<rows.size() and rows[i].size()>2: inventory_action(Run.KEEP+i)
+
 func open_book(tab):
+	clear_until=0.
 	book_tab = tab
 	page("book")
 	buffered=0
@@ -911,6 +934,8 @@ func big_press(event):
 					if book_tab==6: take_drop(selected)
 					else: inventory_action(selected)
 				"alt": inventory_action(selected,true)
+				"keep": keep_item(selected)
+				"clear": clear_out()
 				"all": take_drop(-1)
 				"tune","refit","upgrade": inventory_action({"tune":10,"refit":20,"upgrade":30}[what]+selected)
 				"remove": inventory_action(selected)
@@ -1003,6 +1028,8 @@ func book_input(event):
 				if book_tab==5: open_book(1)
 				else: inventory_action(selected)
 			if k==KEY_X and book_tab==1 and not event.echo: inventory_action(selected,true)
+			if k==KEY_F and book_tab==1 and not event.echo: keep_item(selected)
+			if k==KEY_G and book_tab==1 and not event.echo: clear_out()
 	if event is InputEventMouseButton and event.pressed:
 		var m=event.position
 		if book_tab==5 and event.button_index==MOUSE_BUTTON_LEFT and Rect2(296,250,280,38).has_point(m):
@@ -1014,6 +1041,18 @@ func book_input(event):
 		if Rect2(58,51,522,23).has_point(m):
 			open_book(int((m.x-58)/87))
 			return
+		if book_tab==1 and event.button_index==MOUSE_BUTTON_LEFT:
+			if KEEP_AT.has_point(m):
+				keep_item(selected)
+				return
+			if CLEAR_AT.has_point(m):
+				clear_out()
+				return
+			for i in buttons.size():
+				if buttons[i].has_point(m) and m.x>=270:
+					selected=i
+					keep_item(i)
+					return
 		if book_tab==1 and (event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] or Rect2(63,263,225,18).has_point(m)):
 			inventory_action(-1,event.button_index==MOUSE_BUTTON_WHEEL_UP or (event.button_index==MOUSE_BUTTON_LEFT and m.x<175))
 			return

@@ -36,7 +36,8 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 
 - Shipped: [factions remember](docs/FIELDCRAFT.md#earn-or-lose-trust) trade, theft, attacks and help. Shipped: [jobs](docs/FIELDCRAFT.md#take-a-job) based on what each camp needs. Shipped: [camp attacks](docs/FIELDCRAFT.md#solve-a-camp-attack) that players can investigate.
 - Link harvests, grazing, population recovery and weather. Add storage access rules and repair priorities for a shared base.
-- Add favorites and scrap protection, saved character kits and a preview of weapon changes before spending scarce materials.
+- Shipped: [kept items](docs/ARMORY.md#keep-and-clear-out) that cannot be scrapped, and clearing out the rest.
+- Add saved character kits and a preview of weapon changes before spending scarce materials.
 
 **Ready when** two squads can pursue different faction outcomes on the same seed, a farm survives a save cycle, and a protected weapon cannot be lost to bulk salvage. Recheck the network budget with the extra world state.
 

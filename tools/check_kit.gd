@@ -121,6 +121,38 @@ func pages(touch):
 	total=p.total
 	await hit("alt")
 	check(p.total==total-1 and p.bag[0]>scrap,"Scrap"+who)
+	# Keep one, fail to scrap it, then clear out the rest of the lowest quality.
+	if p.spare.is_empty(): g.run.bags[p.slot].deposit(p,[1,2,3,4,0,1])
+	g.run.bags[p.slot].refresh(p)
+	await draw()
+	var held=p.stock[g.selected][0].duplicate()
+	await hit("keep")
+	total=p.total
+	await hit("alt")
+	check(p.stock[g.selected][2] and p.total==total,"Scrapped a kept item"+who)
+	if p.spare.is_empty(): g.run.bags[p.slot].deposit(p,[1,2,3,4,0,1])
+	g.run.bags[p.slot].refresh(p)
+	await draw()
+	var spare=p.spare.duplicate()
+	await hit("clear")
+	check(p.total>=total and g.sure(),"Cleared out without asking"+who)
+	await hit("clear")
+	check(p.spare!=spare and g.run.bags[p.slot].stacks.has(held) and not g.sure(),"Clear out"+who)
+	# Waiting too long, or finding something new, means asking again.
+	g.run.bags[p.slot].deposit(p,[1,2,3,4,0,1])
+	g.run.bags[p.slot].refresh(p)
+	await draw()
+	await hit("clear")
+	g.run.bags[p.slot].deposit(p,[1,2,3,4,0,1])
+	g.run.bags[p.slot].refresh(p)
+	total=p.total
+	await draw()
+	await hit("clear")
+	check(p.total==total and g.sure(),"A new find went with the rest"+who)
+	g.elapsed+=5.
+	await hit("clear")
+	check(p.total==total,"An old question was still open"+who)
+	g.clear_until=0.
 	await hit("tab2")
 	var kits=p.kits
 	if touch:

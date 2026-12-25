@@ -314,6 +314,7 @@ func craft(p,i,target=0):
 		message(p,"ALREADY MYTHIC")
 		return
 	for j in cost.size(): p.bag[j]-=cost[j]
+	var before=Gear.code(part)
 	message(p,Gear.RECIPES[i][0]+" READY")
 	match i:
 		0: message(p,bags[p.slot].add_gun(p,rng))
@@ -334,12 +335,19 @@ func craft(p,i,target=0):
 		10,11:
 			state.plots[c]=[i-10,state.time+(25 if i==10 else 20)*(0.5 if state.builds.has(c) else 1.),false]
 			message(p,"PLANTED / E TO HARVEST WHEN RIPE")
+	if i in [1,2,3]:
+		bags[p.slot].follow(p,before,part)
+		bags[p.slot].refresh(p)
 	Gear.update(p)
 	Gear.xp(p,2)
 
 func dress(id,style):
 	if not state.players.has(id) or state.result!="" or not Looks.valid(style): return
 	if state.players[id].hp>0: state.players[id].style=style.duplicate()
+
+# Armory actions above the rows on a page. Older hosts ignore them.
+const KEEP=100
+const CLEAR=200
 
 func action(id,tab,index,alt=false):
 	if not state.players.has(id) or state.result!="": return
@@ -357,6 +365,8 @@ func action(id,tab,index,alt=false):
 			if index==-1:
 				p.page=posmod(p.page+(-1 if alt else 1),p.pages)
 				store.refresh(p)
+			elif index==CLEAR: message(p,store.clear_out(p))
+			elif index>=KEEP: message(p,store.keep(p,index-KEEP))
 			else:
 				message(p,store.take(p,index,alt))
 				if p.msg!="": cue("click",p.pos)

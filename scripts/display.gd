@@ -834,6 +834,23 @@ func creature(p,a,id):
 		box(p.x-3,p.y-18,6,8,DARK)
 	if a.hit>0: box(p.x-7,p.y-29,15,2,RED)
 
+# Clearing out asks once. What it would scrap must not change in between.
+var clearing=[]
+var clear_until=0.
+
+func sure():
+	return elapsed<clear_until and clearing==state.players[local_id].get("spare",[])
+
+const KEEP_AT=Rect2(302,317,96,19)
+const CLEAR_AT=Rect2(404,317,171,19)
+
+# A closed lock means the item cannot be scrapped.
+func lock(x,y,closed,color,n=1):
+	box(x,y+4*n,7*n,5*n,color)
+	box(x+n,y+(0 if closed else -2)*n,5*n,n,color)
+	box(x+n,y+(0 if closed else -2)*n,n,4*n,color)
+	if closed: box(x+5*n,y,n,4*n,color)
+
 func book_row(x,y,w,s,c,h=19):
 	var active=buttons.size()==selected
 	buttons.append(Rect2(x,y,w,h))
@@ -1077,10 +1094,18 @@ func book():
 				var g=p.stock[i][0]
 				var name_text=Gear.title(g)+" / "+Gear.ELEMENTS[g[2]]+" X"+str(p.stock[i][1])
 				book_row(65,100+20*i,225,name_text,Color(Gear.COLORS[g[4]]),20)
+				if p.stock[i].size()>2: lock(276,105+20*i,p.stock[i][2],DARK if selected==i else (GOLD if p.stock[i][2] else Color("4a4d62")))
 			box(65,263,225,18,Color("292e40"))
 			center(178,269,"<   PAGE %d / %d   >"%[p.page+1,p.pages],IVORY)
 			var candidate=p.gun if p.stock.is_empty() else p.stock[selected][0]
 			inspect_item(p,candidate,p.stock.is_empty())
+			var spare=p.get("spare",[])
+			if not p.stock.is_empty() and p.stock[selected].size()>2:
+				box(KEEP_AT.position.x,KEEP_AT.position.y,KEEP_AT.size.x,KEEP_AT.size.y,Color("292e40"))
+				center(KEEP_AT.get_center().x,KEEP_AT.position.y+6,["F   ","Y   ",""][pads.device]+("LET GO" if p.stock[selected][2] else "KEEP"),GOLD)
+			if not spare.is_empty():
+				box(CLEAR_AT.position.x,CLEAR_AT.position.y,CLEAR_AT.size.x,CLEAR_AT.size.y,Color("5b2f3a" if sure() else "292e40"))
+				center(CLEAR_AT.get_center().x,CLEAR_AT.position.y+6,["G   ","RT   ",""][pads.device]+("SURE? +%d SCRAP"%(spare[1]*(2+spare[0])) if sure() else "SCRAP %s TIER X%d"%[Gear.TIERS[spare[0]],spare[1]]),IVORY)
 			hint="CLICK EQUIP / RIGHT CLICK SCRAP / WHEEL PAGE / DEL CLEAR SEARCH"
 			if editing_search: hint="ENTER SEARCH / ESC CANCEL / TRY RARE FROST OR LUNA"
 		2:

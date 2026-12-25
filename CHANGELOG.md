@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Keep your favorites, clear out the rest
+
+- [Keep](docs/ARMORY.md#keep-and-clear-out) any stored item with **F**, or by clicking its lock. Kept items cannot be scrapped, and the mark stays through tuning, upgrades and saves.
+- **G** scraps every spare item of your lowest quality at once. It asks first, and never touches kept, Relic or Mythic items.
+- Both work with a mouse, controller and touch, and for guests in co-op.
+
 ## Large text while you play
 
 - [Large text](docs/PLAYING.md#large-text-while-you-play) now covers the screen during a run: health, ammo, skill, goal, jobs, finds, campfire defense, building and the touch buttons.

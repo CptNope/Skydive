@@ -88,7 +88,7 @@ In overhead view the gun follows your aim. In spatial views it appears in hand f
 
 ## Search and compare
 
-![Armory preview of a Relic Onyx Cannon beside a mix of wearable items and weapons](images/armory.png)
+![The Armory with two kept items marked by locks, and buttons to let go of one or clear out the worn tier](images/armory.png)
 
 1. Press **I**, then **/** or click the search field. Type `RELIC FROST`, `FOX SMG`, `DRUM` or `L5` and press **Enter**. A stack must match every term. The search checks the maker, frame or shape, slot, element, mod or fitting, rarity and level using partial text.
 2. Use the wheel or left/right arrows to flip through eight stacks per page. Press **Delete** outside the text field to clear a filter. A newly found gun may be hidden by the current filter.
@@ -97,6 +97,21 @@ In overhead view the gun follows your aim. In spatial views it appears in hand f
 5. **Right-click or press X** to scrap one stored copy immediately. You get 2, 3, 4, 5 or 6 scrap for Worn through Mythic respectively. There is no undo.
 
 Identical six-part rolls share a stack. A stored stack holds a count, while the equipped gun is separate. There is no programmed slot cap. Memory, save size and integer ranges are practical limits. [Persistence differs between solo and co-op](MULTIPLAYER.md#what-the-squad-shares).
+
+### Keep and clear out
+
+Stored gear piles up quickly. Mark what matters, then scrap the rest together.
+
+| Input | Keep, or let go | Clear out |
+| --- | --- | --- |
+| Keyboard | F | G |
+| Mouse | Click the lock on the row | Click **SCRAP … TIER** |
+| Controller | Y | RT |
+| Touch | Tap **KEEP** | Tap **SCRAP … TIER** |
+
+**Kept items cannot be scrapped.** A closed lock marks them, and it covers every identical copy. The mark stays when you wear the item, tune it, upgrade it or save the run. Search for **KEPT** to list them. You can keep up to 60.
+
+**Clearing out** scraps every spare item of the lowest quality you have, for the usual price. The button shows the tier and how many there are. Press it twice, because there is no undo. Kept, equipped, Relic and Mythic items are never included. While you search, it only counts what the search found. With large text on, clear the search first.
 
 ## Weapon tables
 

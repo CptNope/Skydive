@@ -172,7 +172,7 @@ func act(g,b):
 					else: g.open_book(posmod(g.book_tab+step,6))
 				JOY_BUTTON_A: key(g,KEY_V if g.book_tab==3 else KEY_ENTER)
 				JOY_BUTTON_X: key(g,KEY_R if g.book_tab==4 else KEY_X)
-				JOY_BUTTON_Y: key(g,KEY_E if g.book_tab==6 else KEY_T)
+				JOY_BUTTON_Y: key(g,{6:KEY_E,1:KEY_F}.get(g.book_tab,KEY_T))
 				JOY_BUTTON_B,JOY_BUTTON_START,JOY_BUTTON_BACK: key(g,KEY_ESCAPE)
 		"watch":
 			match b:
@@ -200,6 +200,7 @@ func move_axis(g,axis,value):
 		var b=LT if axis==JOY_AXIS_TRIGGER_LEFT else RT
 		if value<=PULL: held.erase(b)
 		elif before<=PULL and g.screen in ["play","build","pads"]: button(g,b)
+	if g.screen=="book" and g.book_tab==1 and axis==JOY_AXIS_TRIGGER_RIGHT and before<=.5 and value>.5: key(g,KEY_G)
 	if g.screen=="book" and g.book_tab==5 and before<=.5 and value>.5:
 		if axis==JOY_AXIS_TRIGGER_LEFT: key(g,KEY_Y)
 		if axis==JOY_AXIS_TRIGGER_RIGHT: key(g,KEY_U)

@@ -79,6 +79,29 @@ func play():
 	check(await until(func():return host.state.players[g.local_id].job==1),"Guest action")
 	check(await until(func():return guests.all(func(k):return k.state.players[g.local_id].job==1)),"Action did not reach every guest")
 
+	# A guest keeps one stored item and clears out the rest of the worst quality.
+	var theirs=host.state.players[g.local_id]
+	var pack=host.run.bags[theirs.slot]
+	for item in [[1,2,3,4,0,1],[2,2,3,4,0,1],[3,2,3,4,0,1]]: pack.deposit(theirs,item)
+	theirs.page=0
+	pack.refresh(theirs)
+	check(await until(func():return g.state.players[g.local_id].get("spare",[])==theirs.spare and g.state.players[g.local_id].stock==theirs.stock),"Guest did not see their items")
+	g.open_book(1)
+	var held=theirs.stock[0][0].duplicate()
+	g.keep_item(0)
+	check(await until(func():return g.state.players[g.local_id].stock[0][2]),"Guest could not keep an item")
+	var stored=theirs.total
+	var gone=theirs.spare.duplicate()
+	# The list on the host has moved on, so this must be refused.
+	g.request_action.rpc_id(1,1,host.Run.CLEAR,false,[gone[0],gone[1]+1])
+	await create_timer(.6).timeout
+	check(theirs.total==stored,"Cleared out from an old list")
+	g.clear_out()
+	check(g.sure() and theirs.total==stored,"Guest was not asked first")
+	g.clear_out()
+	check(await until(func():return theirs.total==stored-gone[1]) and pack.stacks.has(held),"Guest could not clear out")
+	g.page("play")
+
 	# A steady minute of play decides how far the free allowance goes.
 	var frames=games.map(func(k):return k.peer.frames_out)
 	var ticks=host.frame_id
