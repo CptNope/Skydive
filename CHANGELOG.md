@@ -4,6 +4,14 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Saved co-op worlds
+
+- The host can save a co-op world with F5 or from the squad menu. It keeps every survivor who joined, with their gear and level, including friends who already left.
+- **Host a Saved World** reopens it online. The same invite code is used again when it is free, and returning friends continue as the same survivors.
+- Solo runs can be opened to friends at any time with **Invite Friends**. If the online service is unavailable, the run carries on.
+- Co-op worlds autosave like solo runs. A lost room keeps the squad's survivors for the next one.
+- Saves that contain a squad do not open in earlier revisions. Solo saves are unchanged.
+
 ## itch.io release
 
 - Skydive is on [itch.io](https://cptnope.itch.io/skydive), free with optional donations. Online rooms work between itch.io, the website and desktop copies.

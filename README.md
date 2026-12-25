@@ -20,7 +20,7 @@ The project uses GDScript and the Compatibility renderer. It needs no game plugi
 - **How should I fight?** Press **Tab** and combine a job, a passive trait and an active skill. Try Gunner, Quickdraw and Sentry. Press **F** to deploy the turret.
 - **Should we leave or stay?** The gold markers lead to the fuses. Before activating the radio you can hunt, farm, trade or [defend a campfire](docs/PLAYING.md#campfire-defense). One living teammate inside the extraction ring after the countdown wins for everyone.
 
-> **Solo runs autosave** every two minutes and when you leave. Press **F5 in the solo game window** to save to one of three named slots. Press **F9 on the title screen** to pick a run and resume. Co-op characters and inventories last for the current connection. Opening a menu in co-op leaves the simulation running.
+> **Solo runs autosave** every two minutes and when you leave. Press **F5 in the solo game window** to save to one of three named slots. Press **F9 on the title screen** to pick a run and resume. The host can save a co-op world and [reopen it with the same squad](docs/ONLINE.md#come-back-another-night). Opening a menu in co-op leaves the simulation running.
 
 ## Watch a settlement grow
 

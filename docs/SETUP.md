@@ -39,7 +39,7 @@ The first command imports assets. The second starts a solo game. Arguments after
 
 ## Saves and backups
 
-**Three solo slots and an autosave** live in the `user://` folder. In this project the usual Windows location is `%APPDATA%\Godot\app_userdata\Skydive`. In the Godot editor, **Project → Open User Data Folder** locates the active folder.
+**Three slots and an autosave** live in the `user://` folder. In this project the usual Windows location is `%APPDATA%\Godot\app_userdata\Skydive`. In the Godot editor, **Project → Open User Data Folder** locates the active folder.
 
 ![The Load Run screen lists the autosave and three slots with their seed, play time, level and objective](images/saves.png)
 
@@ -53,12 +53,12 @@ The first command imports assets. The second starts a solo game. Arguments after
 - **Save.** Press **F5** during solo play or choose Save Run from the pause menu. The first F5 in a new run asks for a slot. After that F5 updates the same slot. Press **N** on the save screen to name the run.
 - **Replace.** Choosing a slot that holds a different run needs a second press to confirm.
 - **Load.** Press **F9** or choose Load Run on the title screen. The newest run is selected. Play Solo always starts a fresh district.
-- **Autosave.** Solo runs save every two minutes of play, when you return to the main menu and when you close the window. There is one autosave for all runs. A new run first replaces it after two minutes, so give a settlement you care about its own slot.
+- **Autosave.** Solo runs and co-op worlds you host save every two minutes of play, when you return to the main menu and when you close the window. There is one autosave for all runs. A new run first replaces it after two minutes, so give a settlement you care about its own slot.
 - **Recover.** A new save has to read back correctly before it replaces the old one. If a slot is missing or damaged, the game offers the backup and labels it Recovered Copy.
 
 Before updating the engine or game, exit Skydive and copy the `.sav` files to a separate folder. This revision reads earlier saves. Earlier revisions cannot read files saved by this one. Two copies of this project under the same user share the same slots.
 
-The save includes the district, structures, crops, inventory stacks, active encounters and simulation state. Camera and volume preferences reset. No cloud sync or co-op restore is provided.
+The save includes the district, structures, crops, inventory stacks, active encounters and simulation state. Camera and volume preferences reset. [Co-op worlds](ONLINE.md#come-back-another-night) also keep the squad. No cloud sync is provided.
 
 ## Troubleshooting
 

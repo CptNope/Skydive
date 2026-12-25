@@ -9,8 +9,8 @@ var unread = {}
 # A private random ID lets a returning guest reclaim the same survivor. The host
 # keeps it to itself and never puts it in the shared state.
 var player_token = ""
-var tokens = {}
-var parked = {}
+# Reopening a saved world asks for the same code, so an old invite works again.
+var run_room = ""
 const AUTOSAVE = 120.
 var run_id = ""
 var next_autosave = AUTOSAVE
@@ -152,8 +152,7 @@ func reset_net():
 	ready_ids.clear()
 	last_input.clear()
 	unread.clear()
-	tokens.clear()
-	parked.clear()
+	run_room = ""
 	room_code = ""
 	mode = ""
 	local_id = 1
@@ -185,20 +184,30 @@ func open_room(code,hosting):
 	peer=Room.new()
 	peer.opened.connect(_room_opened.bind(hosting))
 	if peer.open(relay,code,hosting)!=OK:
+		if run:
+			peer=null
+			announce_save("ONLINE SERVICE UNAVAILABLE",false)
+			return
 		reset_net()
 		page("host" if hosting else "join")
 		status="ONLINE SERVICE UNAVAILABLE"
 		return
 	multiplayer.multiplayer_peer=peer
 	connect_at=elapsed
-	page("connecting")
+	if not run: page("connecting")
 
 func _room_opened(_id,hosting):
 	room_code=peer.code
-	if hosting: new_world()
+	if not hosting: return
+	if run:
+		mode="ONLINE"
+		run_room=room_code
+		announce_save("ROOM %s IS OPEN"%room_code)
+	else: new_world()
 
 func new_world():
 	mixer.reset()
+	var owners=run.owners if run else {}
 	run = Run.new(roll_seed if roll_seed else randi_range(10000,99999))
 	state = run.state
 	map = run.map
@@ -206,8 +215,9 @@ func new_world():
 	facing.clear()
 	walking_until.clear()
 	run.join(1)
-	parked.clear()
+	run_room = room_code
 	bind_run(0,"",new_id())
+	run.owners=owners
 	for id in ready_ids:
 		run.join(id)
 		begin.rpc_id(id,Salvage.snapshot(state))
@@ -224,7 +234,7 @@ func bind_run(slot,title,id):
 	next_autosave=state.time+AUTOSAVE
 
 func save_slot(slot):
-	return run.save_run(Vault.path(slot),{"name":run_name,"run":run_id,"slot":run_slot,"saved":int(Time.get_unix_time_from_system())})
+	return run.save_run(Vault.path(slot),{"name":run_name,"run":run_id,"slot":run_slot,"room":run_room,"saved":Time.get_unix_time_from_system()})
 
 func announce_save(text,ok=true):
 	save_text=text
@@ -240,10 +250,11 @@ func autosave():
 
 # Very short runs would only push a longer one out of the autosave.
 func keep_run():
-	if mode!="SOLO" or not run or state.result!="" or state.time<AUTOSAVE: return ""
+	if not run or state.result!="" or state.time<AUTOSAVE: return ""
 	return "AUTOSAVED  /  F9 TO RESUME" if autosave() else "AUTOSAVE FAILED"
 
-func open_saves():
+func open_saves(to_host=false):
+	host_saved=to_host
 	saves_from=screen
 	save_rows.clear()
 	var saving=not state.is_empty()
@@ -261,7 +272,7 @@ func open_saves():
 				selected=i
 				return
 			if best<0 and row.status=="missing": best=i
-		elif row.status=="ok" and (best<0 or row.meta.saved>save_rows[best].meta.saved): best=i
+		elif row.status=="ok" and (best<0 or row.meta.saved>=save_rows[best].meta.saved): best=i
 	selected=maxi(0,best)
 
 func quick_save():
@@ -271,9 +282,19 @@ func quick_save():
 		if there.status=="ok" and there.meta.run in ["",run_id]:
 			var ok=save_slot(run_slot)
 			announce_save("SAVED TO SLOT %d"%run_slot if ok else "SAVE FAILED / LAST SAVE KEPT",ok)
+			if ok: tell_squad()
 			return
 		run_slot=0
 	open_saves()
+
+func tell_squad():
+	if state.players.size()>1: run.ecology.news(run,"THE HOST SAVED THIS WORLD")
+
+# Open the current run to friends without interrupting it.
+func go_online():
+	if not run or peer: return
+	announce_save("OPENING A ROOM")
+	open_room(run_room if Room.is_code(run_room) else Room.fresh_code(),true)
 
 func pick_save(i):
 	if i>=save_rows.size():
@@ -281,7 +302,9 @@ func pick_save(i):
 		return
 	var row=save_rows[i]
 	if state.is_empty():
+		var hosting=host_saved
 		load_slot(row.slot)
+		if hosting and run: go_online()
 		return
 	if row.status!="missing" and row.slot!=run_slot and confirm_slot!=row.slot:
 		confirm_slot=row.slot
@@ -291,6 +314,7 @@ func pick_save(i):
 	if save_slot(row.slot):
 		page(saves_from)
 		announce_save("SAVED TO SLOT %d"%run_slot)
+		tell_squad()
 	else:
 		run_slot=previous
 		confirm_slot=-1
@@ -317,6 +341,7 @@ func load_slot(slot):
 		var there=Vault.recover(Vault.path(home),false) if home>0 else found
 		if home==0 or there.status!="ok" or there.meta.run!=id: home=0
 	bind_run(home,meta.name,id)
+	run_room=meta.get("room","")
 	page("play")
 	if found.source!="slot": announce_save("RECOVERED FROM BACKUP" if found.source=="bak" else "RECOVERED INTERRUPTED SAVE")
 
@@ -392,8 +417,8 @@ func _connected():
 func _failed():
 	var why="HOST UNAVAILABLE OR DISCONNECTED"
 	if peer is Room and peer.reason!="": why=peer.reason
-	if mode=="ONLINE" and run:
-		keep_playing.call_deferred()
+	if peer is Room and run:
+		keep_playing.call_deferred("ROOM LOST / CONTINUING SOLO" if mode=="ONLINE" else why)
 		return
 	var hosting=mode=="ONLINE"
 	# The code stays in the field, so one press rejoins the same room.
@@ -402,31 +427,29 @@ func _failed():
 	page("host" if hosting else "join")
 	status = why
 
-# Losing the relay must not cost the host a settlement. Carry on alone.
-func keep_playing():
+# Losing the relay must not cost the host a settlement. Carry on alone and keep
+# the squad's survivors for the next room.
+func keep_playing(why):
 	if not run: return
 	multiplayer.multiplayer_peer=OfflineMultiplayerPeer.new()
 	peer=null
 	for id in state.players.keys():
-		if id!=1: run.leave(id)
+		if id!=1: run.park(id)
 	ready_ids.clear()
 	last_input.clear()
-	tokens.clear()
-	parked.clear()
 	room_code=""
 	mode="SOLO"
-	next_autosave=state.time
-	announce_save("ROOM LOST / CONTINUING SOLO",false)
+	# Save soon, but let the message below be read before "AUTOSAVED" replaces it.
+	next_autosave=minf(next_autosave,state.time+4.)
+	announce_save(why,false)
 
 func _left(id):
 	if run:
 		ready_ids.erase(id)
 		last_input.erase(id)
-		var token=tokens.get(id,"")
-		tokens.erase(id)
+		var known=run.owners.get(id,"")!=""
 		var record=run.park(id)
-		if record!=null and token!="" and state.result=="":
-			parked[token]=record
+		if record!=null and known and state.result=="":
 			run.ecology.news(run,"P%d DISCONNECTED / GEAR KEPT"%(record.player.slot+1))
 
 @rpc("any_peer","call_remote","reliable")
@@ -434,17 +457,18 @@ func hello(token:String):
 	var id = multiplayer.get_remote_sender_id()
 	if not run or ready_ids.has(id): return
 	if token.length()!=32 or not token.is_valid_hex_number(): token=""
-	var holder=tokens.find_key(token) if token!="" else null
+	var owner=token.sha256_text() if token!="" else ""
+	var holder=run.owners.find_key(owner) if owner!="" else null
 	if holder!=null:
 		# Usually a connection that died without saying so. Two live copies on one
 		# computer also share an ID, and the second one simply starts fresh.
 		if elapsed-last_input.get(holder,-9.)>2.: _left(holder)
-		else: token=""
+		else: owner=""
 	if run.state.players.size()>=4: return
 	ready_ids[id] = []
-	tokens[id] = token
-	if token=="" or not parked.has(token) or not run.unpark(id,parked[token]): run.join(id)
-	parked.erase(token)
+	if owner=="" or not run.parked.has(owner) or not run.unpark(id,run.parked[owner]): run.join(id)
+	run.parked.erase(owner)
+	run.owners[id] = owner
 	begin.rpc_id(id,Salvage.snapshot(state))
 	print("Joined ",id," players ",state.players.size())
 
@@ -565,7 +589,7 @@ func _physics_process(dt):
 	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
 	if state.result!="" and screen!="end":
 		page("end")
-	elif mode=="SOLO" and state.time>=next_autosave: autosave()
+	elif run and state.time>=next_autosave: autosave()
 
 func back():
 	match screen:
@@ -593,26 +617,25 @@ func choose(i):
 				4: page("help")
 				5: shutdown()
 		"host":
-			var kinds=["ONLINE"] if web else ["ONLINE","LOOPBACK","LAN"]
+			var kinds=["ONLINE","SAVED"] if web else ["ONLINE","SAVED","LOOPBACK","LAN"]
 			if i>=kinds.size(): back()
+			elif kinds[i]=="SAVED": open_saves(true)
 			else: start_run(kinds[i])
 		"join":
 			if i==0: connect_to_game()
 			else: back()
 		"pause","end":
-			if i==0 and screen=="pause":
-				page("play")
-			elif i==0 and run:
-				new_world()
-			elif i==1 and screen=="pause" and mode=="SOLO":
-				open_saves()
-			elif i==1 and screen=="pause" and mode=="ONLINE":
-				copy_invite()
-			else:
-				var note=keep_run()
-				reset_net()
-				page("menu")
-				status=note
+			match menu_items()[i]:
+				"RESUME": page("play")
+				"NEW RUN": new_world()
+				"SAVE RUN","SAVE WORLD": open_saves()
+				"INVITE FRIENDS": go_online()
+				"COPY INVITE LINK": copy_invite()
+				_:
+					var note=keep_run()
+					reset_net()
+					page("menu")
+					status=note
 		_: back()
 
 @rpc("any_peer","call_remote","reliable",3)
@@ -910,7 +933,10 @@ func _input(event):
 		saves_input(event)
 		return
 	if event is InputEventKey and event.pressed:
-		if event.keycode==KEY_F5 and mode=="SOLO" and screen in ["play","pause"] and not event.echo:
+		if event.keycode==KEY_F5 and screen in ["play","pause"] and not event.echo:
+			if not run:
+				announce_save("ONLY THE HOST CAN SAVE",false)
+				return
 			quick_save()
 			return
 		if event.keycode==KEY_F9 and screen=="menu" and not event.echo:

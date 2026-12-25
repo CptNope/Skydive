@@ -123,7 +123,7 @@ func rejects():
 	r.save_run(path)
 	r.save_run(path)
 	var future=FileAccess.get_file_as_bytes(path)
-	future.encode_u32(4,3)
+	future.encode_u32(4,4)
 	put(path,future)
 	check(Vault.recover(path).status=="newer","Future version not reported")
 	check(not r.save_run("user://no-such-folder-%d/x.sav"%OS.get_process_id()),"Reported success without a folder")
@@ -157,6 +157,58 @@ func large():
 		check(p.stock==q.stock and p.found==q.found and p.pages==q.pages,"Search changed: "+search)
 	print("Saved %d guns in %d distinct stacks. %d KB, write %d ms, list %d ms"%[p.total,r.bags[0].order.size(),FileAccess.get_file_as_bytes(path).size()/1024,wrote,peek])
 	Vault.erase(path)
+
+func gear_of(p,bag):
+	return [p.bag.duplicate(),p.gun.duplicate(),p.worn.duplicate(true),p.lv,p.kits,p.reserve,p.style.duplicate(),bag.order.duplicate(true),bag.stacks.duplicate(true)]
+
+# One guest is present and one has left when the host saves.
+func squads():
+	var path=folder+"squad.sav"
+	var r=world(47310)
+	var host=gear_of(r.state.players[1],r.bags[0])
+	var expected={}
+	for id in [52,53,54]:
+		r.join(id)
+		var p=r.state.players[id]
+		p.bag=[id,1,2,3,4,5,6]
+		p.lv=id-50
+		for i in id-50: r.bags[p.slot].add_gun(p,r.rng)
+		if id<54:
+			r.owners[id]=("friend %d"%id).sha256_text()
+			expected[r.owners[id]]=gear_of(p,r.bags[p.slot])
+	r.park(53)
+	var players=r.state.players.size()
+	check(r.save_run(path,{"name":"SQUAD"}) and r.state.players.size()==players,"Saving changed the live squad")
+	var raw=FileAccess.get_file_as_bytes(path)
+	check(raw.decode_u32(4)==3 and Vault.recover(path,false).meta.squad==2,"Squad file version or count")
+	var next=Run.new(1)
+	check(next.read_run(path),"Squad world did not load")
+	check(next.state.players.keys()==[1] and gear_of(next.state.players[1],next.bags[0])==host,"Host changed")
+	check(next.parked.size()==2,"Squad size")
+	for owner in expected:
+		check(gear_of(next.parked[owner].player,next.parked[owner].bag)==expected[owner],"A friend's gear changed")
+	# Playing alone in between must not forget them.
+	for i in 40: next.tick(.05)
+	check(next.save_run(path),"Second save")
+	next=Run.new(1)
+	check(next.read_run(path) and next.parked.size()==2,"Solo play lost the squad")
+	var owner=expected.keys()[0]
+	next.join(7)
+	check(next.unpark(9,next.parked[owner]) and gear_of(next.state.players[9],next.bags[next.state.players[9].slot])==expected[owner],"Return after loading")
+	for i in 40: next.tick(.05)
+	# Visitors cannot grow the file without limit.
+	for i in 30:
+		next.join(100+i)
+		next.owners[100+i]=str(i).sha256_text()
+		next.park(100+i)
+	check(next.parked.size()==Run.MAX_PARKED,"Unlimited visitors kept")
+	var bad=r.pack()
+	bad[Vault.SQUAD][expected.keys()[0]][0].erase("bag")
+	check(not Vault.valid(bad),"Accepted a broken squad record")
+	var solo=world(47310)
+	check(solo.save_run(path) and FileAccess.get_file_as_bytes(path).decode_u32(4)==2,"Solo saves changed version")
+	Vault.erase(path)
+	print("Saved a squad of three, played on alone and returned a friend's gear")
 
 # A save can be requested on any tick, including the ones that reset a timer.
 func soak():
@@ -233,12 +285,20 @@ func screens():
 	game.state.time+=30.
 	var left=game.state.time
 	press(game,KEY_ESCAPE)
-	game.choose(2)
+	game.choose(3)
 	check(game.screen=="menu" and game.state.is_empty() and Vault.read(Vault.path(0)).meta.time>=left,"Leaving did not autosave")
 	press(game,KEY_F9)
 	check(game.save_rows[game.selected].slot in [0,2],"Newest run not selected")
 	game.load_slot(0)
 	check(game.run_slot==2 and game.run_name=="FORT 9","Autosave forgot its slot")
+	# An autosave and a manual save can carry the same time. Prefer the manual one.
+	var twin=game.run.pack()
+	for slot in [0,2]: Vault.write(Vault.path(slot),twin,{"name":"TWIN","run":game.run_id,"slot":2,"saved":5000000000})
+	game.reset_net()
+	game.page("menu")
+	press(game,KEY_F9)
+	check(game.save_rows[game.selected].slot==2,"A tie selected the autosave")
+	game.load_slot(2)
 	# If another run now owns slot 2, F5 has to ask instead of replacing it.
 	Vault.write(Vault.path(2),world(99).pack(),{"name":"OTHER","run":"other","slot":2,"saved":1})
 	press(game,KEY_F5)
@@ -269,6 +329,7 @@ func _initialize():
 	interruptions()
 	rejects()
 	large()
+	squads()
 	soak()
 	await screens()
 	check(DirAccess.get_files_at(folder).is_empty(),"Left files behind")

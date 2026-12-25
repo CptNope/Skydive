@@ -64,6 +64,8 @@ func play():
 	# Movement. The headless driver has no keyboard, so send the command itself.
 	var g=guests[0]
 	var before=host.state.players[g.local_id].pos
+	# Otherwise the game's own idle commands compete with these.
+	g.set_physics_process(false)
 	for i in 12:
 		g.steer.rpc_id(1,Vector2.LEFT,Vector2.LEFT,0)
 		await create_timer(.05).timeout
@@ -72,6 +74,7 @@ func play():
 	g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,512)
 	g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,0)
 	check(await until(func():return host.state.players[g.local_id].recover>0.),"A quick dodge was lost")
+	g.set_physics_process(true)
 	g.request_action.rpc_id(1,0,0,false,[])
 	check(await until(func():return host.state.players[g.local_id].job==1),"Guest action")
 	check(await until(func():return guests.all(func(k):return k.state.players[g.local_id].job==1)),"Action did not reach every guest")
@@ -103,6 +106,7 @@ func play():
 	var time=host.state.time
 	host.peer.socket.close(-1)
 	check(await until(func():return host.mode=="SOLO" and host.state.time>time+.5),"Host did not carry on alone")
+	check(host.save_text.begins_with("ROOM LOST") and host.save_failed,"Host was not told about the lost room: "+host.save_text)
 	check(host.state.players.size()==1 and Vault.valid(host.run.pack()),"The run cannot be saved after losing the room")
 	check(await until(func():return guests[0].screen=="join",45.),"Guest was not released")
 	print("Guest message: ",guests[0].status)
@@ -132,20 +136,20 @@ func rejoin(host,guests,code):
 	g.peer.socket.close(-1)
 	check(await until(func():return g.screen=="join" and not host.state.players.has(old),50.),"Drop not noticed")
 	check(g.status.begins_with("CONNECTION LOST") and g.address==code,"No way back offered: "+g.status)
-	check(host.parked.size()==1,"Survivor was not kept")
+	check(host.run.parked.size()==1,"Survivor was not kept")
 	# A stranger takes the free place and must not receive the gear.
 	var mine=g.player_token
 	g.player_token="stranger".md5_text()
 	if not await connected(g,code): return
 	var other=host.state.players[g.local_id]
-	check(other.lv==1 and other.bag!=before[0] and host.parked.size()==1,"A stranger received the survivor")
+	check(other.lv==1 and other.bag!=before[0] and host.run.parked.size()==1,"A stranger received the survivor")
 	g.reset_net()
 	g.page("menu")
 	check(await until(func():return host.state.players.size()==3),"Stranger stayed")
 	g.player_token=mine
 	if not await connected(g,code): return
 	check(g.local_id!=old and owned(host.run,host.state.players[g.local_id])==before,"Returned with different gear")
-	check(not host.parked.has(mine),"The survivor could be claimed twice")
+	check(not host.run.parked.has(mine.sha256_text()),"The survivor could be claimed twice")
 	check(await until(func():return g.state.players[g.local_id].lv==7),"Guest does not see the restored survivor")
 	# A second live copy with the same ID starts fresh and leaves the first alone.
 	guests[1].reset_net()
@@ -159,12 +163,100 @@ func rejoin(host,guests,code):
 	check(slots==[0,1,2,3] and host.run.bags.size()==4,"Player places were mixed up: %s"%[slots])
 	print("Dropped, reclaimed once, refused a stranger and a duplicate")
 
+# Host saves with two guests, everyone leaves, and the world opens another night.
+func another_night():
+	var host=games[0]
+	var guests=games.slice(1,3)
+	for g in games:
+		g.reset_net()
+		g.page("menu")
+	host.start_run("ONLINE")
+	if not await until(func():return host.screen=="play"):
+		check(false,"Second room did not open: "+host.status)
+		return
+	var code=host.room_code
+	var seed_value=host.state.seed
+	for g in guests:
+		g.player_token=(g.get_parent().name+" night").md5_text()
+		if not await connected(g,code): return
+	for p in host.state.players.values(): p.shield=900.
+	var kept=[]
+	for i in 2:
+		var p=host.state.players[guests[i].local_id]
+		p.bag=[20+i,1,2,3,4,5,6]
+		p.lv=4+i
+		p.job=i+1
+		host.Gear.update(p)
+		host.run.bags[p.slot].add_gun(p,host.run.rng)
+		kept.append(owned(host.run,p))
+	press(host,KEY_F5)
+	check(host.screen=="saves","Host could not open the save screen")
+	var before=host.state.time
+	await create_timer(.3).timeout
+	check(host.state.time>before,"Co-op stopped while the host was saving")
+	for i in 2:
+		var p=host.state.players[guests[i].local_id]
+		p.shield=900.
+		kept[i]=owned(host.run,p)
+	# An autosave a moment earlier must not be taken for the newest save.
+	host.save_slot(Vault.AUTO)
+	press(host,KEY_ENTER)
+	check(host.screen=="play" and Vault.recover(Vault.path(1)).meta.squad==2,"World was not saved with its squad")
+	press(guests[0],KEY_F5)
+	check(guests[0].save_failed,"A guest was offered a save")
+	for g in games:
+		g.reset_net()
+		g.page("menu")
+	await create_timer(.6).timeout
+	# Host Co-op, Host a saved world, Enter.
+	host.page("host")
+	host.choose(1)
+	check(host.host_saved and host.save_rows[host.selected].slot==1,"Saved world not offered to host")
+	press(host,KEY_ENTER)
+	check(await until(func():return host.mode=="ONLINE"),"Saved world did not go online")
+	check(host.room_code==code,"Old invite code was not reused")
+	check(host.state.seed==seed_value and host.run.parked.size()==2 and host.run_slot==1,"Wrong world")
+	host.state.players[1].shield=900.
+	for i in 2:
+		if not await connected(guests[i],code): return
+		var p=host.state.players[guests[i].local_id]
+		check(owned(host.run,p)==kept[i],"Guest %d returned with different gear"%i)
+	check(host.run.parked.is_empty(),"Survivors left behind")
+	print("Reopened a saved world on the same code with both survivors intact")
+	# Invite friends into a solo run that is already going.
+	for g in games:
+		g.reset_net()
+		g.page("menu")
+	host.start_run("SOLO")
+	host.state.players[1].shield=900.
+	var solo_seed=host.state.seed
+	host.page("pause")
+	host.choose(host.menu_items().find("INVITE FRIENDS"))
+	check(await until(func():return host.mode=="ONLINE" and host.room_code!=""),"Solo run did not open")
+	if not await connected(guests[0],host.room_code): return
+	check(guests[0].state.seed==solo_seed and host.state.players.size()==2,"Friend joined another world")
+	# No service: the solo run carries on.
+	guests[0].reset_net()
+	guests[0].page("menu")
+	host.reset_net()
+	host.start_run("SOLO")
+	host.state.players[1].shield=900.
+	host.relay="ws://127.0.0.1:1"
+	host.go_online()
+	check(await until(func():return host.peer==null,15.) and host.mode=="SOLO" and host.run!=null and host.save_failed,"A failed invite ended the solo run")
+	for i in 30: await physics_frame
+	check(host.save_failed and host.save_text!="AUTOSAVED","The failed invite was not explained: "+host.save_text)
+	check(await until(func():return host.save_text=="AUTOSAVED",8.),"The run was not saved after losing the service")
+	host.relay=relay
+	print("Opened a solo run to a friend and survived an unreachable service")
+
 func _initialize():
 	relay=OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() else "ws://127.0.0.1:8787"
 	Vault.root="user://online-check-%d/"%OS.get_process_id()
 	DirAccess.make_dir_absolute(ProjectSettings.globalize_path(Vault.root))
 	await process_frame
 	await play()
+	if not errors: await another_night()
 	for game in games:
 		game.mixer.silence()
 		game.reset_net()
