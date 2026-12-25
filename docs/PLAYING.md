@@ -60,6 +60,14 @@ If the truck takes too much damage, the engine dies. The fuel is kept, but it ne
 
 If you destroy a fuse with the harvesting tool, return to the central foundation and press **E** for each lost fuse. If the tower falls, have standing players step off the center tile, stay nearby and press **E** to rebuild. Neither repair consumes materials. Press again after each interaction and check the mission text.
 
+### After a run
+
+![The last screen after driving out, with two new personal bests](images/summary.png)
+
+The last screen sums up the run and shows your best beside each result. Green marks a new one. After an escape, the time is compared with your fastest by the same route. Otherwise it is compared with your longest run. In co-op, kills and level are your own, jobs and Cinderhorn wins belong to the squad, and the bottom row lists everyone's kills.
+
+Records stay on this device, or in this browser. Reloading an old save does not count the same run twice, but escaping after all still counts. The title screen shows your totals.
+
 ## Controls
 
 | Input | During play |

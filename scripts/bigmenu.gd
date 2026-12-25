@@ -40,6 +40,7 @@ static func draw(g):
 		"saves": saves(g)
 		"settings": settings(g)
 		"keys","pads": keys(g)
+		"end": ending(g)
 		_: pause(g)
 
 static func title(g):
@@ -48,6 +49,28 @@ static func title(g):
 	var step=int(224/titles.size())
 	for i in titles.size(): button(g,48,130+i*step,250,step-1,titles[i])
 	if g.status!="": lines(g,318,320,g.status,26,g.GOLD)
+	else:
+		var past=g.records.summary()
+		for i in past.size(): text(g,628-12*past[i].length(),318+i*19,past[i],g.GOLD if i else g.IVORY)
+
+static func ending(g):
+	if g.ended.is_empty(): g.ended=g.records.report(g.state,g.state.players[g.local_id])
+	var e=g.ended
+	g.box(0,0,640,360,Color("0e1220f6"))
+	g.box(0,0,640,2,g.MINT if e.won else g.RED)
+	text(g,12,14,g.state.result,g.GOLD if e.won else g.RED)
+	text(g,628-e.how.length()*12,14,e.how,g.IVORY)
+	for i in e.rows.size():
+		var row=e.rows[i]
+		var y=38+i*33
+		g.box(8,y,624,31,Color("1d2133"))
+		text(g,16,y+9,row[0],g.DIM)
+		text(g,154,y+9,row[1],g.IVORY)
+		text(g,622-row[2].length()*12,y+9,row[2],g.MINT if row[3] else g.DIM)
+	text(g,12,274,e.career,g.GOLD)
+	text(g,12,293,"WAITING FOR THE HOST" if g.mode=="CLIENT" else "WORLD SEED %d"%g.state.seed,g.DIM)
+	var items=g.menu_items()
+	for i in items.size(): button(g,8+i*316,314,308,42,items[i])
 
 static func pause(g):
 	var paused=g.screen=="pause"

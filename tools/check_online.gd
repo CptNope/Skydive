@@ -297,6 +297,16 @@ func another_night():
 	check(await until(func():return host.mode=="ONLINE" and host.room_code!=""),"Solo run did not open")
 	if not await connected(guests[0],host.room_code): return
 	check(guests[0].state.seed==solo_seed and host.state.players.size()==2,"Friend joined another world")
+	# Everyone sees the ending and keeps their own record of it.
+	host.state.players[1].kills=3
+	host.state.players[guests[0].local_id].kills=8
+	await create_timer(.4).timeout
+	host.state.result="DROVE OUT"
+	check(await until(func():return host.screen=="end" and guests[0].screen=="end"),"The ending did not reach the guest")
+	check(guests[0].ended.won and guests[0].records.best.kills==8 and guests[0].records.best.truck==1 and host.records.best.kills==3,"Records: guest %s, host %s"%[guests[0].records.best,host.records.best])
+	host.ended_at=-9.
+	host.choose(0)
+	check(await until(func():return guests[0].screen=="play" and guests[0].state.result=="" and guests[0].ended.is_empty()),"The guest did not follow into the next run")
 	# No service: the solo run carries on.
 	guests[0].reset_net()
 	guests[0].page("menu")
@@ -327,7 +337,7 @@ func _initialize():
 	for game in games: game.queue_free()
 	for i in 3: await process_frame
 	for i in 4: Vault.erase(Vault.path(i))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root+"guide.cfg"))
+	for name in ["guide.cfg","records.cfg"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root+name))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root))
 	print("Online failures ",errors)
 	quit(1 if errors else 0)

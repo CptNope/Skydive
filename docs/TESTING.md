@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all eighteen suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all nineteen suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -126,6 +126,14 @@ godot --headless --path . --script res://tools/check_truck.gd
 ```
 
 [The truck checks](../tools/check_truck.gd) place trucks and fuel in 200 districts and confirm that everything can be reached. They walk three whole escapes, try each way to get fuel, break the engine down, leave with squads near and far, and load saves from before there were trucks.
+
+## Records regression
+
+```sh
+godot --headless --path . --script res://tools/check_records.gd
+```
+
+[The records checks](../tools/check_records.gd) compare results with earlier bests, finish the same run twice, reject damaged files and end real runs through the game, including one loaded from its autosave.
 
 ## Opening regression
 

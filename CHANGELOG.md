@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## How did it go?
+
+- The [last screen](docs/PLAYING.md#after-a-run) now shows how you got out, your time, kills, jobs, Cinderhorn wins, level and gun, with your personal best beside each.
+- Records are kept on your device for solo and co-op runs. The title screen shows your runs, escapes and fastest time.
+- A shot or key held as the run ends no longer presses a button.
+
 ## A second way out
 
 - An old truck stands somewhere in the outer forest. [Fix it, fuel it and drive out](docs/PLAYING.md#escape-by-truck) instead of calling the radio rescue.
