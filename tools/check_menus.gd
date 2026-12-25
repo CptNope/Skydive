@@ -81,6 +81,15 @@ func titles(who):
 				g.status=text
 				await draw()
 				inspect(screen+" with a message, "+who)
+	# The daily hint, before and after today's best and longest results.
+	g.page("menu")
+	g.selected=g.title_items().find("DAILY CHALLENGE")
+	for row in [null,[99,true,35999],[99,false,35999]]:
+		g.records.days.clear()
+		for i in 30: if row!=null: g.records.days[g.Daily.before(g.Daily.today(),i)]=row
+		await draw()
+		inspect("daily hint, "+who)
+	g.records.days.clear()
 	g.page("settings")
 	for i in 8:
 		g.selected=i

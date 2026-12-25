@@ -36,6 +36,23 @@
   };
   // Set by the game during a run. Catches an accidental Ctrl+W.
   addEventListener("beforeunload", (event) => { if (window.skydiveBusy) event.preventDefault(); });
+  // Copies text and says whether it worked. Frames on itch.io may not use
+  // navigator.clipboard, but the older way still works right after a press.
+  window.skydiveCopy = (text) => {
+    const box = document.createElement("textarea");
+    const back = document.activeElement;
+    box.value = text;
+    box.setAttribute("readonly", "");
+    box.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(box);
+    box.select();
+    box.setSelectionRange(0, text.length);
+    let done = false;
+    try { done = document.execCommand("copy"); } catch { done = false; }
+    box.remove();
+    if (back && back.focus) back.focus({ preventScroll: true });
+    return done;
+  };
 })();
 </script>
 <style>

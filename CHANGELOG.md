@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## The daily challenge
+
+- [Daily challenge](docs/PLAYING.md#daily-challenge) on the title screen: one map a day, the same for everyone. Try it as often as you like and keep your best result and your streak.
+- **Copy result** on the last screen puts a short summary of any run on the clipboard, ready to paste.
+- **Copy invite link** now works on itch.io, which blocks the usual way of copying.
+
 ## How did it go?
 
 - The [last screen](docs/PLAYING.md#after-a-run) now shows how you got out, your time, kills, jobs, Cinderhorn wins, level and gun, with your personal best beside each.

@@ -52,7 +52,7 @@ func _initialize():
 
 func screens():
 	g.page("menu")
-	g.choose(5)
+	g.choose(g.title_items().find("SETTINGS"))
 	check(g.screen=="settings","Settings from the title")
 	await draw()
 	check(g.buttons.size()==8,"%d rows"%g.buttons.size())
@@ -67,7 +67,7 @@ func screens():
 		click(g.buttons[row[0]].get_center())
 		check(row[1].call(),Settings.ROWS[row[0]]+" did not change")
 	press(KEY_ESCAPE)
-	check(g.screen=="menu" and g.selected==5,"Back to the title")
+	check(g.screen=="menu" and g.title_items()[g.selected]=="SETTINGS","Back to the title")
 	# From a run, and back to the same place.
 	g.roll_seed=47310
 	g.start_run("SOLO")

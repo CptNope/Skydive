@@ -66,6 +66,10 @@ const Settings=preload("res://scripts/settings.gd")
 var prefs=Settings.new()
 const Records=preload("res://scripts/records.gd")
 var records=Records.new()
+const Daily=preload("res://scripts/daily.gd")
+var daily=""           # The date of the daily district being played.
+var copied=""
+var copied_until=0.
 var ended={}           # What the last screen says about the run that just finished.
 var note_y=72         # Where the next large announcement goes.
 var binding=-1
@@ -124,23 +128,25 @@ func icon(x,y,n,c):
 		[62,65,65,73,65,73,62],
 		[30,18,82,113,82,18,30],
 		[126,75,73,65,93,93,127],
-		[16,127,16,0,4,127,4]]
+		[16,127,16,0,4,127,4],
+		[34,127,65,85,65,85,127]]
 	for j in 7:
 		for i in 7:
 			if shapes[n][j] & (64>>i): box(x+i,y+j,1,1,c)
 
-func button(x,y,w,title,ico=-1):
+func button(x,y,w,title,ico=-1,h=26):
 	var active = selected==buttons.size()
-	buttons.append(Rect2(x,y,w,26))
+	buttons.append(Rect2(x,y,w,h))
 	var c = DARK if active else IVORY
-	box(x,y+2,w,26,Color("080d18"))
-	box(x,y,w,26,GOLD if active else Color("242536"))
+	box(x,y+2,w,h,Color("080d18"))
+	box(x,y,w,h,GOLD if active else Color("242536"))
 	box(x,y,w,1,IVORY if active else Color("464050"))
-	box(x,y+25,w,1,Color("d67541") if active else Color("323042"))
-	if ico>=0: icon(x+11,y+9,ico,c)
-	label(x+(29 if ico>=0 else 12),y+9,title,c,1,2)
-	if active:
-		label(x+w-17,y+9,">",DARK)
+	box(x,y+h-1,w,1,Color("d67541") if active else Color("323042"))
+	var mid=y+int((h-8)/2)
+	if ico>=0: icon(x+11,mid,ico,c)
+	label(x+(29 if ico>=0 else 12),mid,title,c,1,2)
+	if active and x+12+7*title.length()<x+w-17:
+		label(x+w-17,mid,">",DARK)
 
 func help_rows():
 	var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
@@ -149,6 +155,22 @@ func help_rows():
 		var k=func(code):return prefs.label_of(code)
 		rows=[[k.call(KEY_W)+" "+k.call(KEY_A)+" "+k.call(KEY_S)+" "+k.call(KEY_D),"MOVE"],[k.call(KEY_SHIFT),"SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / "+k.call(KEY_SPACE),"MELEE"],[k.call(KEY_R),"RELOAD"],[k.call(KEY_Q),"USE MEDKIT"],[k.call(KEY_E),"LOOT / RADIO"],["HOLD "+k.call(KEY_E),"REVIVE TEAMMATE"],[k.call(KEY_F)+" / "+k.call(KEY_X),"SKILL / BREAK"],[k.call(KEY_TAB),"FIELD KIT"],[k.call(KEY_M),"MAP"],[k.call(KEY_B)+" / F5","BUILD / SAVE"],[k.call(KEY_V)+" / L","VIEW / EFFECTS"],[k.call(KEY_T)+" / "+k.call(KEY_G),"DODGE / DEFEND"],[k.call(KEY_Z),"LOOK IN A BAG"]]
 	return rows
+
+# Each title button and its icon.
+const TITLES={"PLAY SOLO":0,"DAILY CHALLENGE":7,"LOAD RUN":5,"HOST CO-OP":1,"JOIN CO-OP":2,"FIELD GUIDE":3,"SETTINGS":6,"QUIT":4}
+
+func title_items():
+	return TITLES.keys().filter(func(t):return t!="QUIT" or not web)
+
+# What today's district is worth to you, and when the next one comes.
+func daily_hint():
+	var today=Daily.today()
+	var streak=records.streak(today)
+	return [Daily.day(today)+"  "+records.daily_note(today),"STREAK %d"%streak if streak>1 and records.days.has(today) else "NEXT MAP IN "+Daily.left(Time.get_unix_time_from_system())]
+
+# The seed, or the date for a daily run.
+func world_name():
+	return "DAILY "+Daily.day(state.daily) if Daily.of(state)!="" else "WORLD SEED %d"%state.seed
 
 func title_screen():
 	draw_texture(art.ridge,Vector2.ZERO)
@@ -172,11 +194,11 @@ func title_screen():
 		box(x,124,30,1,GOLD)
 		label(x+39,121,"ZOMBIE SURVIVAL",GOLD,1,5)
 		box(x+193,124,41,1,GOLD)
-		var titles = ["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","SETTINGS","QUIT"]
-		if web: titles.pop_back()
+		var titles=title_items()
 		for i in titles.size():
-			button(x,(150 if titles.size()<7 else 146)+i*(30 if titles.size()<7 else 27),183,titles[i],[0,5,1,2,3,6,4][i])
-		label(x,340,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
+			button(x,(146 if titles.size()<8 else 140)+i*(27 if titles.size()<8 else 24),183,titles[i],TITLES[titles[i]],26 if titles.size()<8 else 23)
+		var hint="  /  ".join(daily_hint()) if titles[clampi(selected,0,titles.size()-1)]=="DAILY CHALLENGE" else "1-4 PLAYERS  /  F9 LOAD SOLO"
+		label(x,340,hint if status=="" else status,DIM)
 		var past=records.summary()
 		for i in past.size(): label(624-6*past[i].length(),328+i*12,past[i],GOLD if i else IVORY)
 		return
@@ -538,7 +560,7 @@ func small_hud(p):
 		box(10,252,2,21,Color(Gear.COLORS[tier]))
 		label(17,259,text,Color(Gear.COLORS[tier]))
 	if not touch: box(490,328,140,22,PANEL)
-	if not touch: center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
+	if not touch: center(560,335,"DAILY  /  "+Daily.day(state.daily) if Daily.of(state)!="" else ("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
 
 func district(p):
 	box(555,10,75,75,DARK)
@@ -593,9 +615,10 @@ func notes(p):
 		center(320,334,gun_line(p.gun),Color(Gear.COLORS[p.gun[4]]))
 
 func menu_items():
-	if screen=="end": return ["MAIN MENU"] if mode=="CLIENT" else ["NEW RUN","MAIN MENU"]
+	var today=Daily.of(state)!=""
+	if screen=="end": return ([] if mode=="CLIENT" else ["TRY AGAIN" if today else "NEW RUN"])+["COPY RESULT","MAIN MENU"]
 	match mode:
-		"SOLO": return ["RESUME","SAVE RUN","INVITE FRIENDS","SETTINGS","MAIN MENU"]
+		"SOLO": return ["RESUME","SAVE RUN","SETTINGS","MAIN MENU"] if today else ["RESUME","SAVE RUN","INVITE FRIENDS","SETTINGS","MAIN MENU"]
 		"ONLINE": return ["RESUME","SAVE WORLD","COPY INVITE LINK","SETTINGS","MAIN MENU"]
 		"CLIENT": return ["RESUME","SETTINGS","MAIN MENU"]
 	return ["RESUME","SAVE WORLD","SETTINGS","MAIN MENU"]
@@ -680,9 +703,10 @@ func ending():
 		label(242,y+7,row[1],IVORY)
 		label(478-6*row[2].length(),y+7,row[2],MINT if row[3] else DIM)
 	center(320,254,ended.career,GOLD)
-	center(320,268,"WAIT FOR HOST TO RESTART" if mode=="CLIENT" else "WORLD SEED "+str(state.seed),DIM)
+	center(320,268,"WAIT FOR HOST TO RESTART" if mode=="CLIENT" else world_name(),DIM)
 	var items=menu_items()
-	for i in items.size(): button((154 if items.size()>1 else 238)+i*170,286,162,items[i])
+	var wide=int((348-6*(items.size()-1))/items.size())
+	for i in items.size(): button(146+i*(wide+6),286,wide,copied if items[i]=="COPY RESULT" and elapsed<copied_until else items[i])
 
 func overlay():
 	box(0,0,640,360,Color("080a16b8"))
@@ -697,7 +721,7 @@ func overlay():
 		if not paused and mode!="CLIENT": msg = "SQUAD SIZE  "+str(state.players.size())
 		center(320,138,msg,DIM)
 	else:
-		center(320,138,"WORLD SEED "+str(state.seed),DIM)
+		center(320,138,world_name(),DIM)
 	var items=menu_items()
 	for i in items.size(): button(219,(158 if items.size()>3 else 174)+i*29,202,items[i])
 	if not pads.device: center(320,311,mixer.summary(),DIM)

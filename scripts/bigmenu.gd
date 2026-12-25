@@ -44,13 +44,12 @@ static func draw(g):
 		_: pause(g)
 
 static func title(g):
-	var titles=["PLAY SOLO","LOAD RUN","HOST CO-OP","JOIN CO-OP","FIELD GUIDE","SETTINGS","QUIT"]
-	if g.web: titles.pop_back()
+	var titles=g.title_items()
 	var step=int(224/titles.size())
 	for i in titles.size(): button(g,48,130+i*step,250,step-1,titles[i])
 	if g.status!="": lines(g,318,320,g.status,26,g.GOLD)
 	else:
-		var past=g.records.summary()
+		var past=g.daily_hint() if titles[clampi(g.selected,0,titles.size()-1)]=="DAILY CHALLENGE" else g.records.summary()
 		for i in past.size(): text(g,628-12*past[i].length(),318+i*19,past[i],g.GOLD if i else g.IVORY)
 
 static func ending(g):
@@ -68,9 +67,10 @@ static func ending(g):
 		text(g,154,y+9,row[1],g.IVORY)
 		text(g,622-row[2].length()*12,y+9,row[2],g.MINT if row[3] else g.DIM)
 	text(g,12,274,e.career,g.GOLD)
-	text(g,12,293,"WAITING FOR THE HOST" if g.mode=="CLIENT" else "WORLD SEED %d"%g.state.seed,g.DIM)
+	text(g,12,293,"WAITING FOR THE HOST" if g.mode=="CLIENT" else g.world_name(),g.DIM)
 	var items=g.menu_items()
-	for i in items.size(): button(g,8+i*316,314,308,42,items[i])
+	var wide=int((624-8*(items.size()-1))/items.size())
+	for i in items.size(): button(g,8+i*(wide+8),314,wide,42,g.copied if items[i]=="COPY RESULT" and g.elapsed<g.copied_until else items[i])
 
 static func pause(g):
 	var paused=g.screen=="pause"
@@ -81,7 +81,7 @@ static func pause(g):
 	text(g,320-head.length()*6,18,head,g.GOLD)
 	var facts="FUSES %d/3  KILLS %d  %s"%[g.state.cells,g.state.kills,Vault.clock(g.state.time)]
 	text(g,320-facts.length()*6,42,facts,g.IVORY)
-	var note="WORLD SEED %d"%g.state.seed
+	var note=g.world_name()
 	if g.mode!="SOLO":
 		note=("ROOM CODE "+g.room_code if g.room_code!="" else "LOCAL NETWORK") if paused else ("WAITING FOR THE HOST" if g.mode=="CLIENT" else "SQUAD OF %d"%g.state.players.size())
 	text(g,320-note.length()*6,66,note,g.DIM)

@@ -83,7 +83,7 @@ func ending():
 	for large in [false,true]:
 		g.prefs.large=large
 		await draw()
-		check(g.buttons.size()==2,"%d buttons"%g.buttons.size())
+		check(g.buttons.size()==3,"%d buttons"%g.buttons.size())
 	press(KEY_ENTER)
 	check(g.screen=="end","A key held at the end started a new run")
 	g.elapsed+=1.
@@ -100,7 +100,7 @@ func ending():
 	g._physics_process(.05)
 	check(g.records.best.runs==2,"Second run")
 	g.elapsed+=1.
-	g.choose(1)
+	g.choose(g.menu_items().find("MAIN MENU"))
 	await draw()
 	check(g.screen=="menu","Main menu")
 	g.open_saves()
