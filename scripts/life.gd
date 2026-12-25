@@ -77,6 +77,7 @@ func update(r,dt):
 	var s = r.state
 	Standing.update(r)
 	r.Contracts.update(r)
+	r.Cases.update(r)
 	if population<=0:
 		population=8
 		var counts=[0,0,0,0,0,0]

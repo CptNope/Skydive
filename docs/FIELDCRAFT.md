@@ -132,6 +132,26 @@ Every finished job also adds **12 trust**. Work for the Raiders costs 2 with eac
 
 If you anger a faction, it withdraws its job. Wardens stop asking for Raider kills once you are at peace with the Raiders.
 
+## Solve a camp attack
+
+A few minutes into a run, someone robs a camp while no player is near. Goods go missing, part of the camp is broken and the radio asks who did it. There are about four and a half minutes to find out before the trail goes cold.
+
+![A clue marked beside the Warden camp, with the case on the left](images/case.png)
+
+1. **Go to the camp.** Three clues lie within a short walk of the cabin, each marked **?** in every camera and on the **M** map.
+2. **Press E to examine them.** Two point to the attacker and one shows the reason. You need the attacker and the reason, so two clues can be enough.
+3. **Decide who hears about it.** Walk up to a member of either side and press **E**.
+
+| Choice | You get | What happens next |
+| --- | --- | --- |
+| Tell the victim | The same pay as [a job](#take-a-job) for the whole squad, and +8 trust | The attacker loses 10 trust in you. The victim hits back at the right camp |
+| Keep the attacker's secret | 6 scrap for each player and +10 trust with the attacker | The victim blames the only other camp and hits it |
+| Do nothing | Nothing | The victim guesses, and gets it wrong |
+
+The reasons are real. A camp steals the material it is short of, takes food from the Growers, or goes after your friends because it dislikes you. Raiders also rob out of plain greed. Stolen goods end up in the attacker's stores, and the victim has to rebuild.
+
+A faction that shoots on sight will not listen, so you may only have one choice.
+
 ## Faction settlements
 
 Press **M** to locate the Wardens (W), Growers (G) and Raiders (R). Each settlement row shows wood, stone, scrap, the number of items made and ten marks for construction progress. Click a row or press **V** to watch the crew at work.

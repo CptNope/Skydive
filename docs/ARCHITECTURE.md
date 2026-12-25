@@ -17,6 +17,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
 | [guide.gd](../scripts/guide.gd) | New-player tips, kept on each player's own computer and never sent to others | `TIPS`, `wants`, `watch`, `tick` |
+| [cases.gd](../scripts/cases.gd) | Camp attacks: motives, clues, who gets told and who hits back | `motives`, `open`, `examine`, `talk`, `strike` |
 | [contracts.gd](../scripts/contracts.gd) | Faction jobs: posting, progress, deliveries and squad pay | `post`, `deliver`, `progress`, `finish` |
 | [standing.gd](../scripts/standing.gd) | Trust, prices, who shoots at whom, allied help and war parties | `change`, `foes`, `rally`, `update` |
 | [camp_art.gd](../scripts/camp_art.gd) | Faction flags, workshop, stores, barricade and tower sprites | `setup` |
@@ -104,6 +105,10 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 ### Faction jobs
 
 `state.jobs` holds one dictionary per faction, or an empty one between jobs. Only the host changes it. Kills, thefts and deliveries call `Contracts` where they already happen, so progress needs no extra messages. Read jobs through `Contracts.of`, which copes with a host that has none.
+
+### Camp attacks
+
+`state.case` holds the open case, or an empty dictionary. `Cases.motives` lists only reasons that are true at that moment, from camp stores, food and standing. An attack waits until every player is at least 430 pixels away, which is farther than any camera shows. `state.strikes` queues the revenge that follows. Read cases through `Cases.of`, which copes with a host that has none.
 
 ## Save format
 

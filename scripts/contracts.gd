@@ -110,9 +110,18 @@ static func deliver(r,p,k):
 # Everyone in the squad is paid, whoever did the work. Better trust, better gear.
 static func finish(r,k):
 	var s=r.state
-	var rank=Standing.rate(s,k)
 	close(s,k,BREAK)
 	s.jobs_done[k]+=1
+	pay(r,k)
+	r.Beacon.announce(r,Standing.NAMES[k]+" / JOB DONE")
+	Standing.change(r,k,TRUST)
+	if k==2:
+		Standing.change(r,0,-2)
+		Standing.change(r,1,-2)
+
+static func pay(r,k):
+	var s=r.state
+	var rank=Standing.rate(s,k)
 	for p in s.players.values():
 		var bag=r.bags[p.slot]
 		match k:
@@ -128,8 +137,3 @@ static func finish(r,k):
 				r.message(p,bag.add_gun(p,r.rng,rank))
 		Gear.xp(p,10)
 		r.cue("radio",p.pos)
-	r.Beacon.announce(r,Standing.NAMES[k]+" / JOB DONE")
-	Standing.change(r,k,TRUST)
-	if k==2:
-		Standing.change(r,0,-2)
-		Standing.change(r,1,-2)

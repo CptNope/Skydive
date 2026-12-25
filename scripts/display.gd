@@ -66,6 +66,7 @@ const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const Standing = Life.Standing
 const Contracts = preload("res://scripts/contracts.gd")
+const Cases = preload("res://scripts/cases.gd")
 
 func load_art():
 	fx.setup(art)
@@ -358,6 +359,8 @@ func prompt(p):
 		if a.hp==0 and p.pos.distance_to(a.pos)<43: return "HOLD E  /  REVIVE"
 	for c in state.loot:
 		if p.pos.distance_to(map.pos(c))<=32: return "[E]  TAKE "+Gear.LOOT[state.loot[c]]
+	for clue in Cases.of(state).get("clues",[]):
+		if not clue[2] and p.pos.distance_to(map.pos(clue[0]))<=34: return "[E] EXAMINE THIS"
 	for c in state.plots:
 		if p.pos.distance_to(map.pos(c))<34:
 			return ("[E] TAKE GROWER CROP / -TRUST" if state.plots[c][2] else "[E] HARVEST") if state.plots[c][1]<=state.time else "GROWING %dS"%ceili(state.plots[c][1]-state.time)
@@ -367,6 +370,9 @@ func prompt(p):
 	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD FUSE"
 	for a in state.life.values():
 		if a.kind<3 and p.pos.distance_to(a.pos)<40 and p.trade<=0 and not Standing.hostile(state,a.kind):
+			match Cases.ear(state,a.kind):
+				1: return "[E] TELL THEM THE "+Cases.TITLES[state.case.by]+" DID IT"
+				2: return "[E] KEEP QUIET FOR %d SCRAP"%Cases.HUSH_SCRAP
 			var job=Contracts.of(state,a.kind)
 			var count=Contracts.carrying(state,p,a.kind)
 			if count>0: return "[E] GIVE %d %s / %d OF %d"%[count,Gear.MATERIALS[job.what],job.have,job.need]
@@ -635,7 +641,9 @@ func _draw():
 			ground()
 		fx.sky(self)
 		fx.action(self)
-		if screen=="play": scavenging()
+		if screen=="play":
+			scavenging()
+			clue_marks()
 		hud()
 		if screen=="play":
 			fx.status(self)
@@ -767,8 +775,21 @@ func atlas(p):
 		label(490,y,Contracts.PAY[k],GOLD)
 		var left=ceili(maxf(0.,job.until-state.time))
 		label(548,y,"%d:%02d"%[left/60,left%60],RED if left<60 else DIM)
-	label(281,253,"RADIO LOG",GOLD)
-	for i in mini(3,state.feed.size()): label(281,264+10*i,state.feed[i],DIM)
+	var case=Cases.of(state)
+	if case.is_empty():
+		label(281,253,"RADIO LOG",GOLD)
+		for i in mini(3,state.feed.size()): label(281,264+10*i,state.feed[i],DIM)
+		return
+	for clue in case.clues:
+		if not clue[2]: center(68+clue[0].x*4,84+clue[0].y*4,"?",IVORY)
+	var rest=ceili(maxf(0.,case.until-state.time))
+	label(281,253,"WHO HIT THE %s?"%Cases.TITLES[case.victim],GOLD)
+	label(548,253,"%d:%02d"%[rest/60,rest%60],RED if rest<60 else DIM)
+	label(281,264,"WHO",DIM)
+	label(305,264,Cases.TITLES[case.by] if Cases.who(case) else "UNKNOWN",Color(Life.COLORS[case.by]) if Cases.who(case) else IVORY)
+	label(362,264,"WHY",DIM)
+	label(386,264,Cases.reason(case) if Cases.found(case,Cases.MOTIVE) else "UNKNOWN",IVORY)
+	for i in mini(2,state.feed.size()): label(281,275+9*i,state.feed[i],DIM)
 
 # Jobs in progress, or offered by a camp close by.
 func job_list(p):
@@ -783,6 +804,34 @@ func job_list(p):
 		label(17,y+14,Standing.NAMES[k],Color(Life.COLORS[k]))
 		label(160-6*("%d/%d"%[job.have,job.need]).length(),y+14,"%d/%d"%[job.have,job.need],MINT if job.have>0 else GOLD)
 		y+=26
+	var case=Cases.of(state)
+	if case.is_empty(): return
+	var seen=case.clues.filter(func(c):return c[2]).size()
+	if seen==0 and p.pos.distance_to(map.pos(state.camps[case.victim].at))>420.: return
+	box(10,y,155,24,PANEL)
+	box(10,y,2,24,GOLD)
+	if Cases.solved(case):
+		label(17,y+4,Cases.TITLES[case.by]+" HIT THE "+Cases.TITLES[case.victim],GOLD)
+		label(17,y+14,"REPORT IT OR GET BRIBED",IVORY)
+	else:
+		label(17,y+4,"WHO HIT THE "+Cases.TITLES[case.victim]+"?",GOLD)
+		label(17,y+14,"CLUES EXAMINED",DIM)
+		label(142,y+14,"%d/3"%seen,MINT if seen else GOLD)
+
+# Clues lie on the ground and are marked in every camera.
+func clue_marks():
+	var hero=state.players[local_id]
+	for clue in Cases.of(state).get("clues",[]):
+		var at=map.pos(clue[0])
+		if clue[2] or hero.pos.distance_to(at)>(410 if spatial() else 700): continue
+		var spot=fx.project(self,at,0.)
+		if not Rect2(0,25,640,300).has_point(spot): continue
+		if not spatial():
+			for i in 4: box(spot.x-8+i*5,spot.y-2+(i%2)*4,3,2,Color("e9d9b0"))
+		var top=fx.project(self,at,.7)+Vector2(0,sin(elapsed*4.)*1.5)
+		box(top.x-6,top.y-6,12,13,DARK)
+		box(top.x-6,top.y+6,12,1,GOLD)
+		center(top.x+1,top.y-3,"?",GOLD)
 
 func search_fallen(p):
 	if not state.drops.has(loot_id): return

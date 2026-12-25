@@ -10,6 +10,7 @@ const MAG = 16
 const Beacon = preload("res://scripts/beacon.gd")
 const Standing = preload("res://scripts/standing.gd")
 const Contracts = preload("res://scripts/contracts.gd")
+const Cases = preload("res://scripts/cases.gd")
 const Vault = preload("res://scripts/vault.gd")
 var bags = {}
 var ecology = Life.new()
@@ -31,6 +32,7 @@ func _init(world_seed):
 	Beacon.init(state)
 	Standing.init(state)
 	Contracts.init(state)
+	Cases.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	Life.Settlement.setup(self)
 	ecology.populate(self)
@@ -424,6 +426,10 @@ func interact(p,dt):
 		Gear.xp(p,3)
 		state.loot.erase(c)
 		return
+	var clue=Cases.near(self,p)
+	if clue>=0:
+		Cases.examine(self,p,clue)
+		return
 	for c in state.plots:
 		if p.pos.distance_to(map.pos(c))<34:
 			var plot=state.plots[c]
@@ -469,6 +475,7 @@ func interact(p,dt):
 	for a in state.life.values():
 		if a.kind>2 or p.pos.distance_to(a.pos)>40 or p.trade>0 or Standing.hostile(state,a.kind): continue
 		p.trade=3.
+		if Cases.talk(self,p,a.kind): return
 		if Contracts.deliver(self,p,a.kind): return
 		if a.kind==0:
 			if p.bag[3]<1: message(p,"WARDEN NEEDS 1 CROP")
@@ -690,6 +697,7 @@ func unpack(data):
 	Beacon.init(state)
 	Standing.init(state)
 	Contracts.init(state)
+	Cases.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	map=Forest.new(state.seed)
 	map.apply_changes(state)

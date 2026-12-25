@@ -32,7 +32,7 @@ Press **M** and click a faction or press **V** to watch its crew at work. Switch
 
 ## Choose your friends
 
-Trade with the Wardens and help at their camp, and they will run to your next beacon defense. Keep killing Raiders and a war party comes looking for you. Every faction [remembers how the squad treats it](docs/FIELDCRAFT.md#earn-or-lose-trust) and [posts jobs](docs/FIELDCRAFT.md#take-a-job) that pay in gear and trust.
+Trade with the Wardens and help at their camp, and they will run to your next beacon defense. Keep killing Raiders and a war party comes looking for you. Every faction [remembers how the squad treats it](docs/FIELDCRAFT.md#earn-or-lose-trust) and [posts jobs](docs/FIELDCRAFT.md#take-a-job) that pay in gear and trust. When a camp is robbed, [find out who did it](docs/FIELDCRAFT.md#solve-a-camp-attack) and decide who gets to know.
 
 ![Trust meters, moods and current prices on the District page](docs/images/standing.png)
 
