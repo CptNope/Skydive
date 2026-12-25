@@ -90,6 +90,7 @@ Each faction remembers how the whole squad treats it. Press **M** to see the tru
 | Trade with them | +6 | +6 | +5, and −2 with the others |
 | Kill infected near their camp | +2 each | +2 each | +2 each |
 | Kill one of their enemies | +2 per Raider | +2 per Raider | +2 per Warden or Grower |
+| [Steal their fuel](PLAYING.md#escape-by-truck) | −25 | −25 | −25 |
 | Take or trample a Grower's crop | | −4 | |
 | Destroy one of their buildings | −10 | −10 | −10 |
 | Strike a member who is not hostile | −12 | −12 | −12 |

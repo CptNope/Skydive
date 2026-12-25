@@ -110,6 +110,21 @@ func play():
 	g.use_set(0)
 	check(await until(func():return theirs.job==job),"Guest could not wear a loadout")
 
+	# The truck is solid for guests too, and they can work on it.
+	var truck=host.state.truck
+	check(g.state.truck.at==truck.at and g.map.blocked.has(truck.at),"Guest has no truck")
+	var was=theirs.pos
+	theirs.pos=host.Truck.middle(truck)+Vector2(0,32)
+	theirs.bag[0]=maxi(theirs.bag[0],3)
+	g.set_physics_process(false)
+	for i in 6:
+		g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,8)
+		await create_timer(.05).timeout
+	g.steer.rpc_id(1,Vector2.ZERO,Vector2.RIGHT,0)
+	check(await until(func():return g.state.truck.parts>0 and g.state.truck.seen),"Guest could not fix the truck")
+	g.set_physics_process(true)
+	theirs.pos=was
+
 	# A steady minute of play decides how far the free allowance goes.
 	var frames=games.map(func(k):return k.peer.frames_out)
 	var ticks=host.frame_id

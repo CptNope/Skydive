@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## A second way out
+
+- An old truck stands somewhere in the outer forest. [Fix it, fuel it and drive out](docs/PLAYING.md#escape-by-truck) instead of calling the radio rescue.
+- Each camp holds one of the three fuel cans. Friends give theirs away, others sell it, and anyone can be robbed at the cost of trust.
+- The engine needs 30 seconds and draws every zombie nearby. Stay with it and patch it with scrap.
+- Runs saved earlier get a truck too.
+
 ## See an upgrade before you pay for it
 
 - Tune, refit and upgrade now show [what you will get](docs/ARMORY.md#match-the-elements) before you spend anything: the next element, mod or tier, what it does and the change in damage and magazine size.

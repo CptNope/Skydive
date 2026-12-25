@@ -37,6 +37,9 @@ static func start(r,p):
 	if s.hold>=0:
 		r.message(p,"RESCUE ALREADY CALLED")
 		return
+	if r.Truck.running(s):
+		r.message(p,"THE TRUCK IS RUNNING")
+		return
 	if s.ready_at>s.time:
 		r.message(p,"BEACON READY IN %dS"%ceili(s.ready_at-s.time))
 		return

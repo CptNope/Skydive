@@ -73,10 +73,11 @@ static func describe(s):
 	var event=s.get("event",{})
 	var p=s.players[1]
 	return {"seed":s.seed,"time":s.time,"kills":s.kills,"cells":s.cells,"lost":s.lost,"hold":s.hold,"level":p.get("lv",1),
-		"wave":event.get("wave",0) if not event.is_empty() else -1,"boss":event.get("boss",-1)>=0}
+		"wave":event.get("wave",0) if not event.is_empty() else -1,"boss":event.get("boss",-1)>=0,"truck":s.get("truck",{}).get("run",-1.)}
 
 static func objective(meta):
 	if meta.wave>=0: return "CINDERHORN" if meta.boss else "BEACON WAVE %d"%meta.wave
+	if meta.get("truck",-1.)>=0.: return "GUARD THE TRUCK" if meta.truck>0. else "GET IN THE TRUCK"
 	if meta.hold>0: return "RESCUE IN %dS"%ceili(meta.hold)
 	if meta.hold==0: return "GET TO THE RADIO"
 	if meta.lost>0: return "REPAIR A FUSE"

@@ -4,6 +4,7 @@ const Forest = preload("res://scripts/forest.gd")
 const SPAWN = Forest.BASE + Vector2(0,50)
 const IDLE = [Vector2.ZERO,Vector2.RIGHT,0]
 const Salvage=preload("res://scripts/salvage.gd")
+const Truck=preload("res://scripts/truck.gd")
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const MAG = 16
@@ -42,6 +43,7 @@ func _init(world_seed):
 	Cases.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	Life.Settlement.setup(self)
+	Truck.init(self)
 	ecology.populate(self)
 
 func join(id):
@@ -189,7 +191,7 @@ func zap(id,power,p):
 
 # The worker collects materials. The culprit answers to the owner.
 func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
-	if not map.terrain.has(c): return
+	if not map.terrain.has(c) or Truck.occupies(state,c): return
 	if state.builds.has(c):
 		hit_build(c,amount,worker,culprit)
 		return
@@ -448,6 +450,7 @@ func interact(p,dt):
 		Gear.xp(p,3)
 		state.loot.erase(c)
 		return
+	if Truck.use(self,p): return
 	var clue=Cases.near(self,p)
 	if clue>=0:
 		Cases.examine(self,p,clue)
@@ -525,6 +528,9 @@ func interact(p,dt):
 	if state.hold<0 and state.cells==3 and p.pos.distance_to(Forest.BASE)<65:
 		if not state.event.is_empty():
 			message(p,"FINISH THE BEACON DEFENSE")
+			return
+		if Truck.running(state):
+			message(p,"THE TRUCK IS RUNNING")
 			return
 		state.hold = 45.0
 		cue("radio",p.pos)
@@ -626,6 +632,15 @@ func mob_tick(id,z,dt):
 				hit_build(state.event.cell,3 if z.has("boss") else 1)
 				z.hit=0.88
 			return
+	# A running engine draws anything that is not already on top of somebody.
+	if Truck.running(state) and not siege and best>58:
+		victim={"pos":Truck.middle(state.truck)+Vector2(0,20)}
+		best=z.pos.distance_to(victim.pos)
+		if best<34:
+			if z.hit<=0:
+				Truck.hurt(self,[2.,1.,5.][z.kind])
+				z.hit=0.9
+			return
 	if best<19 and z.hit<=0:
 		if prey:
 			ecology.hit(self,prey,2.)
@@ -687,12 +702,13 @@ func tick(dt):
 	if timer<=0 and state.mobs.size()<52 and state.event.is_empty():
 		spawn()
 		var usual=maxf(0.7,2.25-state.time*0.012)
-		timer = (0.51 if state.hold>=0 else lerpf(4.5,usual,minf(1.,state.time/SETTLE)))/(1+0.50*(state.players.size()-1))
+		timer = (0.51 if state.hold>=0 or Truck.running(state) else lerpf(4.5,usual,minf(1.,state.time/SETTLE)))/(1+0.50*(state.players.size()-1))
 	for id in state.mobs.keys():
 		mob_tick(id,state.mobs[id],dt)
 	if not state.players.values().any(func(p):return p.hp>0):
 		state.result = "SIGNAL LOST"
-	elif state.hold>=0 and not map.scars.has(Forest.CENTER):
+	else: Truck.tick(self,dt)
+	if state.result=="" and state.hold>=0 and not map.scars.has(Forest.CENTER):
 		state.hold = maxf(0,state.hold-dt)
 		if state.hold==0 and state.players.values().any(func(p):return p.hp>0 and p.pos.distance_to(Forest.BASE)<92):
 			state.result = "EXTRACTED"
@@ -732,6 +748,7 @@ func unpack(data):
 	map=Forest.new(state.seed)
 	map.apply_changes(state)
 	Life.Settlement.setup(self)
+	Truck.init(self)
 	rng.state=data[2]
 	timer=data[3]
 	serial=data[4]
@@ -809,7 +826,7 @@ func build(id,c,i,remove):
 		cue("swing",p.pos,.82)
 		return
 	var old=state.builds.get(c,[-1])[0]
-	if map.objects.has(c) or (map.blocked.has(c) and old<0) or c==Forest.CENTER or state.plots.has(c) or state.loot.has(c):
+	if map.objects.has(c) or (map.blocked.has(c) and old<0) or c==Forest.CENTER or Truck.occupies(state,c) or state.plots.has(c) or state.loot.has(c):
 		message(p,"CLEAR THE TILE FIRST")
 		return
 	if old>=0 and not (i==8 or (old==6 and i==9) or (old==8 and i!=8)):

@@ -1,7 +1,7 @@
 extends Node
 # Local mix. The host sends event IDs and locations, never audio samples.
 const LOOPS=["birds","day","night","wind","rain","fire"]
-const CLIPS=["reload","rifle","swing","thunder","shotgun","heavy","click","metal","radio","moan","snarl","bite","death","roar","grunt","boar","deer","flee"]
+const CLIPS=["reload","rifle","swing","thunder","shotgun","heavy","click","metal","radio","moan","snarl","bite","death","roar","grunt","boar","deer","flee","engine"]
 # Frame order matches gear.gd. The pitch and report follow the equipped frame.
 const GUNS=[["rifle",1.0],["rifle",1.32],["shotgun",1.0],["heavy",0.8],["heavy",1.18],["rifle",0.79],["shotgun",1.32],["rifle",0.9]]
 const LEVELS=[0.,.25,.5,.75,1.]

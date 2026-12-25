@@ -80,6 +80,8 @@ static func rally(r,k):
 	var s=r.state
 	if k==1 or of(s,k)<ALLIED: return null
 	if not s.event.is_empty(): return r.map.pos(s.event.cell)
+	var t=s.get("truck",{})
+	if t.get("run",-1.)>=0.: return Vector2(t.at)*32.+Vector2(32,48)
 	return F.BASE if s.hold>0. else null
 
 static func quarry(s,pos):

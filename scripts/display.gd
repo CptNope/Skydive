@@ -80,13 +80,14 @@ const Life = preload("res://scripts/life.gd")
 const Standing = Life.Standing
 const Contracts = preload("res://scripts/contracts.gd")
 const Cases = preload("res://scripts/cases.gd")
+const Truck = preload("res://scripts/truck.gd")
 
 func load_art():
 	fx.setup(art)
 	preload("res://scripts/camp_art.gd").new().setup(art)
 	wardrobe.setup()
 	for f in 3: wardrobe.boss_frames.append(art["horn"+str(f)].get_image())
-	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","logo","ridge","radio","rock","hut","type"]
+	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","truck","loot8","logo","ridge","radio","rock","hut","type"]
 	for i in 6:
 		names.append("tile"+str(i))
 		if i<3:
@@ -323,6 +324,11 @@ func ground():
 	for c in state.loot:
 		if screen=="watch": break
 		items.append([map.pos(c)-camera,"loot"+str(state.loot[c])])
+	var truck=Truck.of(state)
+	if not truck.is_empty() and screen!="watch":
+		items.append([Truck.middle(truck)+Vector2(0,14)-camera,"truck"])
+		for c in truck.cans:
+			if c!=null: items.append([map.pos(c)-camera,"loot8"])
 	for group in ["players","mobs","life"]:
 		for id in state[group]:
 			items.append([shown[str(id)+group].round()-camera,group,state[group][id],id])
@@ -357,6 +363,8 @@ func ground():
 			if key=="radio":
 				draw_circle(p-Vector2(0,85),4,GOLD if state.hold<0 else MINT)
 				draw_circle(p-Vector2(0,85),10+sin(elapsed*6)*4,Color(1,0.6,0.25,0.18))
+			if key=="truck": truck_state(p,state.truck)
+			if key=="loot8": center(p.x,p.y-26,"FUEL",Truck.FUEL)
 			if key=="loot0":
 				center(p.x,p.y-26,"FUSE",GOLD)
 	for shot in state.shots:
@@ -370,6 +378,17 @@ func ground():
 		draw_arc(Forest.BASE-camera,92,0,TAU,64,MINT,2)
 		box(0,0,640,360,Color(0.1,0.04,0.22,0.13))
 
+
+# Smoke, lights and what is left of it, once the engine runs.
+func truck_state(p,truck):
+	if truck.run<0.: return
+	for i in 5:
+		var t=fposmod(elapsed*.8+i*.2,1.)
+		var size=roundf(2+t*5)
+		box(p.x-42-t*20,p.y-4-t*22,size,size,Color(.62,.6,.66,.5*(1.-t)))
+	draw_colored_polygon(PackedVector2Array([p+Vector2(34,-16),p+Vector2(98,-34),p+Vector2(98,8)]),Color(1,.92,.6,.16))
+	box(p.x-31,p.y-52,62,5,DARK)
+	box(p.x-30,p.y-51,60.*truck.hp/Truck.HEALTH,3,MINT if truck.hp>Truck.HEALTH*.4 else RED)
 
 func id_nearest(id):
 	return not close_bags.is_empty() and id==close_bags[0]
@@ -394,6 +413,8 @@ func prompt(p):
 		if a.hp==0 and p.pos.distance_to(a.pos)<43: return "HOLD E  /  REVIVE"
 	for c in state.loot:
 		if p.pos.distance_to(map.pos(c))<=32: return "[E]  TAKE "+Gear.LOOT[state.loot[c]]
+	var truck=Truck.prompt(state,p)
+	if truck!="" and not (p.notice>0 and p.msg!="" and Truck.near(state,p.pos)): return truck
 	for clue in Cases.of(state).get("clues",[]):
 		if not clue[2] and p.pos.distance_to(map.pos(clue[0]))<=34: return "[E] EXAMINE THIS"
 	for c in state.plots:
@@ -412,12 +433,12 @@ func prompt(p):
 			var count=Contracts.carrying(state,p,a.kind)
 			if count>0: return "[E] GIVE %d %s / %d OF %d"%[count,Gear.MATERIALS[job.what],job.have,job.need]
 			return ["[E] CROP FOR AMMO","[E] SCRAP FOR FOOD","[E] %d SCRAP FOR A GUN"%Standing.GUN_PRICE][a.kind]
-	if state.cells==3 and state.hold<0 and p.pos.distance_to(Forest.BASE)<65:
+	if state.cells==3 and state.hold<0 and not Truck.running(state) and p.pos.distance_to(Forest.BASE)<65:
 		return "[E]  START RADIO"
 	if p.notice>0 and p.msg.length()<=32: return p.msg
 	if not close_bags.is_empty() and state.drops.has(close_bags[0]):
 		return "[E] LOOT %s / [Z] LOOK"%Salvage.NAMES[state.drops[close_bags[0]][1]]
-	if state.event.is_empty() and state.hold<0 and state.ready_at<=state.time:
+	if state.event.is_empty() and state.hold<0 and not Truck.running(state) and state.ready_at<=state.time:
 		for c in state.builds:
 			if state.builds[c][0]==4 and p.pos.distance_to(map.pos(c))<66:
 				return "[G] DEFEND FIRE / RELIC REWARD"
@@ -473,6 +494,8 @@ func small_hud(p):
 	if state.hold>=0: mission = "SURVIVE  %02dS"%ceili(state.hold) if state.hold>0 else "GET TO THE RADIO"
 	if state.lost>0: mission="REPAIR FUSE AT RADIO"
 	if map.scars.has(Forest.CENTER): mission="REBUILD RADIO"
+	var plan=Truck.words(state,p)
+	if plan!="": mission=plan
 	if state.event.is_empty() or screen!="play":
 		box(239,10,162,32,PANEL)
 		center(320,16,mission,GOLD)
@@ -523,6 +546,15 @@ func district(p):
 		if state.loot.get(c,-1)==0:
 			box(557+c.x*1.37,12+c.y*1.37,5,5,GOLD)
 			marker(map.pos(c),GOLD)
+	var truck=Truck.of(state)
+	if truck.get("seen",false):
+		var at=Truck.middle(truck)
+		box(555+at.x/32*1.37,12+at.y/32*1.37,6,4,Truck.COLOR)
+		marker(at,Truck.COLOR)
+		for c in truck.cans:
+			if c==null: continue
+			box(557+c.x*1.37,12+c.y*1.37,4,4,Truck.FUEL)
+			if Truck.begun(truck): marker(map.pos(c),Truck.FUEL)
 	if state.cells==3 or state.lost>0 or map.scars.has(Forest.CENTER): marker(Forest.BASE,MINT)
 	for a in state.players.values():
 		var q = map.cell(a.pos)
@@ -915,6 +947,12 @@ func atlas_map():
 			if Life.Settlement.own(state,c,k): box(66+c.x*4,85+c.y*4,4,4,col)
 		box(pt.x-4,pt.y-4,9,9,DARK)
 		center(pt.x,pt.y-3,Life.NAMES[k][0],col)
+	var truck=Truck.of(state)
+	if truck.get("seen",false):
+		box(64+truck.at.x*4,83+truck.at.y*4,13,9,DARK)
+		box(65+truck.at.x*4,84+truck.at.y*4,11,7,Truck.COLOR)
+		for c in truck.cans:
+			if c!=null: box(65+c.x*4,84+c.y*4,6,6,Truck.FUEL)
 	for clue in Cases.of(state).get("clues",[]):
 		if not clue[2]: center(68+clue[0].x*4,84+clue[0].y*4,"?",IVORY)
 
@@ -1174,7 +1212,7 @@ func book():
 			hint="CHANGE WITH ARROWS   /   R PRESETS   /   F10 EXPORT PNG   /   P CLOSE"
 		3:
 			atlas(p)
-			hint="V OR CLICK A FACTION TO WATCH LIVE   /   GOLD FUSES   /   WHITE TEAM"
+			hint="V OR CLICK A FACTION TO WATCH LIVE   /   GOLD FUSES   /   BLUE TRUCK"
 	box(65,295,510,1,Color("49485c"))
 	label(65,304,hint,DIM)
 	if book_tab==4:

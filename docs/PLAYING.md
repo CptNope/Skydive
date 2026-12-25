@@ -37,6 +37,25 @@ Attacks on the three camps and campfire defenses keep their own schedule. Stay c
 4. **Restore the signal.** With three fuses collected, press **E** near the intact radio. The 45-second countdown starts. A destroyed radio pauses it until repaired.
 5. **Extract.** At zero, at least one living teammate must be inside the radio ring. If everyone is outside, move back into the ring. If everyone goes down, the run ends with Signal Lost.
 
+### Escape by truck
+
+![Guarding the truck while its engine warms up](images/truck.png)
+
+The radio is not the only way out. An old pickup stands somewhere in the outer forest. It appears on your map in blue once you come close, or after two and a half minutes. You need no fuses for it.
+
+1. **Fix it** with 12 scrap. You can bring it in several trips, and anyone in the squad can add some.
+2. **Find three cans of fuel.** Each of the three camps has one beside its cabin.
+3. **Start the engine and guard it.** It takes 30 seconds, and the clock only runs while someone stays close. The noise draws zombies to the truck. Press **E** to patch it with one scrap at a time.
+4. **Get in.** The truck leaves as soon as every living survivor is beside it, or 12 seconds after the first one is ready.
+
+| Where you stand with the camp | What a can costs |
+| --- | --- |
+| Friendly or allied | Nothing |
+| Neutral or wary, and you have 8 scrap | 8 scrap, and they like you a little more |
+| Hostile, or you are short of scrap | 25 [trust](FIELDCRAFT.md#earn-or-lose-trust) |
+
+If the truck takes too much damage, the engine dies. The fuel is kept, but it needs four more scrap and a fresh start. Allied Wardens and Raiders come to help while it runs. You can only use one way out at a time: the truck will not start during a radio rescue or a campfire defense.
+
 ### Repair a broken objective
 
 If you destroy a fuse with the harvesting tool, return to the central foundation and press **E** for each lost fuse. If the tower falls, have standing players step off the center tile, stay nearby and press **E** to rebuild. Neither repair consumes materials. Press again after each interaction and check the mission text.

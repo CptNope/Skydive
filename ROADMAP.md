@@ -8,7 +8,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 
 | Area | Available | Current limit |
 | --- | --- | --- |
-| Survival | Seeded districts, six cabins, rescue, campfire waves and Cinderhorn | One district and one main escape route |
+| Survival | Seeded districts, six cabins, rescue, campfire waves and Cinderhorn | One district. Two ways out, by [radio](docs/PLAYING.md#your-first-goals) or [truck](docs/PLAYING.md#escape-by-truck) |
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |

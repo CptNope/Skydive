@@ -159,6 +159,20 @@ func panels():
 		await look(goal[2])
 		check(has(goal[2]),who+" does not say "+goal[2])
 	quiet()
+	# The truck: every goal and prompt it can show.
+	var truck=s.truck.duplicate(true)
+	for state in [[0,0,-1.,100.],[2,5,-1.,100.],[3,12,-1.,100.],[3,12,30.,100.],[3,12,30.,20.],[3,12,0.,100.]]:
+		for at in [g.Truck.middle(truck)+Vector2(0,32),g.map.pos(truck.cans[1]),g.Run.SPAWN]:
+			for time in [600.,603.,606.]:
+				s.truck.merge({"fuel":state[0],"parts":state[1],"run":state[2],"hp":state[3],"seen":true},true)
+				s.time=time
+				p.pos=at
+				p.bag[0]=9
+				await look("truck %s"%[state])
+	s.truck=truck
+	s.time=5999.
+	p.pos=g.Run.SPAWN
+	quiet()
 
 func messages():
 	quiet()
