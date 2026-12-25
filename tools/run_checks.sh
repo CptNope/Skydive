@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 godot="${GODOT:-godot}"
 "$godot" --headless --path . --import >/dev/null 2>&1
 failed=0
-for name in saves runs gear drops scavenge settlements; do
+for name in saves runs gear drops scavenge settlements factions; do
 	echo "== $name"
 	output="$("$godot" --headless --path . --script "res://tools/check_$name.gd" 2>&1)"
 	code=$?

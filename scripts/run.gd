@@ -8,6 +8,7 @@ const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
 const MAG = 16
 const Beacon = preload("res://scripts/beacon.gd")
+const Standing = preload("res://scripts/standing.gd")
 const Vault = preload("res://scripts/vault.gd")
 var bags = {}
 var ecology = Life.new()
@@ -27,6 +28,7 @@ func _init(world_seed):
 		"cells":0,"hold":-1.0,"result":"","kills":0,"shots":[],"blood":[],"life":{},"feed":[],"builds":{},"build_rev":0,"lost":0,"food":2,"stolen":0,"plots":{},"version":0,"broken":PackedByteArray()}
 	state.broken.resize(Forest.N*Forest.N)
 	Beacon.init(state)
+	Standing.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	Life.Settlement.setup(self)
 	ecology.populate(self)
@@ -163,6 +165,7 @@ func zap(id,power,p):
 	if p!=null:
 		state.kills+=1
 		p.kills+=1
+		Standing.defended(self,z.pos)
 		Gear.xp(p,4)
 		if p.trait==6: p.hp=mini(100,p.hp+3)
 	state.blood.append([z.pos,state.time])
@@ -171,13 +174,15 @@ func zap(id,power,p):
 	if rng.randf()<0.26 and not state.loot.has(c):
 		state.loot[c]=[1,1,2,4,4,5,7][rng.randi_range(0,6)]
 
-func strike_cell(c,amount,tool=false,worker=null):
+# The worker collects materials. The culprit answers to the owner.
+func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
 	if not map.terrain.has(c): return
 	if state.builds.has(c):
-		hit_build(c,amount,worker)
+		hit_build(c,amount,worker,culprit)
 		return
 	if tool:
 		if state.plots.has(c):
+			if culprit!=null and state.plots[c][2]: Standing.change(self,1,-4)
 			state.plots.erase(c)
 			return
 		if state.loot.has(c):
@@ -189,7 +194,7 @@ func strike_cell(c,amount,tool=false,worker=null):
 			return
 		for id in state.life:
 			if map.cell(state.life[id].pos)==c:
-				ecology.hit(self,id,4)
+				ecology.hit(self,id,4,culprit)
 				return
 	c=map.owners.get(c,c)
 	if map.scars.has(c) or (not tool and not map.objects.has(c)): return
@@ -239,7 +244,7 @@ func fight(p,melee):
 		for group in ["mobs","life"]:
 			for id in state[group]:
 				var a=state[group][id]
-				if group=="life" and a.kind in [0,1,5]: continue
+				if group=="life" and (a.kind==5 or (a.kind<3 and not Standing.hostile(state,a.kind))): continue
 				var diff=a.pos-p.pos
 				var dist=diff.length()
 				if melee:
@@ -251,7 +256,7 @@ func fight(p,melee):
 		if not melee:
 			state.shots.append([p.pos,p.pos+dir*reach,state.time,Gear.TINT[g[2]]])
 		if hits.is_empty() and reach<max_range:
-			strike_cell(map.cell(impact),2. if melee else p.stats[0])
+			strike_cell(map.cell(impact),2. if melee else p.stats[0],false,null,p)
 		for hit in hits:
 			var id=hit[0]
 			var power=(4.0 if p.job==6 else 2.0) if melee else p.stats[0]
@@ -370,7 +375,7 @@ func skill(p):
 			if p.skill==0:
 				for id in state.life.keys():
 					var a=state.life[id]
-					if a.kind==2 and a.pos.distance_to(p.pos)<145: ecology.hit(self,id,6.,p)
+					if Standing.hostile(state,a.kind) and a.pos.distance_to(p.pos)<145: ecology.hit(self,id,6.,p)
 		1:
 			for a in state.players.values():
 				if a.hp>0 and a.pos.distance_to(p.pos)<200: a.hp=mini(100,a.hp+50)
@@ -422,6 +427,7 @@ func interact(p,dt):
 			if state.time<plot[1]:
 				message(p,"GROWING  %dS"%ceili(plot[1]-state.time))
 				return
+			if plot[2]: Standing.change(self,1,-4)
 			state.plots.erase(c)
 			p.bag[3 if plot[0]==0 else 1]+=6 if p.job==5 else 3
 			p.bag[4]+=2
@@ -456,19 +462,29 @@ func interact(p,dt):
 		message(p,"FUSE REBUILT")
 		return
 	for a in state.life.values():
-		if p.pos.distance_to(a.pos)>40 or a.kind>1 or p.trade>0: continue
+		if a.kind>2 or p.pos.distance_to(a.pos)>40 or p.trade>0 or Standing.hostile(state,a.kind): continue
 		p.trade=3.
 		if a.kind==0:
 			if p.bag[3]<1: message(p,"WARDEN NEEDS 1 CROP")
 			else:
 				p.bag[3]-=1
-				p.reserve+=60
-				message(p,"TRADED FOR 60 ROUNDS")
+				var rounds=Standing.ROUNDS[Standing.rate(state,0)]
+				p.reserve+=rounds
+				message(p,"TRADED FOR %d ROUNDS"%rounds)
+				Standing.traded(self,0)
+		elif a.kind==2:
+			if p.bag[0]<Standing.GUN_PRICE: message(p,"RAIDER WANTS %d SCRAP"%Standing.GUN_PRICE)
+			else:
+				p.bag[0]-=Standing.GUN_PRICE
+				message(p,"BOUGHT "+bags[p.slot].add_gun(p,rng))
+				Standing.traded(self,2)
 		elif state.food>0 and p.bag[0]>=1:
 			p.bag[0]-=1
 			state.food-=1
-			p.bag[3]+=2
-			message(p,"TRADED FOR 2 CROPS")
+			var crops=Standing.CROPS[Standing.rate(state,1)]
+			p.bag[3]+=crops
+			message(p,"TRADED FOR %d CROP%s"%[crops,"" if crops==1 else "S"])
+			Standing.traded(self,1)
 		else: message(p,"NEED 1 SCRAP AND FARM STOCK")
 		return
 	if state.hold<0 and state.cells==3 and p.pos.distance_to(Forest.BASE)<65:
@@ -666,6 +682,7 @@ func unpack(data):
 		if not Looks.valid(survivor.get("style",null)):
 			survivor.style=Looks.fresh(survivor.slot)
 	Beacon.init(state)
+	Standing.init(state)
 	state.merge({"sounds":[],"sound_id":0})
 	map=Forest.new(state.seed)
 	map.apply_changes(state)
@@ -710,7 +727,7 @@ func structure(c,type,hp=0):
 	state.build_rev+=1
 	map.build_rev=state.build_rev
 
-func hit_build(c,amount,worker=null):
+func hit_build(c,amount,worker=null,culprit=worker):
 	var a=state.builds[c]
 	if a[0]==6: return
 	a[1]-=amount
@@ -722,7 +739,9 @@ func hit_build(c,amount,worker=null):
 		worker.bag[0]+=t[3]
 		message(worker,"MATERIALS RECOVERED")
 	structure(c,6 if a[0]==9 else -1)
-	if a.size()>2: Life.Settlement.recount(self,a[2])
+	if a.size()>2:
+		if culprit!=null: Standing.change(self,a[2],-10)
+		Life.Settlement.recount(self,a[2])
 
 func occupied(c):
 	var at=map.pos(c)

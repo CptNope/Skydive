@@ -71,12 +71,41 @@ Stand on an empty tile or garden bed before sowing. Each harvest gives three uni
 
 ## Neighbors and wildlife
 
-- **Wardens** defend the district. Press E nearby to exchange one crop for 60 reserve rounds.
-- **Growers** plant and harvest their own fields. Give one scrap for two crops while the faction has stock. Check **M** for the current stock. Trades have a short cooldown.
-- **Raiders** take ammunition, weapon caches and salvage. They attack other factions and players. A player who kills a Raider receives two scrap. Search the bag with **Z** for the Raider's exact gun and wearables.
+- **Wardens** defend the district. Press E nearby to exchange one crop for reserve rounds, 60 to begin with.
+- **Growers** plant and harvest their own fields. Give one scrap for crops, two to begin with, while the faction has stock. Check **M** for the current stock. Trades have a short cooldown.
+- **Raiders** take ammunition, weapon caches and salvage. They attack other factions, and players until you [make peace](#earn-or-lose-trust). A player who kills a Raider receives two scrap. Search the bag with **Z** for the Raider's exact gun and wearables.
 - **Deer** flee danger. **Boars** can charge when cornered. A player hunt yields two meat, or four with Hunter.
 
 The district continues simulating outside the camera. Check the map's radio log when you hear fighting or arrive at an empty cache.
+
+## Earn or lose trust
+
+Each faction remembers how the whole squad treats it. Press **M** to see the trust meter, its mood and what a trade costs right now.
+
+![The District page with trust meters and current prices for all three factions](images/standing.png)
+
+| What you do | Wardens | Growers | Raiders |
+| --- | --- | --- | --- |
+| Trade with them | +6 | +6 | +5, and −2 with the others |
+| Kill infected near their camp | +2 each | +2 each | +2 each |
+| Kill one of their enemies | +2 per Raider | +2 per Raider | +2 per Warden or Grower |
+| Take or trample a Grower's crop | | −4 | |
+| Destroy one of their buildings | −10 | −10 | −10 |
+| Strike a member who is not hostile | −12 | −12 | −12 |
+| Kill a member | −25, or −4 if hostile | −25, or −4 if hostile | −4 if hostile, otherwise −25 |
+
+| Mood | From | What changes |
+| --- | --- | --- |
+| Allied | 60 | Best prices: 100 rounds or four crops. Wardens and Raiders run to your beacon defense and to the radio during the rescue |
+| Friendly | 25 | 80 rounds or three crops |
+| Neutral | −9 | 60 rounds or two crops |
+| Wary | −10 | 40 rounds or one crop |
+| Hostile | −30, or −10 for Raiders | No trade. They shoot on sight, and so can you |
+| Vendetta | −60 | War parties of up to three hunt the squad every minute or two |
+
+Raiders start at −30. Helping at their camp when it is overrun is the safest way to bring them to −9. After that they stop shooting and sell a random gun for four scrap. They still take unguarded caches.
+
+Bullets pass by anyone who is not hostile, so crossfire cannot start a war. The harvesting tool on **X** does hit them. Damage caused by the infected is never blamed on you. Anger slowly cools when you leave a faction alone. Goodwill does not fade. Trust is saved with the world.
 
 ## Faction settlements
 

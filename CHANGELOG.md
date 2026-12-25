@@ -4,6 +4,14 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Factions remember
+
+- Wardens, Growers and Raiders now keep track of [how the squad treats them](docs/FIELDCRAFT.md#earn-or-lose-trust). Trades, camp defense, theft and attacks all count. The District page shows trust, mood and current prices.
+- Allies give better prices and run to your beacon defense and the rescue. A vendetta sends war parties after you, with a warning.
+- Raiders can be won over. At peace they stop shooting and sell guns.
+- Taking a Grower's crop now costs trust, and the prompt says so.
+- Worlds from earlier saves start with the usual moods.
+
 ## Saved co-op worlds
 
 - The host can save a co-op world with F5 or from the squad menu. It keeps every survivor who joined, with their gear and level, including friends who already left.
