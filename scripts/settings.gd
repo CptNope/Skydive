@@ -1,10 +1,14 @@
 extends RefCounted
 # Each player's own choices, kept beside their saves and never sent to anyone.
 const Vault=preload("res://scripts/vault.gd")
+const Controls=preload("res://scripts/controls.gd")
 # The key each action was written for. Rebinding maps another key onto it.
 const ACTIONS=[["MOVE UP",KEY_W],["MOVE LEFT",KEY_A],["MOVE DOWN",KEY_S],["MOVE RIGHT",KEY_D],["SPRINT",KEY_SHIFT],["USE AND LOOT",KEY_E],
 	["DODGE",KEY_T],["RELOAD",KEY_R],["MEDKIT",KEY_Q],["SKILL",KEY_F],["HARVEST",KEY_X],["MELEE",KEY_SPACE],["START DEFENSE",KEY_G],
 	["BUILD",KEY_B],["LOOK IN A BAG",KEY_Z],["CAMERA",KEY_V],["FIELD KIT",KEY_TAB],["MAP",KEY_M]]
+# The same for a controller. Triggers and buttons can trade places.
+const PADS=[["FIRE",Controls.RT],["MELEE",Controls.LT],["USE AND LOOT",JOY_BUTTON_A],["DODGE",JOY_BUTTON_B],["RELOAD",JOY_BUTTON_X],["SKILL",JOY_BUTTON_Y],["MEDKIT",JOY_BUTTON_LEFT_SHOULDER],
+	["HARVEST",JOY_BUTTON_RIGHT_SHOULDER],["SPRINT",JOY_BUTTON_LEFT_STICK],["START DEFENSE",JOY_BUTTON_DPAD_UP],["LOOK IN A BAG",JOY_BUTTON_DPAD_DOWN],["CAMERA",JOY_BUTTON_DPAD_LEFT],["BUILD",JOY_BUTTON_DPAD_RIGHT],["FIELD KIT",JOY_BUTTON_BACK]]
 const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE TEXT","CHANGE KEYS"]
 const ABOUT=["GUNS, ZOMBIES AND FOOTSTEPS","BIRDS, WIND, RAIN AND FIRE","TURN EVERYTHING OFF AT ONCE","WEATHER, GLOW AND DARK NIGHTS","BENDS SHOTS TOWARD ENEMIES ON A CONTROLLER OR TOUCH SCREEN",
 	"BIGGER MENUS, PROMPTS, WARNINGS AND FIELD KIT","CHOOSE A KEY FOR EVERY ACTION"]
@@ -20,9 +24,11 @@ var scenery=true
 var assist=true
 var large=false
 var binds={}
+var buttons={}
 
 func _init():
 	reset_keys()
+	reset_buttons()
 	# Text this small is hard to read on a phone, so they start with large text.
 	large=["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k))
 	var config=ConfigFile.new()
@@ -33,21 +39,25 @@ func _init():
 	for k in ["muted","scenery","assist","large"]:
 		var v=config.get_value("play",k,get(k))
 		if v is bool: set(k,v)
-	var saved=config.get_value("play","keys",{})
-	if not saved is Dictionary: return
-	# Take the whole layout or none of it, so two actions never share a key.
-	var next=binds.duplicate()
+	binds=layout(config.get_value("play","keys",{}),binds,func(k):return not k in FIXED and name_of(k)!="")
+	buttons=layout(config.get_value("play","buttons",{}),buttons,func(b):return Controls.NAMES.has(b))
+
+# The whole saved layout or none of it, so two actions never share a key.
+static func layout(saved,standard,allowed):
+	if not saved is Dictionary: return standard
+	var next=standard.duplicate()
 	for code in saved:
-		if not binds.has(code) or not saved[code] is int or saved[code] in FIXED or name_of(saved[code])=="": return
+		if not standard.has(code) or not saved[code] is int or not allowed.call(saved[code]): return standard
 		next[code]=saved[code]
 	var seen={}
 	for code in next.values(): seen[code]=true
-	if seen.size()==next.size(): binds=next
+	return next if seen.size()==next.size() else standard
 
 func store():
 	var config=ConfigFile.new()
 	for k in ["effects","ambience","muted","scenery","assist","large"]: config.set_value("play",k,get(k))
 	config.set_value("play","keys",binds)
+	config.set_value("play","buttons",buttons)
 	return config.save(Vault.root+"settings.cfg")==OK
 
 func apply(g):
@@ -56,6 +66,7 @@ func apply(g):
 	g.mixer.muted=muted
 	g.fx.effects=scenery
 	g.pads.assist=assist
+	g.pads.buttons=buttons
 
 # F6, F7, F8 and L change the same things during play.
 func keep(g):
@@ -75,6 +86,18 @@ func value(row):
 		5: return "ON" if large else "OFF"
 	return ""
 
+# The last row opens the list for whatever is being used. Fingers have none.
+static func row(i,device):
+	return "CHANGE BUTTONS" if i==6 and device==1 else ROWS[i]
+
+static func about(i,device):
+	if i<0 or i>=ROWS.size(): return ""
+	return "CHOOSE A BUTTON FOR EVERY ACTION" if i==6 and device==1 else ABOUT[i]
+
+func layout_name(device):
+	if device==2: return "NOT FOR TOUCH"
+	return "CUSTOM" if (custom_buttons() if device==1 else custom()) else "STANDARD"
+
 func change(g,row,step):
 	match row:
 		0: effects=posmod(effects+step,5)
@@ -93,6 +116,20 @@ func reset_keys():
 
 func custom():
 	return binds.keys().any(func(k):return binds[k]!=k)
+
+func reset_buttons():
+	for a in PADS: buttons[a[1]]=a[1]
+
+func custom_buttons():
+	return buttons.keys().any(func(b):return buttons[b]!=b)
+
+func bind_button(usual,pressed):
+	if not Controls.NAMES.has(pressed): return false
+	for other in buttons:
+		if buttons[other]==pressed: buttons[other]=buttons[usual]
+	buttons[usual]=pressed
+	store()
+	return true
 
 static func name_of(code):
 	return OS.get_keycode_string(code).to_upper()

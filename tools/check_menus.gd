@@ -73,7 +73,7 @@ func _initialize():
 	quit(1 if errors else 0)
 
 func titles(who):
-	for screen in ["menu","help","host","join","connecting","settings"]+(["keys"] if g.pads.device==0 else []):
+	for screen in ["menu","help","host","join","connecting","settings"]+[["keys"],["pads"],[]][g.pads.device]:
 		g.page(screen)
 		await menu(screen+", "+who)
 		if screen in ["menu","host","join","settings"]:

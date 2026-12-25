@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Your own controller buttons
+
+- [Change any controller button](docs/PLAYING.md#change-buttons), triggers included, from the settings screen and without touching the keyboard.
+- Prompts, tips and the Field Guide show the buttons you chose.
+- A trigger held while a page opens or closes must be pulled again, the same as every other button.
+
 ## A gentler first minute
 
 - The [first minute](docs/PLAYING.md#the-first-minute) gives new players time to learn the controls. The first zombie appears after ten seconds and the others follow slowly, reaching the usual pace after a minute.

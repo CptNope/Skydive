@@ -3,6 +3,7 @@ extends SceneTree
 const Vault=preload("res://scripts/vault.gd")
 const Pads=preload("res://scripts/controls.gd")
 const Guide=preload("res://scripts/guide.gd")
+const Settings=preload("res://scripts/settings.gd")
 var errors=0
 var g
 var p
@@ -88,13 +89,14 @@ func _initialize():
 	words()
 	controller()
 	await controller_menus()
+	await remapping()
 	fingers()
 	await finger_menus()
 	switching()
 	g.page("menu")
 	g.reset_net()
 	for i in 4: Vault.erase(Vault.path(i))
-	DirAccess.remove_absolute(Vault.root+"guide.cfg")
+	for name in ["settings.cfg","guide.cfg"]: DirAccess.remove_absolute(Vault.root+name)
 	DirAccess.remove_absolute(Vault.root)
 	print("Control failures ",errors)
 	quit(1 if errors else 0)
@@ -109,10 +111,10 @@ func words():
 			if device: check(not ["[E]","[I]","[M]","[F5]","[X] TO HARVEST","MOUSE"].any(func(k):return k in text),"Keyboard tip shown: "+text)
 	for row in Pads.LINES.values():
 		check(row.size()==2,"Missing wording")
-		for text in row: for l in text: check(l in g.CHARS,"No letter "+l)
+		for text in row: for l in g.pads.fill(text): check(l in g.CHARS,"No letter "+l)
 	check(Pads.HELP[1].size()==16 and Pads.HELP[2].size()==16,"Field guide rows")
 	g.pads.device=1
-	check(g.pads.say("[E] LOOT WALKER / [Z] LOOK")=="[A] LOOT WALKER / [DOWN] LOOK","Controller prompt")
+	if not g.prefs.custom_buttons(): check(g.pads.say("[E] LOOT WALKER / [Z] LOOK")=="[A] LOOT WALKER / [DOWN] LOOK","Controller prompt")
 	g.pads.device=2
 	check(g.pads.say("[E] LOOT WALKER / [Z] LOOK")=="[USE] LOOT WALKER","Touch prompt")
 	g.pads.device=0
@@ -265,6 +267,142 @@ func controller_menus():
 	tap_pad(JOY_BUTTON_X)
 	check(g.address=="KZAB","Delete a letter")
 	g.page("menu")
+
+# Choose a new button the way a player would.
+func rebind(row,button):
+	g.selected=row
+	g.elapsed+=1.
+	tap_pad(JOY_BUTTON_A)
+	check(g.binding==row,"Row %d is not waiting"%row)
+	if button>=Pads.LT:
+		var a=JOY_AXIS_TRIGGER_LEFT if button==Pads.LT else JOY_AXIS_TRIGGER_RIGHT
+		axis(a,1.)
+		axis(a,0.)
+	else: tap_pad(button)
+	check(g.binding<0,"Still waiting after a press")
+
+func remapping():
+	fresh()
+	g.pads.use(g,1)
+	tap_pad(JOY_BUTTON_START)
+	g.open_settings()
+	await draw()
+	g.selected=6
+	tap_pad(JOY_BUTTON_A)
+	await draw()
+	check(g.screen=="pads" and g.buttons.size()==16,"Button list")
+	var b=g.prefs.buttons
+	# Fire and harvest trade places, and dodge goes to a free button.
+	rebind(0,JOY_BUTTON_RIGHT_SHOULDER)
+	check(b[Pads.RT]==JOY_BUTTON_RIGHT_SHOULDER and b[JOY_BUTTON_RIGHT_SHOULDER]==Pads.RT,"Buttons did not swap")
+	rebind(3,JOY_BUTTON_RIGHT_STICK)
+	check(b[JOY_BUTTON_B]==JOY_BUTTON_RIGHT_STICK,"Free button")
+	rebind(1,Pads.LT)
+	check(b[Pads.LT]==Pads.LT,"The same button again")
+	rebind(2,JOY_BUTTON_START)
+	check(b[JOY_BUTTON_A]==JOY_BUTTON_A and g.status=="" and g.screen=="pads","Menu did not cancel")
+	rebind(2,JOY_BUTTON_GUIDE)
+	check(b[JOY_BUTTON_A]==JOY_BUTTON_A and g.status!="","A button without a name")
+	# While waiting, the stick stays put and keys other than Escape do nothing.
+	g.elapsed+=1.
+	g.selected=4
+	tap_pad(JOY_BUTTON_A)
+	axis(JOY_AXIS_LEFT_Y,1.)
+	g.elapsed+=1.
+	g.pads.tick(g)
+	check(g.selected==4 and g.binding==4,"The list moved while waiting")
+	axis(JOY_AXIS_LEFT_Y,0.)
+	var e=InputEventKey.new()
+	e.keycode=KEY_J
+	e.pressed=true
+	g._input(e)
+	check(g.binding==4 and not g.prefs.custom(),"A key became a button")
+	e=e.duplicate()
+	e.keycode=KEY_ESCAPE
+	g._input(e)
+	check(g.binding<0 and g.screen=="pads","Escape did not cancel")
+	# Every action always has a button of its own.
+	seed(5)
+	for i in 400: g.prefs.bind_button(Settings.PADS.pick_random()[1],Pads.NAMES.keys().pick_random())
+	var seen={}
+	for v in b.values(): seen[v]=true
+	check(seen.size()==Settings.PADS.size(),"Two actions share a button")
+	for a in Settings.PADS: check(g.pads.action(b[a[1]])==a[1],"Lost "+a[0])
+	g.prefs.reset_buttons()
+	g.prefs.bind_button(Pads.RT,JOY_BUTTON_RIGHT_SHOULDER)
+	g.prefs.bind_button(JOY_BUTTON_B,JOY_BUTTON_RIGHT_STICK)
+	g.prefs.bind_button(JOY_BUTTON_A,Pads.LT)
+	g.prefs.bind_button(JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_X)
+	check(Settings.new().buttons==b,"Not remembered")
+	# In play the new buttons work and the old ones do not.
+	fresh()
+	g.pads.use(g,1)
+	pad(JOY_BUTTON_RIGHT_SHOULDER)
+	play(20)
+	check(p.clip<=14,"Holding the new fire button, clip %d"%p.clip)
+	pad(JOY_BUTTON_RIGHT_SHOULDER,false)
+	var clip=p.clip
+	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
+	play(20)
+	check(p.clip==clip,"The old trigger still fires")
+	axis(JOY_AXIS_TRIGGER_RIGHT,0.)
+	tap_pad(JOY_BUTTON_B)
+	play(2)
+	check(p.recover<=0.,"The old dodge button still works")
+	tap_pad(JOY_BUTTON_RIGHT_STICK)
+	play(2)
+	check(p.recover>0.,"The new dodge button")
+	g.state.loot[g.map.cell(p.pos)]=2
+	axis(JOY_AXIS_TRIGGER_LEFT,1.)
+	play(2)
+	check(g.state.loot.is_empty(),"Pick up with a trigger")
+	axis(JOY_AXIS_TRIGGER_LEFT,0.)
+	# Prompts, tips and the Field Guide say the same thing.
+	check(g.pads.say("[E] LOOT WALKER / [Z] LOOK")=="[LT] LOOT WALKER / [DOWN] LOOK","Prompt: "+g.pads.say("[E] LOOT WALKER / [Z] LOOK"))
+	check(g.pads.say("HOLD E  /  REVIVE")=="HOLD LT  /  REVIVE","Hold prompt")
+	check(g.pads.tip("shoot","").contains("[RB]") and g.dodge_key()=="R3","Tip or dodge prompt")
+	check(["RB / A","FIRE / MELEE"] in g.pads.help(),"Field guide %s"%[g.pads.help()[3]])
+	# Building opens with the new button and closes with it. Its own buttons stay.
+	g.tool_index=0
+	tap_pad(JOY_BUTTON_X)
+	check(g.screen=="build" and g.pads.building()==0,"New build button")
+	tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(g.screen=="build" and g.tool_index==1,"Building tools moved")
+	tap_pad(JOY_BUTTON_X)
+	check(g.screen=="play","New build button does not close it")
+	# On a trigger, opening must not also place a wall.
+	g.prefs.bind_button(JOY_BUTTON_DPAD_RIGHT,Pads.RT)
+	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
+	check(g.screen=="build" and g.pads.building()==0,"Opening placed something")
+	g.pads.tick(g)
+	axis(JOY_AXIS_TRIGGER_RIGHT,.9)
+	check(g.pads.building()==0,"A shaking trigger placed something")
+	axis(JOY_AXIS_TRIGGER_RIGHT,0.)
+	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
+	check(g.pads.building()==1,"Place after opening")
+	axis(JOY_AXIS_TRIGGER_RIGHT,0.)
+	tap_pad(JOY_BUTTON_B)
+	# Menus are never remapped.
+	tap_pad(JOY_BUTTON_START)
+	await draw()
+	g.selected=0
+	g.elapsed+=1.
+	tap_pad(JOY_BUTTON_A)
+	check(g.screen=="play","A no longer chooses in menus")
+	# Every wording still fits and has letters with the longest names.
+	for swap in [[JOY_BUTTON_LEFT_STICK,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_X,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_Y,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_BACK,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_A,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_DPAD_RIGHT],[JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT],[Pads.RT,JOY_BUTTON_DPAD_RIGHT]]:
+		g.prefs.reset_buttons()
+		g.prefs.bind_button(swap[0],swap[1])
+		words()
+		g.pads.device=1
+		for tip in Guide.TIPS:
+			var rows=Settings.wrap(g.pads.tip(tip[0],tip[1]),24)
+			check(rows.size()<=4 and rows.all(func(r):return r.length()<=24),"Wrapped badly: %s"%[rows])
+		for row in g.pads.help(): check(row[0].length()<=13 and not "{" in row[0],"Field guide: "+row[0])
+		for line in Pads.LINES: check(not "{" in g.pads.line(line),"Not filled in: "+line)
+	g.prefs.reset_buttons()
+	check(g.pads.tip("move","").contains("CLICK IT"),"Standard wording")
+	g.prefs.store()
 
 func fingers():
 	fresh()

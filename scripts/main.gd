@@ -591,7 +591,7 @@ func command():
 func _physics_process(dt):
 	if screen=="connecting" and elapsed-connect_at>(13 if peer is Room else 8):
 		_failed()
-	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves","settings","keys"]):
+	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves","settings","keys","pads"]):
 		return
 	if screen=="build" and elapsed>=next_build and pads.building()>0: construction(pads.building()==2)
 	elif screen=="build" and elapsed>=next_build and pads.device==0 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
@@ -626,7 +626,7 @@ func back():
 			page(settings_from)
 			if settings_from=="pause": selected=menu_items().find("SETTINGS")
 			elif settings_from=="menu": selected=5
-		"keys":
+		"keys","pads":
 			page("settings")
 			selected=6
 		"connecting":
@@ -802,24 +802,32 @@ func own_key(event):
 	return event
 
 func pick_setting(i,step=1):
-	if screen=="keys":
+	if screen in ["keys","pads"]:
 		status=""
-		if i<prefs.ACTIONS.size(): binding=i
-		elif i==prefs.ACTIONS.size(): back()
+		var count=prefs.ACTIONS.size() if screen=="keys" else prefs.PADS.size()
+		if i<count: binding=i
+		elif i==count: back()
 		else:
-			prefs.reset_keys()
+			if screen=="keys": prefs.reset_keys()
+			else: prefs.reset_buttons()
 			prefs.store()
 		return
 	if i<6: prefs.change(self,i,step)
 	elif i==7: back()
-	elif pads.device: status="PRESS ANY KEY ON A KEYBOARD FIRST"
-	else: page("keys")
+	elif pads.device==2: status="NEEDS A KEYBOARD OR CONTROLLER"
+	else: page("pads" if pads.device==1 else "keys")
+
+# A controller button or trigger, while the list waits for one.
+func bind_button(b):
+	var row=binding
+	binding=-1
+	if b!=JOY_BUTTON_START and not prefs.bind_button(prefs.PADS[row][1],b): status="THAT BUTTON CANNOT BE USED"
 
 func settings_input(event):
 	var count=buttons.size()
 	if event is InputEventKey and event.pressed:
 		if binding>=0:
-			if event.echo: return
+			if event.echo or (screen=="pads" and event.keycode!=KEY_ESCAPE): return
 			var row=binding
 			binding=-1
 			if event.keycode==KEY_ESCAPE: return
@@ -832,7 +840,7 @@ func settings_input(event):
 			KEY_DOWN,KEY_S: if count: selected=(selected+1)%count
 			KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
 				var step=1 if event.keycode in [KEY_RIGHT,KEY_D] else -1
-				if screen=="keys": selected=clampi(selected+9*step,0,count-1)
+				if screen in ["keys","pads"]: selected=clampi(selected+(9 if screen=="keys" else 7)*step,0,count-1)
 				elif selected<6: prefs.change(self,selected,step)
 			KEY_ENTER,KEY_KP_ENTER:
 				if not event.echo: pick_setting(selected)
@@ -1038,7 +1046,7 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 
 func _input(event):
 	if pads.handle(self,event): return
-	if screen in ["settings","keys"]:
+	if screen in ["settings","keys","pads"]:
 		settings_input(event)
 		return
 	if event is InputEventKey and event.pressed and not pads.faking: event=own_key(event)

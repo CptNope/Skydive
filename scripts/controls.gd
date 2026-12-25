@@ -13,6 +13,15 @@ const REACH=137.      # Building range, from Run.build().
 const ASSIST=.24      # Half angle, in radians, of the help with aiming.
 const HOLD={"use":8,"hit":32,"chop":128,"fire":1}
 const TAP={"skill":64,"heal":16,"dodge":512}
+const CROSS=[JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]
+# Triggers are axes. These stand for them wherever a button is expected.
+const LT=100
+const RT=101
+const PULL=.4
+# Menu is missing because it always pauses, and always cancels.
+const NAMES={JOY_BUTTON_A:"A",JOY_BUTTON_B:"B",JOY_BUTTON_X:"X",JOY_BUTTON_Y:"Y",JOY_BUTTON_LEFT_SHOULDER:"LB",JOY_BUTTON_RIGHT_SHOULDER:"RB",LT:"LT",RT:"RT",
+	JOY_BUTTON_LEFT_STICK:"L3",JOY_BUTTON_RIGHT_STICK:"R3",JOY_BUTTON_BACK:"VIEW",
+	JOY_BUTTON_DPAD_UP:"UP",JOY_BUTTON_DPAD_DOWN:"DOWN",JOY_BUTTON_DPAD_LEFT:"LEFT",JOY_BUTTON_DPAD_RIGHT:"RIGHT"}
 
 var device=KEYS
 var axes={}
@@ -34,6 +43,7 @@ var last_screen=""
 var touched_at=-9.
 var load_until=-9.
 var assist=true
+var buttons={}         # From each action's usual button to the chosen one. Shared with settings.
 
 func use(g,kind):
 	if device==kind: return
@@ -54,7 +64,7 @@ func handle(g,event):
 	if faking: return false
 	if event is InputEventJoypadButton:
 		use(g,PAD)
-		if event.pressed: press(g,event.button_index)
+		if event.pressed: button(g,event.button_index)
 		else: held.erase(event.button_index)
 		return true
 	if event is InputEventJoypadMotion:
@@ -105,11 +115,33 @@ func click(g,at,button=MOUSE_BUTTON_LEFT):
 
 # ---- Controller ----
 
+# The usual button of whatever the pressed one does now. Menus never ask.
+func action(b):
+	for usual in buttons:
+		if buttons[usual]==b: return usual
+	return -1 if buttons.has(b) else b
+
+func holding(usual):
+	return held.has(buttons.get(usual,usual))
+
+func button(g,b):
+	if g.screen=="pads" and g.binding>=0: g.bind_button(b)
+	else: press(g,b)
+
 func press(g,b):
-	if g.screen in ["play","build"]: held[b]=true
+	var screen=g.screen
+	if screen in ["play","build"]: held[b]=true
+	act(g,b)
+	# The button that opened a page must be pressed again to do anything there.
+	if screen!=g.screen: held.erase(b)
+	elif b in CROSS: held[b]=true
+
+func act(g,b):
 	match g.screen:
 		"play":
-			match b:
+			match action(b):
+				RT: g.buffered|=1
+				LT: g.buffered|=32
 				JOY_BUTTON_A: g.buffered|=8
 				JOY_BUTTON_B: g.buffered|=512
 				JOY_BUTTON_X: load_until=g.elapsed+.5
@@ -130,6 +162,8 @@ func press(g,b):
 				JOY_BUTTON_RIGHT_SHOULDER: g.tool_index=(g.tool_index+1)%10
 				JOY_BUTTON_LEFT_STICK: running=not running
 				JOY_BUTTON_B,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_START: key(g,KEY_B)
+				RT,LT: pass
+				_: if action(b)==JOY_BUTTON_DPAD_RIGHT: key(g,KEY_B)
 		"book":
 			match b:
 				JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER:
@@ -155,7 +189,6 @@ func press(g,b):
 					if g.screen=="join": g.selected=0
 					key(g,KEY_ENTER if g.screen=="join" else KEY_ESCAPE)
 				JOY_BUTTON_B: key(g,KEY_ESCAPE)
-	if b in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT] and g.screen not in ["play","build"]: held[b]=true
 
 func open_kit(g):
 	g.open_book(g.book_tab if g.book_tab<6 else 0)
@@ -163,6 +196,10 @@ func open_kit(g):
 func move_axis(g,axis,value):
 	var before=axes.get(axis,0.)
 	axes[axis]=value
+	if axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+		var b=LT if axis==JOY_AXIS_TRIGGER_LEFT else RT
+		if value<=PULL: held.erase(b)
+		elif before<=PULL and g.screen in ["play","build","pads"]: button(g,b)
 	if g.screen=="book" and g.book_tab==5 and before<=.5 and value>.5:
 		if axis==JOY_AXIS_TRIGGER_LEFT: key(g,KEY_Y)
 		if axis==JOY_AXIS_TRIGGER_RIGHT: key(g,KEY_U)
@@ -358,8 +395,8 @@ func tick(g):
 # 0 nothing, 1 place, 2 remove.
 func building():
 	if device==PAD:
-		if axes.get(JOY_AXIS_TRIGGER_RIGHT,0.)>.4: return 1
-		return 2 if axes.get(JOY_AXIS_TRIGGER_LEFT,0.)>.4 else 0
+		if held.has(RT): return 1
+		return 2 if held.has(LT) else 0
 	if device==TOUCH and finger("tile")!=null: return 2 if removing else 1
 	return 0
 
@@ -383,11 +420,12 @@ func command(g):
 	if device==PAD:
 		if motion.length()<.3: running=false
 		if running: flags|=2
-		if held.has(JOY_BUTTON_A): flags|=8
+		if g.screen=="build" and held.has(JOY_BUTTON_A): flags|=8
 		if g.screen=="play":
-			if held.has(JOY_BUTTON_RIGHT_SHOULDER): flags|=128
-			if axes.get(JOY_AXIS_TRIGGER_RIGHT,0.)>.4: flags|=1
-			if axes.get(JOY_AXIS_TRIGGER_LEFT,0.)>.4: flags|=32
+			if holding(JOY_BUTTON_A): flags|=8
+			if holding(JOY_BUTTON_RIGHT_SHOULDER): flags|=128
+			if holding(RT): flags|=1
+			if holding(LT): flags|=32
 	else:
 		if motion.length()>SPRINT: flags|=2
 		if motion.length()<.2: motion=Vector2.ZERO
@@ -438,18 +476,35 @@ func target(g,p,spread):
 
 # ---- Words ----
 
+# Buttons in {braces} are the usual ones and become the player's own. {+LEFT} says
+# where to find it. Buttons without braces belong to menus and building.
+func label(usual):
+	return NAMES[buttons.get(usual,usual)]
+
+func place(usual):
+	var chosen=buttons.get(usual,usual)
+	return ("D-PAD " if chosen in CROSS else "")+NAMES[chosen]
+
+func fill(text):
+	if not "{" in text: return text
+	for usual in NAMES:
+		text=text.replace("{%s}"%NAMES[usual],label(usual))
+		var usual_run=usual==JOY_BUTTON_LEFT_STICK and buttons.get(usual,usual)==usual
+		text=text.replace("{+%s}"%NAMES[usual],"CLICK IT" if usual_run else place(usual))
+	return text
+
 const SAY=[[],
-	[["HOLD E ","HOLD A "],["[E]","[A]"],["[Z]","[DOWN]"],["[G]","[UP]"],["SPACE TO","LT TO"],["[Q]","[LB]"],["[F]","[Y]"],["V /","LEFT /"]],
+	[["HOLD E ","HOLD {A} "],["[E]","[{A}]"],["[Z]","[{DOWN}]"],["[G]","[{UP}]"],["SPACE TO","{LT} TO"],["[Q]","[{LB}]"],["[F]","[{Y}]"],["V /","{LEFT} /"]],
 	[["HOLD E ","HOLD USE "],["[E]","[USE]"],[" / [Z] LOOK",""],["[G]","[USE]"],["SPACE TO STRIKE","USE HIT"],["[Q] ",""],["[F] ",""],["V / ",""]]]
 
 func say(text):
 	for pair in SAY[device]: text=text.replace(pair[0],pair[1])
-	return text
+	return fill(text)
 
 # Whole lines that name keys: controller wording, then touch wording.
 const LINES={
-	"TAB KIT / K GEAR / B BUILD":["VIEW KIT / RIGHT BUILD",""],
-	"T / DODGE":["B / DODGE",""],"CTRL / DODGE":["B / DODGE",""],
+	"TAB KIT / K GEAR / B BUILD":["{VIEW} KIT / {RIGHT} BUILD",""],
+	"T / DODGE":["{B} / DODGE",""],"CTRL / DODGE":["{B} / DODGE",""],
 	"K EQUIPPED":["EQUIPPED","EQUIPPED"],"I STORED":["STORED","STORED"],
 	"1-4 PLAYERS  /  F9 LOAD SOLO":["1-4 PLAYERS  /  A TO CHOOSE","1-4 PLAYERS  /  TAP TO CHOOSE"],
 	"DEL TO CLEAR":["",""],"N TO RENAME":["",""],"/ SEARCH ALL GEAR":["ALL GEAR","ALL GEAR"],
@@ -459,8 +514,8 @@ const LINES={
 	"UP/DOWN CHOOSE   /   ENTER LOAD   /   ESC BACK":["A LOAD   /   B BACK","TAP A RUN TO LOAD IT"],
 	"REPLACES THIS RUN  /  PRESS AGAIN TO CONFIRM":["REPLACES THIS RUN  /  A AGAIN TO CONFIRM","REPLACES THIS RUN  /  TAP AGAIN TO CONFIRM"],
 	"TAB  /  BACK TO FIELD":["B  /  BACK TO FIELD     LB RB  /  PAGES","[X]  /  BACK TO FIELD"],
-	"CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SAVE":["LEFT RIGHT CHANGE   /   Y SKILL   /   RB HARVEST   /   MENU SAVES","TAP TO CHANGE   /   HOLD TO GO BACK   /   PAUSE TO SAVE"],
-	"F TO USE SKILL   /   18S COOLDOWN":["Y TO USE SKILL   /   18S COOLDOWN","18S COOLDOWN"],
+	"CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SAVE":["LEFT RIGHT CHANGE   /   {Y} SKILL   /   {RB} HARVEST   /   MENU SAVES","TAP TO CHANGE   /   HOLD TO GO BACK   /   PAUSE TO SAVE"],
+	"F TO USE SKILL   /   18S COOLDOWN":["{Y} TO USE SKILL   /   18S COOLDOWN","18S COOLDOWN"],
 	"CLICK EQUIP / RIGHT CLICK SCRAP / WHEEL PAGE / DEL CLEAR SEARCH":["A EQUIP   /   X SCRAP   /   LEFT RIGHT PAGE","TAP TO EQUIP   /   HOLD TO SCRAP   /   SWIPE FOR PAGES"],
 	"CLICK OR ENTER TO CRAFT   /   CROPS GROW DURING PLAY":["A TO CRAFT   /   CROPS GROW DURING PLAY","TAP TO CRAFT   /   CROPS GROW DURING PLAY"],
 	"K GEAR / I ARMORY / EMPTY SLOTS AUTO EQUIP":["EMPTY SLOTS AUTO EQUIP","EMPTY SLOTS AUTO EQUIP"],
@@ -475,28 +530,28 @@ const LINES={
 	"CLICK TO TAKE    /    UP DOWN SELECT    /    LEFT RIGHT CHANGE BAG":["UP DOWN SELECT    /    LB RB CHANGE BAG","TAP AN ITEM TO TAKE IT"],
 	"< > SWITCH CAMP    Z ZOOM    M MAP    ESC RETURN":["< > SWITCH CAMP    A ZOOM    B RETURN","TAP A SIDE TO SWITCH CAMP    TAP THE MIDDLE TO ZOOM"],
 	"1-0 OR WHEEL SELECT   /   LMB PLACE   /   RMB HARVEST OR REMOVE   /   B EXIT":["LB RB SELECT   /   RIGHT STICK AIM   /   RT PLACE   /   LT REMOVE   /   B EXIT",""],
-	"LEFT RIGHT CHANGE   /   ENTER CHOOSE   /   ESC BACK":["LEFT RIGHT CHANGE   /   B BACK","TAP TO CHANGE   /   HOLD TO GO BACK"],
+	"LEFT RIGHT CHANGE   /   ENTER CHOOSE   /   ESC BACK":["LEFT RIGHT CHANGE   /   A CHOOSE   /   B BACK","TAP TO CHANGE   /   HOLD TO GO BACK"],
 	"BUILD A CAMPFIRE WITH B THEN 5":["BUILD A CAMPFIRE FIRST","BUILD A CAMPFIRE FIRST"],
-	"PLANTED / E TO HARVEST WHEN RIPE":["PLANTED / A TO HARVEST","PLANTED / USE TO HARVEST"],
+	"PLANTED / E TO HARVEST WHEN RIPE":["PLANTED / {A} TO HARVEST","PLANTED / USE TO HARVEST"],
 	"+2 SCRAP / Z TO SEARCH":["+2 SCRAP","+2 SCRAP"],
 }
 
 func line(text):
-	return LINES[text][device-1] if LINES.has(text) else text
+	return fill(LINES[text][device-1]) if LINES.has(text) else text
 
 const TIPS=[{},{
-	"heal":"[LB] USES A MEDKIT / YOU ARE BADLY HURT",
-	"shoot":"[RIGHT STICK] TO AIM / HOLD [RT] TO FIRE",
-	"skill":"SURROUNDED? [Y] USES YOUR SKILL",
-	"move":"[LEFT STICK] TO MOVE / CLICK IT TO RUN",
-	"loot":"STAND BY A COLORED CASE / [A] TO TAKE IT",
-	"bag":"THE FALLEN DROP GEAR / [A] TO TAKE IT ALL",
-	"gear":"NEW GUN / [VIEW] OPENS YOUR KIT TO EQUIP IT",
-	"faction":"NEIGHBORS! THEIR JOBS ARE IN YOUR KIT / [VIEW]",
-	"role":"[VIEW] PICKS YOUR JOB, TRAIT AND SKILL",
-	"view":"D-PAD [LEFT] CHANGES THE CAMERA",
-	"harvest":"FACE A TREE OR ROCK / [RB] TO HARVEST IT",
-	"build":"D-PAD [RIGHT] TO BUILD WALLS AND CAMPFIRES",
+	"heal":"[{LB}] USES A MEDKIT / YOU ARE BADLY HURT",
+	"shoot":"[RIGHT STICK] TO AIM / HOLD [{RT}] TO FIRE",
+	"skill":"SURROUNDED? [{Y}] USES YOUR SKILL",
+	"move":"[LEFT STICK] TO MOVE / {+L3} TO RUN",
+	"loot":"STAND BY A COLORED CASE / [{A}] TO TAKE IT",
+	"bag":"THE FALLEN DROP GEAR / [{A}] TO TAKE IT ALL",
+	"gear":"NEW GUN / [{+VIEW}] TO SEE IT AND EQUIP IT",
+	"faction":"NEIGHBORS! [{+VIEW}] SHOWS JOBS AND TRUST",
+	"role":"[{+VIEW}] PICKS YOUR JOB, TRAIT AND SKILL",
+	"view":"[{+LEFT}] CHANGES THE CAMERA",
+	"harvest":"FACE A TREE OR ROCK / [{RB}] TO HARVEST IT",
+	"build":"[{+RIGHT}] TO BUILD WALLS AND CAMPFIRES",
 	"save":"[MENU] LETS YOU SAVE THIS RUN",
 },{
 	"heal":"TAP [HEAL] / YOU ARE BADLY HURT",
@@ -515,15 +570,18 @@ const TIPS=[{},{
 }]
 
 func tip(id,text):
-	return TIPS[device].get(id,text)
+	return fill(TIPS[device].get(id,text))
 
 const HELP=[[],[
-	["LEFT STICK","MOVE"],["CLICK IT","SPRINT"],["RIGHT STICK","AIM"],["RT / LT","FIRE / MELEE"],["A","LOOT / TALK / RADIO"],["HOLD A","REVIVE TEAMMATE"],
-	["B","DODGE"],["X","RELOAD"],["Y","SKILL"],["LB","USE MEDKIT"],["RB","HARVEST"],["D-PAD UP","DEFEND A CAMPFIRE"],["D-PAD DOWN","LOOK IN A BAG"],
-	["D-PAD LEFT","CHANGE CAMERA"],["D-PAD RIGHT","BUILD"],["VIEW / MENU","FIELD KIT / PAUSE"]],[
+	["LEFT STICK","MOVE"],["{+L3}","SPRINT"],["RIGHT STICK","AIM"],["{RT} / {LT}","FIRE / MELEE"],["{+A}","LOOT / TALK / RADIO"],["HOLD {A}","REVIVE TEAMMATE"],
+	["{+B}","DODGE"],["{+X}","RELOAD"],["{+Y}","SKILL"],["{+LB}","USE MEDKIT"],["{+RB}","HARVEST"],["{+UP}","DEFEND A CAMPFIRE"],["{+DOWN}","LOOK IN A BAG"],
+	["{+LEFT}","CHANGE CAMERA"],["{+RIGHT}","BUILD"],["{VIEW} / MENU","FIELD KIT / PAUSE"]],[
 	["DRAG LEFT","MOVE"],["DRAG FURTHER","SPRINT"],["DRAG RIGHT","AIM AND FIRE"],["USE","LOOT / TALK / RADIO"],["HOLD USE","REVIVE TEAMMATE"],["HIT","MELEE"],
 	["LOAD","RELOAD"],["HEAL","USE MEDKIT"],["CHOP","HARVEST"],["SKILL / DODGE","AS NAMED"],["MAP","DISTRICT AND JOBS"],["KIT","GEAR AND CRAFTING"],
 	["BUILD","TAP TILES TO BUILD"],["VIEW","CHANGE CAMERA"],["LOOK","LOOK IN A BAG"],["HOLD A ROW","SCRAP OR GO BACK"]]]
+
+func help():
+	return HELP[device].map(func(row):return [fill(row[0]),row[1]])
 
 # ---- Drawing ----
 
