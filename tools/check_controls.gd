@@ -254,6 +254,27 @@ func controller_menus():
 	check(p.gun[3]!=mod,"Refit")
 	axis(JOY_AXIS_TRIGGER_LEFT,0.)
 	tap_pad(JOY_BUTTON_B)
+	# In the armory, Y keeps an item and RT clears out after asking.
+	fresh()
+	g.pads.use(g,1)
+	var bag=g.run.bags[p.slot]
+	for item in [[1,2,3,4,0,1],[2,2,3,4,0,1]]: bag.deposit(p,item)
+	bag.refresh(p)
+	g.open_book(1)
+	await draw()
+	g.selected=0
+	tap_pad(JOY_BUTTON_Y)
+	check(p.stock[0][2],"Y did not keep the item")
+	var stored=p.total
+	var spare=p.spare.duplicate()
+	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
+	axis(JOY_AXIS_TRIGGER_RIGHT,.8)
+	check(p.total==stored and g.sure(),"RT did not ask first")
+	axis(JOY_AXIS_TRIGGER_RIGHT,0.)
+	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
+	check(p.total==stored-spare[1],"RT did not clear out")
+	axis(JOY_AXIS_TRIGGER_RIGHT,0.)
+	tap_pad(JOY_BUTTON_B)
 	# Type a room code without a keyboard.
 	g.page("menu")
 	g.reset_net()
