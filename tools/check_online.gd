@@ -103,6 +103,7 @@ func play():
 	var time=host.state.time
 	host.peer.socket.close(-1)
 	check(await until(func():return host.mode=="SOLO" and host.state.time>time+.5),"Host did not carry on alone")
+	check(host.save_text.begins_with("ROOM LOST") and host.save_failed,"Host was not told about the lost room: "+host.save_text)
 	check(host.state.players.size()==1 and Vault.valid(host.run.pack()),"The run cannot be saved after losing the room")
 	check(await until(func():return guests[0].screen=="join",45.),"Guest was not released")
 	print("Guest message: ",guests[0].status)
@@ -240,6 +241,9 @@ func another_night():
 	host.relay="ws://127.0.0.1:1"
 	host.go_online()
 	check(await until(func():return host.peer==null,15.) and host.mode=="SOLO" and host.run!=null and host.save_failed,"A failed invite ended the solo run")
+	for i in 30: await physics_frame
+	check(host.save_failed and host.save_text!="AUTOSAVED","The failed invite was not explained: "+host.save_text)
+	check(await until(func():return host.save_text=="AUTOSAVED",8.),"The run was not saved after losing the service")
 	host.relay=relay
 	print("Opened a solo run to a friend and survived an unreachable service")
 

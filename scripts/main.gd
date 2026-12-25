@@ -439,7 +439,8 @@ func keep_playing(why):
 	last_input.clear()
 	room_code=""
 	mode="SOLO"
-	next_autosave=state.time
+	# Save soon, but let the message below be read before "AUTOSAVED" replaces it.
+	next_autosave=minf(next_autosave,state.time+4.)
 	announce_save(why,false)
 
 func _left(id):
