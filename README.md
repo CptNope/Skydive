@@ -2,7 +2,7 @@
 
 A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Search six cabins for three fuses, restore the radio and survive the 45-second rescue countdown. If the squad wants better gear first, light a campfire beacon and take on Cinderhorn.
 
-**[Play in your browser](https://skydive.jca2016satx.workers.dev)** · [Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
+**[Play in your browser](https://skydive.jca2016satx.workers.dev)** · **[itch.io](https://cptnope.itch.io/skydive)** · [Donate](https://cptnope.itch.io/skydive/donate) · [Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
 
 ![Skydive’s radio lookout at sunset, with the solo and co-op menus](docs/images/title.png)
 
@@ -84,6 +84,10 @@ Each slot shows the run's name, seed, play time, level and objective before you 
 | Trace simulation, networking and save data | [Developer guide](docs/ARCHITECTURE.md) |
 | Reproduce a bug or check a change | [Test plan](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) |
 | See what works today and what might come next | [Changelog](CHANGELOG.md) · [Proposed roadmap](ROADMAP.md) |
+
+## Support the game
+
+Skydive is free. If you enjoy it, [a small donation on itch.io](https://cptnope.itch.io/skydive/donate) helps fund more games. Comments on [the itch.io page](https://cptnope.itch.io/skydive) and [bug reports](https://github.com/CptNope/Skydive/issues/new) help too. Made by [Jeremy Anderson](https://jeremyanderson.tech).
 
 ## Project status
 

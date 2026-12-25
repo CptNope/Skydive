@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## itch.io release
+
+- Skydive is on [itch.io](https://cptnope.itch.io/skydive), free with optional donations. Online rooms work between itch.io, the website and desktop copies.
+- The browser build now starts on hosts that unpack the compressed engine file themselves.
+- Added a [press kit](https://github.com/CptNope/Skydive/tree/main/docs/press).
+
 ## Return to the squad
 
 - A guest who drops keeps their survivor. Rejoining the same run on the same computer or browser restores the character, inventory, level and equipment. [How it works](docs/ONLINE.md#drop-and-rejoin).
