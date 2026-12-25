@@ -5,9 +5,9 @@ const Vault=preload("res://scripts/vault.gd")
 const ACTIONS=[["MOVE UP",KEY_W],["MOVE LEFT",KEY_A],["MOVE DOWN",KEY_S],["MOVE RIGHT",KEY_D],["SPRINT",KEY_SHIFT],["USE AND LOOT",KEY_E],
 	["DODGE",KEY_T],["RELOAD",KEY_R],["MEDKIT",KEY_Q],["SKILL",KEY_F],["HARVEST",KEY_X],["MELEE",KEY_SPACE],["START DEFENSE",KEY_G],
 	["BUILD",KEY_B],["LOOK IN A BAG",KEY_Z],["CAMERA",KEY_V],["FIELD KIT",KEY_TAB],["MAP",KEY_M]]
-const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE PROMPTS","CHANGE KEYS"]
+const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE TEXT","CHANGE KEYS"]
 const ABOUT=["GUNS, ZOMBIES AND FOOTSTEPS","BIRDS, WIND, RAIN AND FIRE","TURN EVERYTHING OFF AT ONCE","WEATHER, GLOW AND DARK NIGHTS","BENDS SHOTS TOWARD ENEMIES ON A CONTROLLER OR TOUCH SCREEN",
-	"BIGGER PROMPTS, TIPS AND WARNINGS","CHOOSE A KEY FOR EVERY ACTION"]
+	"BIGGER PROMPTS, TIPS, WARNINGS AND FIELD KIT","CHOOSE A KEY FOR EVERY ACTION"]
 # These keep their meaning in menus and building.
 const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_META,KEY_ALT,KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,
 	KEY_F1,KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F9,KEY_F10,KEY_F11,KEY_F12]
@@ -23,6 +23,8 @@ var binds={}
 
 func _init():
 	reset_keys()
+	# Text this small is hard to read on a phone, so they start with large text.
+	large=["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k))
 	var config=ConfigFile.new()
 	if config.load(Vault.root+"settings.cfg")!=OK: return
 	for k in ["effects","ambience"]:

@@ -99,13 +99,21 @@ Controllers and touch get a little help with aiming. Shots bend toward an enemy 
 
 Open **Settings** from the title screen or the pause menu. Changes apply at once and are remembered on this device, for every run.
 
-![The settings screen with volume, screen effects, aiming help and large prompts](images/settings.png)
+![The settings screen with volume, screen effects, aiming help and large text](images/settings.png)
 
 - **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
 - **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
-- **Large prompts.** Doubles the size of prompts, tips and warnings.
+- **Large text.** Doubles the size of prompts, tips, warnings and the [field kit](#large-field-kit). On by default on phones and tablets.
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys.
+
+### Large field kit
+
+With **Large text** on, the field kit fills the screen and has a button for every action.
+
+![The large field kit with a gun selected and buttons to equip or scrap it](images/large-kit.png)
+
+By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
 ## Cameras and orientation
 

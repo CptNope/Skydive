@@ -803,7 +803,7 @@ func inspect_gun(x,y,p,g):
 	label(x,y+124,Gear.ELEMENTS[g[2]]+" / "+Gear.EFFECT[g[2]],Color(Gear.TINT[g[2]]))
 	label(x,y+143,Gear.MODS[g[3]]+" / "+Gear.MOD_INFO[g[3]],DIM)
 
-func atlas(p):
+func atlas_map():
 	box(66,85,196,196,Color("2c4142"))
 	for c in map.terrain:
 		var k=map.terrain[c]
@@ -835,6 +835,14 @@ func atlas(p):
 			if Life.Settlement.own(state,c,k): box(66+c.x*4,85+c.y*4,4,4,col)
 		box(pt.x-4,pt.y-4,9,9,DARK)
 		center(pt.x,pt.y-3,Life.NAMES[k][0],col)
+	for clue in Cases.of(state).get("clues",[]):
+		if not clue[2]: center(68+clue[0].x*4,84+clue[0].y*4,"?",IVORY)
+
+func atlas(p):
+	atlas_map()
+	for k in 3:
+		var camp=state.camps[k]
+		var col=Color(Life.COLORS[k])
 		var y=99+23*k
 		box(277,y,295,21,Color("21263b"))
 		box(277,y,2,21,col)
@@ -874,8 +882,6 @@ func atlas(p):
 		label(281,253,"RADIO LOG",GOLD)
 		for i in mini(3,state.feed.size()): label(281,264+10*i,state.feed[i],DIM)
 		return
-	for clue in case.clues:
-		if not clue[2]: center(68+clue[0].x*4,84+clue[0].y*4,"?",IVORY)
 	var rest=ceili(maxf(0.,case.until-state.time))
 	label(281,253,"WHO HIT THE %s?"%Cases.TITLES[case.victim],GOLD)
 	label(548,253,"%d:%02d"%[rest/60,rest%60],RED if rest<60 else DIM)
@@ -970,8 +976,15 @@ func search_fallen(p):
 	label(425,306,"Z OR ESC   CLOSE",IVORY)
 	label(65,323,"CLICK TO TAKE    /    UP DOWN SELECT    /    LEFT RIGHT CHANGE BAG",DIM)
 
+const BigKit=preload("res://scripts/bigkit.gd")
+var hot=[]
+
 func book():
 	var p=state.players[local_id]
+	hot.clear()
+	if prefs.large:
+		BigKit.draw(self,p)
+		return
 	if book_tab==6:
 		search_fallen(p)
 		return
