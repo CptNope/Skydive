@@ -49,7 +49,7 @@ One player collecting a cache removes it from the district. Team fuses help ever
 
 Faction buildings, materials and equipment are shared. Each player can [watch a different camp](FIELDCRAFT.md#faction-settlements). The host runs all three crews. Use matching project revisions.
 
-**Co-op does not pause.** Cover a teammate who is using the workbench. A host leaving ends the session. A guest who disconnects can [rejoin as the same survivor](ONLINE.md#drop-and-rejoin) while the host is still in that run. Two copies on one computer share a player ID, so only the first to join can reclaim it. F5/F9 persistence is solo only. After a result, the host can start a new run for connected players.
+**Co-op does not pause.** Cover a teammate who is using the workbench. A host leaving ends the session. A guest who disconnects can [rejoin as the same survivor](ONLINE.md#drop-and-rejoin) while the host is still in that run. Two copies on one computer share a player ID, so only the first to join can reclaim it. The host can [save the world with its squad](ONLINE.md#come-back-another-night). After a result, the host can start a new run for connected players.
 
 ## Connection checks
 

@@ -55,6 +55,11 @@ func leave(id):
 	controls.erase(id)
 	state.players.erase(id)
 
+# Owners are hashes of the guests' private IDs and never enter the shared state.
+const MAX_PARKED=12
+var owners={}
+var parked={}
+
 # Set a departed survivor aside with everything they carry. Returns null for an
 # unknown ID. Each parked record can be handed back only once by its owner.
 func park(id):
@@ -63,7 +68,24 @@ func park(id):
 	var record={"player":p,"bag":bags[p.slot]}
 	bags.erase(p.slot)
 	leave(id)
+	var owner=owners.get(id,"")
+	owners.erase(id)
+	if owner!="":
+		parked.erase(owner)
+		parked[owner]=record
+		# Rooms are open to anyone with the code. Forget the longest absent first.
+		while parked.size()>MAX_PARKED: parked.erase(parked.keys()[0])
 	return record
+
+# Everyone but the host, present or away, as plain values for a save.
+func squad():
+	var all={}
+	for owner in parked: all[owner]=[parked[owner].player,parked[owner].bag.order,parked[owner].bag.stacks]
+	for id in owners:
+		if owners[id]!="" and state.players.has(id):
+			var p=state.players[id]
+			all[owners[id]]=[p,bags[p.slot].order,bags[p.slot].stacks]
+	return all
 
 func unpark(id,record):
 	var used=state.players.values().map(func(p):return p.slot)
@@ -618,8 +640,15 @@ func tick(dt):
 
 # Solo saves contain plain values, including the off-screen simulation and every stack.
 func pack():
-	return [1,state,rng.state,timer,serial,paths,damage,bags[0].order,bags[0].stacks,
+	var world=state
+	if state.players.size()>1:
+		world=state.duplicate()
+		world.players={1:state.players[1]}
+	var mates=squad()
+	var data=[1,world,rng.state,timer,serial,paths,damage,bags[0].order,bags[0].stacks,
 		ecology.minds,ecology.next_id,ecology.clock,ecology.population,ecology.raid]
+	if not mates.is_empty(): data.append(mates)
+	return data
 
 func save_run(path,meta={}):
 	return Vault.write(path,pack(),meta)
@@ -656,6 +685,20 @@ func unpack(data):
 	ecology.clock=data[11]
 	ecology.population=data[12]
 	ecology.raid=data[13]
+	owners={}
+	parked={}
+	if data.size()>Vault.SQUAD:
+		for owner in data[Vault.SQUAD]:
+			var record=data[Vault.SQUAD][owner]
+			var mate=record[0]
+			Gear.restore(mate)
+			Beacon.init_player(mate)
+			if not Looks.valid(mate.get("style",null)): mate.style=Looks.fresh(mate.slot)
+			var bag=Gear.new()
+			bag.order=record[1]
+			bag.stacks=record[2]
+			bag.refresh(mate)
+			parked[owner]={"player":mate,"bag":bag}
 	return true
 
 func structure(c,type,hp=0):

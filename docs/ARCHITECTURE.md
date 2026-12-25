@@ -64,7 +64,7 @@ Each sound event has a monotonically increasing ID, time, cue, position and para
 
 ### Returning guests
 
-`Run.park` removes a player and returns their record with the full inventory. The controller stores it under the guest's private ID, outside the replicated state. `Run.unpark` restores it into a free slot. The record is erased as it is used, so items cannot be duplicated. An ID that is already playing starts a fresh survivor unless that connection has been silent for two seconds.
+`Run.park` removes a player and returns their record with the full inventory. The run stores it under a hash of the guest's private ID, outside the replicated state. `Run.unpark` restores it into a free slot. The record is erased as it is used, so items cannot be duplicated. An ID that is already playing starts a fresh survivor unless that connection has been silent for two seconds.
 
 ## Inventory and balance
 
@@ -119,6 +119,8 @@ Player dictionaries include `style`, an array of nine validated indices. The rea
 `Vault.write` validates the array, writes `<slot>.tmp`, reads it back, renames the current slot to `.bak` and renames the side file into place. A damaged slot never replaces a good backup. `Vault.recover` tries the slot, then `.tmp`, then `.bak`. A verified `.tmp` can only exist when a write stopped before the last rename, so it is the newest copy. A file from a later container version is reported and left alone.
 
 `Vault.valid` checks the fields every revision has written. Integers and floats are interchangeable there because some timers reset to whole numbers. Keep new fields optional and give them a default in `Run.unpack`. Add a fixture before changing the meaning of an existing field.
+
+A co-op save adds a fifteenth value, a dictionary from hashed player ID to `[player, order, stacks]`, and marks the container as version three. Solo saves stay on version two. `state.players` holds only the host on disk. `Run.unpack` places the squad in `Run.parked`, where `hello` finds returning guests. The header also stores the room code.
 
 The random run ID links an autosave to its slot. F5 writes without asking only while the slot holds the same run. On load, the game rebuilds the forest, applies revisions, refreshes the visible Armory page, resets controls and restores ecology timers. Beacon and sound fields receive defaults where needed.
 

@@ -2,7 +2,7 @@
 
 [Skydive](README.md) / Project direction
 
-Skydive has a playable rescue mission and an optional boss fight. Solo runs are now protected by verified saves. The next priority is keeping a squad together. These milestones are proposals, in suggested order. There are no assigned release dates. See the [changelog](CHANGELOG.md) for what has shipped in source.
+Skydive has a playable rescue mission and an optional boss fight. Solo runs and co-op worlds are now protected by verified saves, and guests keep their survivors. The next priority is giving settlements a future. These milestones are proposals, in suggested order. There are no assigned release dates. See the [changelog](CHANGELOG.md) for what has shipped in source.
 
 ## Playable today
 
@@ -12,8 +12,8 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
-| Co-op | Rejoin as the same survivor, online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | The world lives in the host's game. Co-op worlds are not saved when the host leaves |
-| Persistence | Three named solo slots, autosave, verified writes and automatic backup recovery | Solo only. Co-op worlds are not saved |
+| Co-op | Rejoin as the same survivor, online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | The world lives in the host's game and only the host can save it |
+| Persistence | Three named slots for solo runs and co-op worlds, autosave, verified writes and automatic backup recovery | Saves stay on the host's computer or browser |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
 
 ## 1. Protect long runs
@@ -26,7 +26,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 
 1. Measure snapshot sizes during construction, population spikes and four-player combat. Warn about incompatible revisions before spawning a player.
 2. Split persistent world changes from rapidly changing combat state. Exercise late joins and recovery from dropped updates.
-3. Define host-owned session saves. Returning to the right survivor within a run has shipped. Build on the save validation from milestone one.
+3. Shipped: [host-owned saves](docs/ONLINE.md#come-back-another-night) and returning to the right survivor, in the same run or another night. Build on the save validation from milestone one.
 
 **Ready when** four loopback instances complete a defense and rescue, a rejoining player recovers exactly one inventory, and the host can reload the settlement with matching terrain and objectives. Verify separate machines independently before claiming LAN coverage.
 

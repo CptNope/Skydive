@@ -29,7 +29,7 @@ GODOT=/path/to/godot bash tools/run_checks.sh
 godot --headless --path . --script res://tools/check_saves.gd
 ```
 
-[The save checks](../tools/check_saves.gd) load two files written by [the first public prototype and the faction construction revision](../tools/fixtures), both during a Cinderhorn fight. They compare supplies, stored guns, structures and collision, then upgrade each file and confirm that the reloaded copy plays on identically. They cut a write short at more than 200 points, stop between the two renames, flip bits in a finished slot and reject invalid data. They also save 15,000 guns, validate every tick of two five-minute runs and drive the menus with key events.
+[The save checks](../tools/check_saves.gd) load two files written by [the first public prototype and the faction construction revision](../tools/fixtures), both during a Cinderhorn fight. They compare supplies, stored guns, structures and collision, then upgrade each file and confirm that the reloaded copy plays on identically. They cut a write short at more than 200 points, stop between the two renames, flip bits in a finished slot and reject invalid data. They save a squad with one guest present and one away, play on alone and return a guest. They also save 15,000 guns, validate every tick of two five-minute runs and drive the menus with key events.
 
 ## District regression
 

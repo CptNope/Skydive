@@ -5,11 +5,14 @@ extends RefCounted
 # Version 2 layout, little endian:
 #   "SKYD"  u32 version  u32 head size  u32 body size  sha256(head + body)
 #   head    encoded Dictionary shown in the slot list
-#   body    encoded 14-value Array built by Run.pack()
+#   body    encoded Array built by Run.pack(): 14 values, plus a squad for co-op
+# A world with a squad is written as version 3, so older games report a newer file
+# and leave it alone. Solo runs stay on version 2.
 # Version 1 files hold the same Array through FileAccess.store_var().
 const Forest=preload("res://scripts/forest.gd")
 const MAGIC=0x44594b53
-const VERSION=2
+const VERSION=3
+const SQUAD=14
 const PREFIX=48
 const AUTO=0
 const SLOTS=3
@@ -44,17 +47,26 @@ static func matches(source,rules):
 	return true
 
 static func valid(data):
-	if not data is Array or data.size()!=TYPES.size() or data[0]!=1: return false
+	if not data is Array or data.size() not in [SQUAD,SQUAD+1] or data[0]!=1: return false
 	for i in TYPES.size():
 		if not fits(data[i],TYPES[i]): return false
 	var s=data[1]
 	if not matches(s,STATE) or s.broken.size()!=Forest.N*Forest.N: return false
 	if s.players.size()!=1 or not s.players.get(1) is Dictionary: return false
-	var p=s.players[1]
+	if not valid_hero(s.players[1],data[7],data[8]): return false
+	if data.size()==SQUAD: return true
+	if not data[SQUAD] is Dictionary: return false
+	for owner in data[SQUAD]:
+		var record=data[SQUAD][owner]
+		if not owner is String or not record is Array or record.size()!=3 or not record[0] is Dictionary: return false
+		if not record[1] is Array or not record[2] is Dictionary or not valid_hero(record[0],record[1],record[2]): return false
+	return true
+
+static func valid_hero(p,order,stacks):
 	if not matches(p,HERO) or p.gun.size()!=6 or p.bag.size()!=7: return false
-	if data[7].size()!=data[8].size(): return false
-	for item in data[7]:
-		if not item is Array or item.size()!=6 or not data[8].has(item): return false
+	if order.size()!=stacks.size(): return false
+	for item in order:
+		if not item is Array or item.size()!=6 or not stacks.has(item): return false
 	return true
 
 static func describe(s):
@@ -100,7 +112,7 @@ static func read(at,full=true):
 		return outcome("ok",meta,old)
 	var version=bytes.decode_u32(4)
 	if version>VERSION and version<1000: return outcome("newer")
-	if version!=VERSION or bytes.size()<PREFIX: return outcome("damaged")
+	if version not in [2,VERSION] or bytes.size()<PREFIX: return outcome("damaged")
 	var head=bytes.decode_u32(8)
 	var body=bytes.decode_u32(12)
 	if bytes.size()!=PREFIX+head+body or digest(bytes.slice(PREFIX))!=bytes.slice(16,PREFIX): return outcome("damaged")
@@ -124,13 +136,14 @@ static func recover(at,full=true):
 
 static func stage(at,data,meta):
 	var info=describe(data[1])
+	info.squad=data[SQUAD].size() if data.size()>SQUAD else 0
 	info.merge(meta,true)
 	var head=var_to_bytes(info)
 	var body=var_to_bytes(data)
 	var payload=head+body
 	var file=FileAccess.open(at+".tmp",FileAccess.WRITE)
 	if not file: return false
-	for number in [MAGIC,VERSION,head.size(),body.size()]: file.store_32(number)
+	for number in [MAGIC,VERSION if data.size()>SQUAD else 2,head.size(),body.size()]: file.store_32(number)
 	file.store_buffer(digest(payload))
 	file.store_buffer(payload)
 	file.flush()

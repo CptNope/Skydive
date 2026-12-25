@@ -17,11 +17,23 @@ Browser and desktop players can share a room when both run the same revision. Ro
 - **Dodge is T in the browser.** Ctrl + W closes a browser tab, so Ctrl does nothing there. T also works on desktop.
 - **Saves stay in that browser.** Clearing site data deletes them. Desktop and browser saves are separate.
 
+## Come back another night
+
+Only the host can save. Press **F5** or choose **Save World** in the squad menu. Co-op worlds use the same [three slots and autosave](SETUP.md#saves-and-backups) as solo runs. The save list shows the size of the squad.
+
+1. Choose **Host Co-op → Host a Saved World** and pick the slot.
+2. The room opens with its earlier code when nobody else is using it, so an old invite link usually works again. Check the code in the lower right corner.
+3. Friends join from the same computer and browser as before and continue as the same survivors, with their gear, level and look.
+
+A saved co-op world also opens from **Load Run** if the host wants to play alone. The squad stays in the save. To invite people into a solo run, pause and choose **Invite Friends**.
+
+A world remembers up to twelve absent survivors. After that the one away the longest is dropped. The save stores a one-way hash of each guest's player ID, not the ID itself. An invite link can keep working for later sessions, so share it only with people you want back.
+
 ## Drop and rejoin
 
 If a guest loses the connection, the host sets their survivor aside with everything they carry. Press **Connect** on the join screen, or open the invite link again, to continue as the same survivor. The world keeps moving in the meantime.
 
-- The host keeps departed survivors until the run ends or the room closes.
+- The host keeps departed survivors until the run ends, and in the save.
 - Use the same computer and browser. The game recognizes you by a random ID stored with your saves. The host sees it, other guests do not.
 - Someone else joining takes a fresh survivor and cannot claim yours. If the squad fills up first, wait for a free place.
 

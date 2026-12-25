@@ -12,6 +12,7 @@ const PANEL = Color("111421ef")
 var elapsed = 0.0
 var web = OS.has_feature("web")
 var room_code = ""
+var host_saved = false
 var local_id = 1
 var camera = Vector2.ZERO
 var state = {}
@@ -161,11 +162,9 @@ func title_screen():
 		else:
 			label(x,120,"LOOPBACK   /   SAME COMPUTER",IVORY)
 			label(x,134,"LAN        /   LOCAL NETWORK",IVORY)
-		button(x,163,223,"HOST ONLINE")
-		if not web:
-			button(x,195,223,"HOST LOOPBACK")
-			button(x,227,223,"HOST LAN")
-		button(x,195 if web else 259,223,"BACK")
+		var titles=["HOST ONLINE","HOST A SAVED WORLD","HOST LOOPBACK","HOST LAN","BACK"]
+		if web: titles=[titles[0],titles[1],titles[4]]
+		for i in titles.size(): button(x,155+i*28,223,titles[i])
 	if screen=="join":
 		label(x,98,"ROOM CODE" if web else "ROOM CODE OR IPV4 ADDRESS",GOLD)
 		box(x,119,223,27,Color("303146"))
@@ -473,9 +472,17 @@ func hud():
 			draw_line(m+v*4,m+v*7,IVORY)
 		box(m.x,m.y,1,1,GOLD)
 
+func menu_items():
+	if screen=="end": return ["MAIN MENU"] if mode=="CLIENT" else ["NEW RUN","MAIN MENU"]
+	match mode:
+		"SOLO": return ["RESUME","SAVE RUN","INVITE FRIENDS","MAIN MENU"]
+		"ONLINE": return ["RESUME","SAVE WORLD","COPY INVITE LINK","MAIN MENU"]
+		"CLIENT": return ["RESUME","MAIN MENU"]
+	return ["RESUME","SAVE WORLD","MAIN MENU"]
+
 func overlay():
 	box(0,0,640,360,Color("080a16b8"))
-	box(188,78,264,204,PANEL)
+	box(188,78,264,226,PANEL)
 	box(188,78,264,2,GOLD)
 	var paused = screen=="pause"
 	var heading = ("PAUSED" if mode=="SOLO" else "SQUAD MENU") if paused else state.result
@@ -487,15 +494,9 @@ func overlay():
 		center(320,157,msg,DIM)
 	else:
 		center(320,157,"WORLD SEED "+str(state.seed),DIM)
-	if paused and mode in ["SOLO","ONLINE"]:
-		button(219,173,202,"RESUME")
-		button(219,204,202,"SAVE RUN" if mode=="SOLO" else "COPY INVITE LINK")
-		button(219,235,202,"MAIN MENU")
-	else:
-		if paused or mode!="CLIENT":
-			button(219,186,202,"RESUME" if paused else "NEW RUN")
-		button(219,220,202,"MAIN MENU")
-	center(320,268,mixer.summary(),DIM)
+	var items=menu_items()
+	for i in items.size(): button(219,(171 if items.size()>2 else 186)+i*29,202,items[i])
+	center(320,291,mixer.summary(),DIM)
 
 # Loading shows the autosave and three slots. Saving offers only the slots.
 func save_list():
@@ -503,7 +504,7 @@ func save_list():
 	box(0,0,640,360,Color("080a16b8" if saving else "080a1660"))
 	box(110,24,420,312,Color("0e1220f4"))
 	box(110,24,420,2,GOLD)
-	label(130,39,"SAVE RUN" if saving else "LOAD RUN",GOLD,2)
+	label(130,39,("SAVE RUN" if mode=="SOLO" else "SAVE WORLD") if saving else ("HOST A SAVED WORLD" if host_saved else "LOAD RUN"),GOLD,2)
 	if saving: label(395,43,"#%d  /  %s"%[state.seed,Vault.clock(state.time)],DIM)
 	for i in save_rows.size():
 		var row=save_rows[i]
@@ -522,6 +523,7 @@ func save_list():
 			label(178,y+9,Vault.title(meta),IVORY)
 			var tag="THIS RUN" if saving and row.slot==run_slot else ""
 			if row.source!="slot": tag="RECOVERED COPY"
+			elif tag=="" and meta.get("squad",0)>0: tag="SQUAD OF %d"%(meta.squad+1)
 			if tag!="": label(498-6*tag.length(),y+9,tag,MINT)
 			label(178,y+25,"#%d"%meta.seed,GOLD)
 			label(232,y+25,Vault.clock(meta.time),IVORY)
@@ -539,9 +541,9 @@ func save_list():
 		label(130,238,"F5 KEEPS SAVING TO THE SLOT YOU CHOOSE.",DIM)
 		label(130,251,"THE PREVIOUS SAVE STAYS BESIDE IT AS A BACKUP.",DIM)
 	else:
-		label(130,256,"SOLO RUNS AUTOSAVE EVERY 2 MINUTES AND WHEN YOU LEAVE.",DIM)
+		label(130,256,"FRIENDS WHO REJOIN GET THEIR SURVIVORS BACK." if host_saved else "RUNS AUTOSAVE EVERY 2 MINUTES AND WHEN YOU LEAVE.",DIM)
 	button(130,280,183,"BACK")
-	label(130,317,status if status!="" else "UP/DOWN CHOOSE   /   ENTER "+("SAVE" if saving else "LOAD")+"   /   ESC BACK",RED if status!="" else DIM)
+	label(130,317,status if status!="" else "UP/DOWN CHOOSE   /   ENTER "+("SAVE" if saving else ("HOST" if host_saved else "LOAD"))+"   /   ESC BACK",RED if status!="" else DIM)
 
 func scavenging():
 	var hero=state.players[local_id]
