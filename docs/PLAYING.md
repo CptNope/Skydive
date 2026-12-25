@@ -91,6 +91,14 @@ Press any button and the prompts switch to controller names. Xbox names are used
 
 **Building:** the right stick moves the cursor, **RT** places, **LT** removes, **LB** and **RB** change tools and **B** leaves. **In menus:** D-pad or left stick to move, **A** to choose and **B** to go back. **LB** and **RB** turn the pages of the field kit. Room codes are typed on a letter grid. If the controller disconnects during a run, the game opens the pause menu.
 
+### Change buttons
+
+Open **Settings** with the controller and choose **Change buttons**. Pick an action, then press the button or trigger you want. If another action was using it, the two swap. **Menu** cancels, and **Standard buttons** puts everything back.
+
+![The list of controller buttons with an action selected](images/buttons.png)
+
+L3 and R3 are the sticks, pressed in. The Menu button, menus and building always keep the buttons above, except that whichever button opens building also closes it. The layout is remembered on this device, separately from your keys.
+
 ## Phones and tablets
 
 Open the game in the browser and hold the device sideways. Everything works by touch, including online rooms.
@@ -120,7 +128,7 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 - **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
 - **Large text.** Doubles the size of every menu, prompts, tips, warnings and the [field kit](#large-field-kit). On by default on phones and tablets.
-- **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys.
+- **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys. With a controller, this row opens [its own list](#change-buttons).
 
 ### Large field kit
 

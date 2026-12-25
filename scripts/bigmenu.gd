@@ -39,7 +39,7 @@ static func draw(g):
 			button(g,12,190,300,46,"CANCEL")
 		"saves": saves(g)
 		"settings": settings(g)
-		"keys": keys(g)
+		"keys","pads": keys(g)
 		_: pause(g)
 
 static func title(g):
@@ -145,21 +145,26 @@ static func settings(g):
 	sheet(g,"SETTINGS")
 	for i in Settings.ROWS.size():
 		var y=38+i*36
-		var on=button(g,8,y,624,35,Settings.ROWS[i])
+		var on=button(g,8,y,624,35,Settings.row(i,g.pads.device))
 		var value=g.prefs.value(i)
-		if i==6: value="KEYBOARD ONLY" if g.pads.device else ("CUSTOM" if g.prefs.custom() else "STANDARD")
+		if i==6: value=g.prefs.layout_name(g.pads.device)
 		text(g,622-value.length()*12,y+9,value,g.DARK if on else g.MINT)
 	button(g,8,298,170,50,"BACK")
-	lines(g,192,298,g.status if g.status!="" else (Settings.ABOUT[g.selected] if g.selected>=0 and g.selected<7 else ""),36,g.RED if g.status!="" else g.DIM)
+	lines(g,192,298,g.status if g.status!="" else Settings.about(g.selected,g.pads.device),36,g.RED if g.status!="" else g.DIM)
 
 static func keys(g):
-	sheet(g,"CHANGE KEYS")
-	for i in Settings.ACTIONS.size():
-		var x=8+316*int(i/9)
-		var y=38+(i%9)*28
-		var on=button(g,x,y,308,27,Settings.ACTIONS[i][0])
-		var key="PRESS KEY" if g.binding==i else g.prefs.label_of(Settings.ACTIONS[i][1]).left(9)
-		text(g,x+302-key.length()*12,y+5,key,g.DARK if on else g.MINT)
+	var pad=g.screen=="pads"
+	var list=Settings.PADS if pad else Settings.ACTIONS
+	var tall=7 if pad else 9
+	sheet(g,"CHANGE BUTTONS" if pad else "CHANGE KEYS")
+	for i in list.size():
+		var x=8+316*int(i/tall)
+		var y=38+(i%tall)*(36 if pad else 28)
+		var on=button(g,x,y,308,35 if pad else 27,list[i][0])
+		var key=("PRESS ONE" if pad else "PRESS KEY") if g.binding==i else (g.pads.label(list[i][1]) if pad else g.prefs.label_of(list[i][1]).left(9))
+		text(g,x+302-key.length()*12,y+(9 if pad else 5),key,g.DARK if on else g.MINT)
 	button(g,8,294,308,38,"BACK")
-	button(g,324,294,308,38,"STANDARD KEYS")
-	text(g,12,338,g.status if g.status!="" else ("ESC TO CANCEL" if g.binding>=0 else "ENTER, THEN A KEY. KEYS IN USE SWAP PLACES."),g.RED if g.status!="" else g.DIM)
+	button(g,324,294,308,38,"STANDARD BUTTONS" if pad else "STANDARD KEYS")
+	var hint="ESC TO CANCEL" if g.binding>=0 else "ENTER, THEN A KEY. KEYS IN USE SWAP PLACES."
+	if pad: hint="MENU TO CANCEL" if g.binding>=0 else "A, THEN A BUTTON. BUTTONS IN USE SWAP PLACES."
+	text(g,12,338,g.status if g.status!="" else hint,g.RED if g.status!="" else g.DIM)

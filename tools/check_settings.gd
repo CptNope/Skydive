@@ -85,7 +85,7 @@ func screens():
 	press(KEY_F8)
 	press(KEY_L)
 	check(not g.prefs.muted and g.prefs.scenery and not Settings.new().muted and Settings.new().scenery,"F8 and L were not saved")
-	# Controller and touch can reach everything except the key list.
+	# A controller has its own list. Touch has neither.
 	for device in [1,2]:
 		g.page("pause")
 		g.open_settings()
@@ -98,7 +98,8 @@ func screens():
 			g.pads.click(g,g.buttons[0].get_center())
 			check(g.prefs.effects==4,"Volume by touch")
 		g.pick_setting(6)
-		check(g.screen=="settings" and g.status!="","Key list without a keyboard")
+		if device==1: check(g.screen=="pads","No button list")
+		else: check(g.screen=="settings" and g.status!="","A list for fingers")
 		g.pads.device=0
 	g.page("play")
 
@@ -186,3 +187,11 @@ func files():
 	file.close()
 	again=Settings.new()
 	check(again.effects==3 and not again.muted and not again.custom(),"A damaged file was trusted")
+	# A damaged button list must not take the good keys with it, or the reverse.
+	for row in [["{0: 1}",false],["{0: 1, 1: 0}",true],["{0: 6, 1: 0}",false],["{0: \"x\"}",false],["{77: 1}",false],["{101: 9, 9: 101}",true]]:
+		file=FileAccess.open(Vault.root+"settings.cfg",FileAccess.WRITE)
+		file.store_string("[play]\nkeys={69:70,70:69}\nbuttons=%s\n"%row[0])
+		file.close()
+		again=Settings.new()
+		check(again.custom() and again.custom_buttons()==row[1],"Saved buttons %s"%row[0])
+		check(again.store() and Settings.new().buttons==again.buttons,"Buttons were not kept")

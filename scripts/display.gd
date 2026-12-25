@@ -139,7 +139,7 @@ func button(x,y,w,title,ico=-1):
 
 func help_rows():
 	var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
-	if pads.device: rows=pads.HELP[pads.device]
+	if pads.device: rows=pads.help()
 	elif prefs.custom():
 		var k=func(code):return prefs.label_of(code)
 		rows=[[k.call(KEY_W)+" "+k.call(KEY_A)+" "+k.call(KEY_S)+" "+k.call(KEY_D),"MOVE"],[k.call(KEY_SHIFT),"SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / "+k.call(KEY_SPACE),"MELEE"],[k.call(KEY_R),"RELOAD"],[k.call(KEY_Q),"USE MEDKIT"],[k.call(KEY_E),"LOOT / RADIO"],["HOLD "+k.call(KEY_E),"REVIVE TEAMMATE"],[k.call(KEY_F)+" / "+k.call(KEY_X),"SKILL / BREAK"],[k.call(KEY_TAB),"FIELD KIT"],[k.call(KEY_M),"MAP"],[k.call(KEY_B)+" / F5","BUILD / SAVE"],[k.call(KEY_V)+" / L","VIEW / EFFECTS"],[k.call(KEY_T)+" / "+k.call(KEY_G),"DODGE / DEFEND"],[k.call(KEY_Z),"LOOK IN A BAG"]]
@@ -176,7 +176,7 @@ func title_screen():
 	if screen=="saves":
 		save_list()
 		return
-	if screen in ["settings","keys"]:
+	if screen in ["settings","keys","pads"]:
 		settings_page()
 		return
 	box(26,27,273,305,Color("0e1220ee"))
@@ -485,19 +485,22 @@ func hud():
 		box(164,293,46,21,PANEL)
 		center(188,300,"%02d/%03d"%[p.clip,p.reserve],GOLD if p.clip>0 else RED)
 	else:
-		box(10,323,133,27,PANEL)
+		var reload=pads.label(JOY_BUTTON_X) if pads.device else prefs.label_of(KEY_R).left(3)
+		box(10,323,maxi(133,112+6*reload.length()),27,PANEL)
 		weapon(Vector2(22,335),p.gun,Vector2.RIGHT,1)
 		label(50,330,"%02d"%p.clip,GOLD if p.clip>0 else RED,2)
 		label(79,334,"/ %03d"%p.reserve)
-		label(117,334,"X" if pads.device else prefs.label_of(KEY_R).left(3),DIM)
+		label(117,334,reload,DIM)
 		box(10,298,151,23,PANEL)
-		label(17,305,say("[F] ")+Gear.SKILLS[p.skill],MINT)
-		label(109,305,"READY" if p.cooldown<=0 else "%02dS"%ceili(p.cooldown),IVORY)
+		var skill=say("[F] ")+Gear.SKILLS[p.skill]
+		label(17,305,skill,MINT)
+		label(maxi(109,22+6*skill.length()),305,"READY" if p.cooldown<=0 else "%02dS"%ceili(p.cooldown),IVORY)
 	box(10,50,155,15,PANEL)
 	label(18,53,"L%d "%p.lv+Gear.JOBS[p.job]+" / ARM "+str(p.armor),GOLD)
 	box(10,64,155*p.xp/(25.+5*p.lv),1,GOLD)
-	box(10,70,121,15,PANEL)
-	label(16,74,(pads.say("V / ") if pads.device else prefs.label_of(KEY_V)+" / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode],GOLD)
+	var camera=(pads.say("V / ") if pads.device else prefs.label_of(KEY_V)+" / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode]
+	box(10,70,maxi(121,12+6*camera.length()),15,PANEL)
+	label(16,74,camera,GOLD)
 	if not touch:
 		box(463,306,167,18,PANEL)
 		label(470,312,"TAB KIT / K GEAR / B BUILD" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
@@ -548,7 +551,7 @@ func menu_items():
 	return ["RESUME","SAVE WORLD","SETTINGS","MAIN MENU"]
 
 func dodge_key():
-	if pads.device: return "B"
+	if pads.device: return pads.label(JOY_BUTTON_B)
 	return "CTRL" if not web and prefs.binds[KEY_T]==KEY_T else prefs.label_of(KEY_T)
 
 func gun_line(g):
@@ -577,30 +580,38 @@ func settings_page():
 	box(0,0,640,360,Color("080a16b8" if not state.is_empty() else "080a1660"))
 	box(110,20,420,322,Color("0e1220f4"))
 	box(110,20,420,2,GOLD)
-	label(130,34,"SETTINGS" if screen=="settings" else "CHANGE KEYS",GOLD,2)
+	label(130,34,{"settings":"SETTINGS","keys":"CHANGE KEYS","pads":"CHANGE BUTTONS"}[screen],GOLD,2)
 	if screen=="settings":
 		for i in Settings.ROWS.size():
 			var y=60+i*30
 			var on=selected==i
-			book_row(130,y,380,Settings.ROWS[i],IVORY,26)
+			book_row(130,y,380,Settings.row(i,pads.device),IVORY,26)
 			var text=prefs.value(i)
-			if i==6: text="KEYBOARD ONLY" if pads.device else ("CUSTOM" if prefs.custom() else "STANDARD")
+			if i==6: text=prefs.layout_name(pads.device)
 			label(498-6*text.length(),y+9,text,DARK if on else MINT)
 			if i<2:
 				for n in 4: box(330+n*18,y+8,14,10,(DARK if on else GOLD) if n<(prefs.effects if i==0 else prefs.ambience) else Color("6b6478" if on else "393c50"))
 		button(130,276,183,"BACK")
-		label(130,314,Settings.ABOUT[selected] if selected>=0 and selected<7 else "",IVORY)
+		label(130,314,Settings.about(selected,pads.device),IVORY)
 		label(130,327,status if status!="" else "LEFT RIGHT CHANGE   /   ENTER CHOOSE   /   ESC BACK",RED if status!="" else DIM)
 		return
-	for i in Settings.ACTIONS.size():
-		var x=130+192*int(i/9)
-		var y=58+(i%9)*24
+	var pad=screen=="pads"
+	var list=Settings.PADS if pad else Settings.ACTIONS
+	var tall=7 if pad else 9
+	for i in list.size():
+		var x=130+192*int(i/tall)
+		var y=58+(i%tall)*24
 		var on=selected==i
-		book_row(x,y,188,Settings.ACTIONS[i][0],IVORY,22)
-		var text="PRESS A KEY" if binding==i else prefs.label_of(Settings.ACTIONS[i][1]).left(12)
+		book_row(x,y,188,list[i][0],IVORY,22)
+		var text=("PRESS ONE" if pad else "PRESS A KEY") if binding==i else (pads.place(list[i][1]) if pad else prefs.label_of(list[i][1]).left(12))
 		label(x+182-6*text.length(),y+7,text,DARK if on else MINT)
 	button(130,280,183,"BACK")
-	button(327,280,183,"STANDARD KEYS")
+	button(327,280,183,"STANDARD BUTTONS" if pad else "STANDARD KEYS")
+	if pad:
+		label(130,240,"L3 AND R3 ARE THE STICKS, PRESSED IN",DIM)
+		label(130,253,"MENUS, BUILDING AND THE MENU BUTTON DO NOT CHANGE",DIM)
+		label(130,318,status if status!="" else ("MENU TO CANCEL" if binding>=0 else "A THEN PRESS A BUTTON   /   A BUTTON IN USE SWAPS PLACES"),RED if status!="" else DIM)
+		return
 	label(130,318,status if status!="" else ("ESC TO CANCEL" if binding>=0 else "ENTER THEN PRESS A KEY   /   A KEY IN USE SWAPS PLACES"),RED if status!="" else DIM)
 
 func overlay():
@@ -762,7 +773,7 @@ func _draw():
 		elif screen=="book": book()
 		elif screen!="play" and prefs.large: BigMenu.draw(self)
 		elif screen=="saves": save_list()
-		elif screen in ["settings","keys"]: settings_page()
+		elif screen in ["settings","keys","pads"]: settings_page()
 		elif screen!="play": overlay()
 	if elapsed<save_notice and not state.is_empty() and screen!="saves":
 		var wide=6*save_text.length()+14

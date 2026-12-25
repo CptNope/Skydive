@@ -77,7 +77,7 @@ godot --headless --path . --script res://tools/check_guide.gd
 godot --headless --path . --script res://tools/check_controls.gd
 ```
 
-[The control checks](../tools/check_controls.gd) press every controller button and touch control on the real game, in play, building and menus. They also confirm that switching devices releases whatever was held, and that every prompt has wording for each device.
+[The control checks](../tools/check_controls.gd) press every controller button and touch control on the real game, in play, building and menus. They also confirm that switching devices releases whatever was held, and that every prompt has wording for each device. They change buttons through the settings screen, play with the new layout and check every prompt with the longest button names.
 
 ## Settings regression
 
@@ -85,7 +85,7 @@ godot --headless --path . --script res://tools/check_controls.gd
 godot --headless --path . --script res://tools/check_settings.gd
 ```
 
-[The settings checks](../tools/check_settings.gd) change every option from the title, a paused run, a controller and touch. They swap keys, confirm that typing a room code is never remapped and reject a damaged settings file.
+[The settings checks](../tools/check_settings.gd) change every option from the title, a paused run, a controller and touch. They swap keys, confirm that typing a room code is never remapped and reject a damaged settings file, judging keys and controller buttons separately.
 
 ## Large kit regression
 
