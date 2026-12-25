@@ -57,6 +57,8 @@ jobs:
           node-version: 22
       - name: Build the browser version
         run: bash tools/build_web.sh
+      - name: Check the engine loader
+        run: node online/check_loader.mjs
       - name: Play through a local relay
         env:
           WRANGLER_SEND_METRICS: "false"

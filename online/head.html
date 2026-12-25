@@ -2,15 +2,37 @@
 <meta name="theme-color" content="#0f1220">
 <script>
 // The engine is larger than Cloudflare's 25 MiB file limit, so it ships gzipped
-// and is unpacked here. Everything stays a free static file.
+// and is unpacked here. Everything stays a free static file. Some hosts, such as
+// itch.io, notice the gzip data and unpack it on the way, so look before unpacking.
 (() => {
   const plain = window.fetch;
+  async function unpack(body) {
+    const reader = body.getReader();
+    const first = [];
+    let size = 0;
+    while (size < 2) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      first.push(value);
+      size += value.length;
+    }
+    const start = first.flatMap((part) => [...part.subarray(0, 2)]);
+    const whole = new ReadableStream({
+      start(out) { first.forEach((part) => out.enqueue(part)); },
+      async pull(out) {
+        const { done, value } = await reader.read();
+        if (done) out.close(); else out.enqueue(value);
+      },
+      cancel(reason) { return reader.cancel(reason); },
+    });
+    return start[0] === 0x1f && start[1] === 0x8b ? whole.pipeThrough(new DecompressionStream("gzip")) : whole;
+  }
   window.fetch = async (input, init) => {
     const url = String(input && input.url || input);
     if (!url.endsWith("index.wasm")) return plain(input, init);
     const reply = await plain(url + ".pack", init);
     if (!reply.ok) return reply;
-    return new Response(reply.body.pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
+    return new Response(await unpack(reply.body), { headers: { "Content-Type": "application/wasm" } });
   };
   // Set by the game during a run. Catches an accidental Ctrl+W.
   addEventListener("beforeunload", (event) => { if (window.skydiveBusy) event.preventDefault(); });
