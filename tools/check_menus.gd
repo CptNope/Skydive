@@ -67,7 +67,7 @@ func _initialize():
 	g.page("menu")
 	g.reset_net()
 	for i in 4: Vault.erase(Vault.path(i))
-	for name in ["settings.cfg","guide.cfg"]: DirAccess.remove_absolute(Vault.root+name)
+	for name in ["settings.cfg","guide.cfg","records.cfg"]: DirAccess.remove_absolute(Vault.root+name)
 	DirAccess.remove_absolute(Vault.root)
 	print("Checked %d large screens. Menu failures %d"%[seen,errors])
 	quit(1 if errors else 0)
@@ -104,7 +104,11 @@ func run_menus():
 			await menu("pause, "+kind)
 			for result in ["EXTRACTED","DROVE OUT","SIGNAL LOST"]:
 				g.state.result=result
+				# Seven rows with the widest values, for a first run and a veteran.
+				g.records.best.merge({"runs":g.state.kills%7*999,"radio":999,"truck":999,"kills":9999,"jobs":99,"bosses":99,"level":20,"longest":35999,"radio_time":35998,"truck_time":35997},true)
 				g.page("end")
+				g.ended=g.records.report(g.state,g.state.players[g.local_id])
+				g.ended.career="RUN 9999   ESCAPES 1998   RADIO 999   TRUCK 999"
 				await menu("end, "+kind)
 			g.state.result=""
 		g.mode="SOLO"

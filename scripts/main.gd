@@ -139,6 +139,7 @@ func page(name):
 	confirm_slot=-1
 	binding=-1
 	screen = name
+	if name!="end": ended={}
 	selected = 0
 	status = ""
 	buttons.clear()
@@ -613,7 +614,9 @@ func _physics_process(dt):
 		net_time = ONLINE_STEP if peer is Room else 0.032
 	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
 	if state.result!="" and screen!="end":
+		ended=records.finish(state,state.players[local_id],run_id if run and run_id!="" else "%d %s"%[state.seed,room_code])
 		page("end")
+		ended_at=elapsed
 	elif run and state.time>=next_autosave: autosave()
 
 func back():
@@ -638,7 +641,12 @@ func back():
 			page("menu")
 		_: page("menu")
 
+# Someone still firing when the run ends must not press a button by accident.
+const SETTLE_IN=.8
+var ended_at=-9.
+
 func choose(i):
+	if screen=="end" and elapsed<ended_at+SETTLE_IN: return
 	match screen:
 		"menu":
 			match i:
@@ -1205,6 +1213,7 @@ func _input(event):
 			var typing=screen=="join"
 			if event.keycode==KEY_UP or (event.keycode==KEY_W and not typing): selected = posmod(selected-1,buttons.size())
 			if event.keycode==KEY_DOWN or (event.keycode==KEY_S and not typing): selected = (selected+1)%buttons.size()
+			if screen=="end" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]: selected = (selected+1)%buttons.size()
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not event.echo: choose(selected)
 	if screen=="play":
 		if event is InputEventMouseButton and event.pressed:

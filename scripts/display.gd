@@ -64,6 +64,9 @@ var guide=preload("res://scripts/guide.gd").new()
 var pads=preload("res://scripts/controls.gd").new()
 const Settings=preload("res://scripts/settings.gd")
 var prefs=Settings.new()
+const Records=preload("res://scripts/records.gd")
+var records=Records.new()
+var ended={}           # What the last screen says about the run that just finished.
 var note_y=72         # Where the next large announcement goes.
 var binding=-1
 var prompt_rect=Rect2(212,288,216,30)
@@ -174,6 +177,8 @@ func title_screen():
 		for i in titles.size():
 			button(x,(150 if titles.size()<7 else 146)+i*(30 if titles.size()<7 else 27),183,titles[i],[0,5,1,2,3,6,4][i])
 		label(x,340,"1-4 PLAYERS  /  F9 LOAD SOLO" if status=="" else status,DIM)
+		var past=records.summary()
+		for i in past.size(): label(624-6*past[i].length(),328+i*12,past[i],GOLD if i else IVORY)
 		return
 	if screen=="saves":
 		save_list()
@@ -659,6 +664,26 @@ func settings_page():
 		return
 	label(130,318,status if status!="" else ("ESC TO CANCEL" if binding>=0 else "ENTER THEN PRESS A KEY   /   A KEY IN USE SWAPS PLACES"),RED if status!="" else DIM)
 
+# The last screen. Buttons sit side by side below the results.
+func ending():
+	if ended.is_empty(): ended=records.report(state,state.players[local_id])
+	box(0,0,640,360,Color("080a16b8"))
+	box(138,34,364,292,PANEL)
+	box(138,34,364,2,MINT if ended.won else RED)
+	center(320,48,state.result,GOLD if ended.won else RED,2)
+	center(320,72,ended.how,IVORY)
+	for i in ended.rows.size():
+		var row=ended.rows[i]
+		var y=92+i*22
+		box(154,y,332,20,Color("1d2133"))
+		label(162,y+7,row[0],DIM)
+		label(242,y+7,row[1],IVORY)
+		label(478-6*row[2].length(),y+7,row[2],MINT if row[3] else DIM)
+	center(320,254,ended.career,GOLD)
+	center(320,268,"WAIT FOR HOST TO RESTART" if mode=="CLIENT" else "WORLD SEED "+str(state.seed),DIM)
+	var items=menu_items()
+	for i in items.size(): button((154 if items.size()>1 else 238)+i*170,286,162,items[i])
+
 func overlay():
 	box(0,0,640,360,Color("080a16b8"))
 	box(188,70,264,254,PANEL)
@@ -821,6 +846,7 @@ func _draw():
 		elif screen!="play" and prefs.large: BigMenu.draw(self)
 		elif screen=="saves": save_list()
 		elif screen in ["settings","keys","pads"]: settings_page()
+		elif screen=="end": ending()
 		elif screen!="play": overlay()
 	if prefs.large and screen in ["play","build"]:
 		if elapsed<save_notice: BigHud.note(self,save_text,RED if save_failed else MINT)
