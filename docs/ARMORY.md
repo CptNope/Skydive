@@ -14,6 +14,23 @@ Press **Tab** and change each row independently. You can switch roles during a r
 | Mystic + Steady + Blizzard | You have an elemental weapon. Slow the crowd and line up shots. |
 | Duelist + Siphon + Nova | Ammunition is scarce. Finish isolated zombies with melee and save Nova for a crowd. |
 
+### Save a loadout
+
+![Two saved loadouts and an empty one below the job, trait and skill](images/saved-loadouts.png)
+
+The three boxes on the same page each hold a job, trait and skill, your gun and everything you wear.
+
+| Input | Switch to it | Save over it |
+| --- | --- | --- |
+| Keyboard | Enter, or **1**, **2** and **3** during play | X, twice |
+| Mouse | Click | Right-click, twice |
+| Controller | A | X, twice |
+| Touch | Tap | Hold, twice |
+
+Choosing an empty box fills it with what you have on. Switching works like doing it by hand: a new gun has to be loaded, its old rounds return to your pack and your skill keeps its cooldown.
+
+Gear in a loadout [cannot be scrapped](#keep-and-clear-out). If you tune or upgrade it, the loadout follows. If a piece is gone, that slot stays as it is and a message tells you how many are missing.
+
 ## Character choices
 
 Pick one entry from each column. Entries on the same row have no special dependency. Eight jobs, eight traits and six skills allow **384 combinations**.
@@ -109,7 +126,7 @@ Stored gear piles up quickly. Mark what matters, then scrap the rest together.
 | Controller | Y | RT |
 | Touch | Tap **KEEP** | Tap **SCRAP … TIER** |
 
-**Kept items cannot be scrapped.** A closed lock marks them, and it covers every identical copy. The mark stays when you wear the item, tune it, upgrade it or save the run. Search for **KEPT** to list them. You can keep up to 60.
+**Kept items cannot be scrapped.** A closed lock marks them and everything in a [loadout](#save-a-loadout), and it covers every identical copy. The mark stays when you wear the item, tune it, upgrade it or save the run. Search for **KEPT** to list them. You can keep up to 60.
 
 **Clearing out** scraps every spare item of the lowest quality you have, for the usual price. The button shows the tier and how many there are. Press it twice, because there is no undo. Kept, equipped, Relic and Mythic items are never included. While you search, it only counts what the search found. With large text on, clear the search first.
 

@@ -254,6 +254,34 @@ func controller_menus():
 	check(p.gun[3]!=mod,"Refit")
 	axis(JOY_AXIS_TRIGGER_LEFT,0.)
 	tap_pad(JOY_BUTTON_B)
+	# Loadouts by controller, and the number keys during play.
+	fresh()
+	g.pads.use(g,1)
+	g.open_book(0)
+	await draw()
+	g.selected=3
+	tap_pad(JOY_BUTTON_A)
+	var mine=p.sets[0].duplicate()
+	check(mine==g.Gear.outfit(p),"A did not fill the loadout")
+	g.pads.key(g,KEY_RIGHT)
+	check(g.selected==4 and p.sets[1].is_empty(),"Right did not move to the next loadout")
+	g.selected=0
+	tap_pad(JOY_BUTTON_A)
+	g.selected=3
+	tap_pad(JOY_BUTTON_X)
+	check(p.sets[0]==mine and g.asking(0),"X did not ask first")
+	tap_pad(JOY_BUTTON_X)
+	check(p.sets[0]!=mine and p.sets[0]==g.Gear.outfit(p),"X did not save over")
+	g.page("play")
+	p.job=5
+	for code in [KEY_1,KEY_2]:
+		var e=InputEventKey.new()
+		e.keycode=code
+		e.pressed=true
+		g._input(e)
+		if code==KEY_1: check(p.job==p.sets[0][0],"1 did not switch loadout")
+	check(p.sets[1].is_empty() and p.msg=="LOADOUT 2 IS EMPTY","2 filled a loadout during play")
+	g.pads.use(g,1)
 	# In the armory, Y keeps an item and RT clears out after asking.
 	fresh()
 	g.pads.use(g,1)

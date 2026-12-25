@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Saved loadouts
+
+- Save up to three [loadouts](docs/ARMORY.md#save-a-loadout) on the first page of the field kit: job, trait, skill, gun and wearables. Switch between them in one press, or with **1**, **2** and **3** during play.
+- Gear in a loadout cannot be scrapped, and stays part of it when you tune or upgrade it.
+- They are saved with the run and work for guests in co-op.
+
 ## Keep your favorites, clear out the rest
 
 - [Keep](docs/ARMORY.md#keep-and-clear-out) any stored item with **F**, or by clicking its lock. Kept items cannot be scrapped, and the mark stays through tuning, upgrades and saves.

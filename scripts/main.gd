@@ -712,6 +712,9 @@ func submit_search():
 	else: search_inventory.rpc_id(1,search_text)
 
 func inventory_action(index,alt=false):
+	if book_tab==0 and index>=Run.SET:
+		use_set(index-Run.SET,alt)
+		return
 	if run:
 		run.action(1,book_tab,index,alt)
 	else:
@@ -733,6 +736,20 @@ func clear_out():
 	clearing=spare.duplicate()
 	clear_until=elapsed+4.
 
+# Saving over a loadout asks once. An empty one is simply filled.
+func use_set(i,save=false):
+	var p=state.players[local_id]
+	# A guest may be connected to a host that has no loadouts.
+	if not p.has("sets") or p.hp==0: return
+	if p.sets[i].is_empty() and screen=="book": save=true
+	if save and not p.sets[i].is_empty() and p.sets[i]!=Gear.outfit(p) and not asking(i):
+		asked=i
+		ask_until=elapsed+4.
+		return
+	ask_until=0.
+	if run: run.action(1,0,Run.SET+i,save)
+	else: request_action.rpc_id(1,0,Run.SET+i,save,[])
+
 func keep_item(i):
 	var rows=state.players[local_id].stock
 	# A guest may be connected to a host that cannot keep items.
@@ -740,6 +757,7 @@ func keep_item(i):
 
 func open_book(tab):
 	clear_until=0.
+	ask_until=0.
 	book_tab = tab
 	page("book")
 	buffered=0
@@ -1020,6 +1038,7 @@ func book_input(event):
 			open_book(k-KEY_1)
 		elif k==KEY_LEFT or k==KEY_RIGHT:
 			if book_tab==1: inventory_action(-1,k==KEY_LEFT)
+			elif book_tab==0 and selected>=Run.SET: selected=Run.SET+posmod(selected-Run.SET+(-1 if k==KEY_LEFT else 1),Gear.SETS)
 			elif book_tab in [0,4]: inventory_action(selected,k==KEY_LEFT)
 		elif buttons.size()>0:
 			if k in [KEY_W,KEY_UP]: selected=posmod(selected-1,buttons.size())
@@ -1027,7 +1046,7 @@ func book_input(event):
 			if k==KEY_ENTER and not event.echo:
 				if book_tab==5: open_book(1)
 				else: inventory_action(selected)
-			if k==KEY_X and book_tab==1 and not event.echo: inventory_action(selected,true)
+			if k==KEY_X and (book_tab==1 or (book_tab==0 and selected>=Run.SET)) and not event.echo: inventory_action(selected,true)
 			if k==KEY_F and book_tab==1 and not event.echo: keep_item(selected)
 			if k==KEY_G and book_tab==1 and not event.echo: clear_out()
 	if event is InputEventMouseButton and event.pressed:
@@ -1154,6 +1173,7 @@ func _input(event):
 			if event.keycode in [KEY_TAB,KEY_C,KEY_M,KEY_I,KEY_P,KEY_K] and not event.echo:
 				open_book({KEY_TAB:0,KEY_B:0,KEY_I:1,KEY_C:2,KEY_M:3,KEY_P:4,KEY_K:5}[event.keycode])
 				return
+			if event.keycode in [KEY_1,KEY_2,KEY_3] and not event.echo: use_set(event.keycode-KEY_1)
 			if event.keycode==KEY_L and not event.echo:
 				fx.effects=not fx.effects
 				prefs.keep(self)

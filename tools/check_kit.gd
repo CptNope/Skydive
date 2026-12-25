@@ -97,6 +97,20 @@ func pages(touch):
 	check(p.job==posmod(job+1,8),"Next job"+who)
 	await hit("less0")
 	check(p.job==job,"Previous job"+who)
+	# Loadouts: fill one, wear another, and ask before saving over.
+	p.sets=g.Gear.no_sets()
+	await click(g.buttons[3].get_center())
+	check(p.sets[0]==g.Gear.outfit(p),"Fill a loadout"+who)
+	await click(g.buttons[0].get_center())
+	await click(g.buttons[4].get_center())
+	await click(g.buttons[3].get_center())
+	check(p.job==job and not p.sets[1].is_empty(),"Wear a loadout"+who)
+	var kept=p.sets[1].duplicate()
+	if touch:
+		g.pads.click(g,g.buttons[4].get_center(),MOUSE_BUTTON_RIGHT)
+		check(p.sets[1]==kept and g.asking(1),"Saved over without asking"+who)
+		g.pads.click(g,g.buttons[4].get_center(),MOUSE_BUTTON_RIGHT)
+		check(p.sets[1]==p.sets[0] and not g.asking(1),"Save over"+who)
 	await hit("tab1")
 	check(g.book_tab==1,"Open guns"+who)
 	# Eleven spare guns make two pages.

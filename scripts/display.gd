@@ -841,6 +841,22 @@ var clear_until=0.
 func sure():
 	return elapsed<clear_until and clearing==state.players[local_id].get("spare",[])
 
+var asked=0
+var ask_until=0.
+
+func asking(i):
+	return elapsed<ask_until and asked==i
+
+# Two short lines for a loadout: who you are and what you carry.
+func set_lines(p,i):
+	var kit=p.sets[i]
+	if asking(i): return ["SAVE OVER IT?",["X AGAIN","X AGAIN","HOLD AGAIN"][pads.device]]
+	if kit.is_empty(): return ["%d EMPTY"%(i+1),["ENTER SAVES","A SAVES","TAP TO SAVE"][pads.device]]
+	return ["%d "%(i+1)+Gear.JOBS[kit[0]],Gear.title(Gear.uncode(kit[3]))]
+
+func set_hint():
+	return ["ENTER WEAR   X SAVE   1 2 3 DURING PLAY","A WEAR   X SAVE OVER","TAP TO WEAR   HOLD TO SAVE OVER"][pads.device]
+
 const KEEP_AT=Rect2(302,317,96,19)
 const CLEAR_AT=Rect2(404,317,171,19)
 
@@ -1075,12 +1091,26 @@ func book():
 			var titles=["JOB   / "+Gear.JOBS[p.job],"TRAIT / "+Gear.TALENTS[p.trait],"SKILL / "+Gear.SKILLS[p.skill]]
 			var desc=[Gear.JOB_INFO[p.job],Gear.TALENT_INFO[p.trait],Gear.SKILL_INFO[p.skill]]
 			for i in 3:
-				book_row(65,89+i*57,230,titles[i],GOLD,25)
-				label(69,121+i*57,desc[i],DIM)
+				book_row(65,84+i*53,230,titles[i],GOLD,25)
+				label(69,114+i*53,desc[i],DIM)
 			inspect_gun(315,93,p,p.gun)
-			label(68,264,"F TO USE SKILL   /   18S COOLDOWN",MINT)
-			label(315,264,"EQUIPPED",MINT)
+			label(69,235,"F TO USE SKILL   /   18S COOLDOWN",MINT)
+			label(315,247,"EQUIPPED",MINT)
+			if p.has("sets"):
+				label(65,250,"LOADOUTS",GOLD)
+				for i in p.sets.size():
+					var x=65+172*i
+					var on=selected==buttons.size()
+					var worn=p.sets[i]==Gear.outfit(p)
+					buttons.append(Rect2(x,261,166,33))
+					box(x,261,166,33,GOLD if on else Color("252939"))
+					box(x,261,2,33,MINT if worn else DIM)
+					var words=set_lines(p,i)
+					label(x+9,267,words[0],DARK if on else (RED if asking(i) else IVORY))
+					label(x+9,280,words[1],DARK if on else DIM)
+					if worn: label(x+148,267,"ON",DARK if on else MINT)
 			hint="CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SAVE"
+			if selected>=3: hint=set_hint()
 		1:
 			box(65,79,225,18,Color("484051") if editing_search else Color("32354a"))
 			var query=search_text+"_" if editing_search else (p.search if p.search!="" else "/ SEARCH ALL GEAR")
