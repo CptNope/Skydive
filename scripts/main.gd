@@ -879,7 +879,57 @@ func watch_camp(index):
 	buffered=0
 	page("watch")
 
+# The large field kit. Returns true when the press has been dealt with.
+func big_press(event):
+	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		if book_tab==1: inventory_action(-1,event.button_index==MOUSE_BUTTON_WHEEL_UP)
+		return
+	var what=""
+	for h in hot:
+		if h[0].has_point(event.position): what=h[1]
+	if what!="" and event.button_index==MOUSE_BUTTON_LEFT:
+		var n=int(what.right(1))
+		if what.begins_with("tab"): open_book(n)
+		elif what.begins_with("less"):
+			selected=n
+			inventory_action(n,true)
+		elif what.begins_with("watch"): watch_camp(n)
+		else:
+			match what:
+				"close": page("play")
+				"page-","page+": inventory_action(-1,what=="page-")
+				"bag-","bag+": another_bag(-1 if what=="bag-" else 1)
+				"use":
+					if book_tab==6: take_drop(selected)
+					else: inventory_action(selected)
+				"alt": inventory_action(selected,true)
+				"all": take_drop(-1)
+				"tune","refit","upgrade": inventory_action({"tune":10,"refit":20,"upgrade":30}[what]+selected)
+				"remove": inventory_action(selected)
+		return
+	for i in buttons.size():
+		if not buttons[i].has_point(event.position): continue
+		selected=i
+		var right=event.button_index==MOUSE_BUTTON_RIGHT
+		# A finger cannot hover, so a tap only picks a row that spends or replaces something.
+		if pads.device==2 and book_tab in [1,2,6]: return
+		if book_tab==5:
+			if right: inventory_action(i)
+		elif book_tab==6: take_drop(i)
+		else: inventory_action(i,right)
+		return
+
+func big_mouse(event):
+	if event is InputEventMouseButton and event.pressed: big_press(event)
+	elif event is InputEventMouseMotion:
+		for i in buttons.size():
+			if buttons[i].has_point(event.position): selected=i
+
 func book_input(event):
+	if prefs.large and event is InputEventMouse:
+		if editing_search and event is InputEventMouseButton and event.pressed: submit_search()
+		big_mouse(event)
+		return
 	if book_tab==3:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:
 			watch_camp(watch_kind)

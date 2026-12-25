@@ -4,9 +4,14 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## A field kit you can read
+
+- **Large text** now covers the whole [field kit](docs/PLAYING.md#large-field-kit), with big buttons to equip, scrap, craft, tune and take. Phones and tablets start with it on.
+- In the large kit, tapping a recipe or gun shows its cost and stats first instead of crafting or equipping at once.
+
 ## Settings
 
-- A [settings screen](docs/PLAYING.md#settings) on the title and pause menus: volume, screen effects, aiming help and large prompts. It works with every kind of input.
+- A [settings screen](docs/PLAYING.md#settings) on the title and pause menus: volume, screen effects, aiming help and larger text. It works with every kind of input.
 - Change the key for any action. Prompts and the Field Guide show your own keys.
 - Volume and screen effects are now remembered between visits.
 
