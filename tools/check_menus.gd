@@ -102,7 +102,7 @@ func run_menus():
 			g.room_code="KZABC" if kind!="LAN" else ""
 			g.page("pause")
 			await menu("pause, "+kind)
-			for result in ["EXTRACTED","SIGNAL LOST"]:
+			for result in ["EXTRACTED","DROVE OUT","SIGNAL LOST"]:
 				g.state.result=result
 				g.page("end")
 				await menu("end, "+kind)

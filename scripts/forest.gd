@@ -161,7 +161,23 @@ func set_structure(c,kind):
 		blocked[c]=true
 		graph.set_point_solid(c,true)
 
+# The truck fills two cells. It can only appear or go, never move.
+var parked = null
+
+func park(s):
+	var at=s.get("truck",{}).get("at",null)
+	if at==parked: return
+	for spot in [[parked,false],[at,true]]:
+		if spot[0]==null: continue
+		for x in 2:
+			var c=spot[0]+Vector2i(x,0)
+			if spot[1]: blocked[c]=true
+			else: blocked.erase(c)
+			graph.set_point_solid(c,spot[1])
+	parked=at
+
 func apply_changes(s):
+	park(s)
 	if revision==s.version and build_rev==s.build_rev: return
 	for k in solids.keys(): set_structure(k,-1)
 	build_rev=s.build_rev

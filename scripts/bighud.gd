@@ -10,6 +10,7 @@ const Cases=preload("res://scripts/cases.gd")
 const Standing=preload("res://scripts/standing.gd")
 const Salvage=preload("res://scripts/salvage.gd")
 const Beacon=preload("res://scripts/beacon.gd")
+const Truck=preload("res://scripts/truck.gd")
 const Forest=preload("res://scripts/forest.gd")
 const LEFT=8
 const RIGHT=632
@@ -79,6 +80,8 @@ static func goal(g):
 	if s.hold>=0: words="SURVIVE  %02dS"%ceili(s.hold) if s.hold>0 else "GET TO THE RADIO"
 	if s.lost>0: words="REPAIR A FUSE"
 	if g.map.scars.has(Forest.CENTER): words="REBUILD RADIO"
+	var plan=Truck.words(s,s.players[g.local_id],true)
+	if plan!="": words=plan
 	g.box(221,8,198,42,g.PANEL)
 	g.center(320,13,words,g.GOLD,2)
 	var kills="%02d:%02d  %d "%[int(s.time/60),int(s.time)%60,s.kills]

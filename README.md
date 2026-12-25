@@ -1,6 +1,6 @@
 # Skydive
 
-A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Search six cabins for three fuses, restore the radio and survive the 45-second rescue countdown. If the squad wants better gear first, light a campfire beacon and take on Cinderhorn.
+A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Search six cabins for three fuses, restore the radio and survive the 45-second rescue countdown. Or find an old truck, get fuel from the camps and drive out. If the squad wants better gear first, light a campfire beacon and take on Cinderhorn.
 
 **[Play in your browser](https://skydive.jca2016satx.workers.dev)** · **[itch.io](https://cptnope.itch.io/skydive)** · [Donate](https://cptnope.itch.io/skydive/donate) · [Search the handbook](https://cptnope.github.io/Skydive/) · [Player guide](docs/PLAYING.md) · [Co-op setup](docs/MULTIPLAYER.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md)
 

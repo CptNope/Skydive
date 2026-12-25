@@ -53,6 +53,7 @@ static func enough(stock,cost):
 static func clear_site(r,c):
 	var s=r.state
 	if s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or r.map.blocked.has(c): return false
+	if c in s.get("truck",{}).get("cans",[]): return false
 	for bag in s.drops.values():
 		if r.map.cell(bag[0])==c: return false
 	return true

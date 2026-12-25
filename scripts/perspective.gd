@@ -8,6 +8,8 @@ var cam=Camera3D.new()
 var static_root=Node3D.new()
 var structures=Node3D.new()
 var terrain=Node3D.new()
+var vehicle=Node3D.new()
+var parked=null
 var current_map
 var revision=-1
 var built=-1
@@ -35,6 +37,7 @@ func setup(textures):
 	add_child(static_root)
 	add_child(terrain)
 	add_child(structures)
+	add_child(vehicle)
 	cam.current=true
 	cam.near=0.025
 	cam.far=72
@@ -159,6 +162,22 @@ func scenery(map):
 	for c in map.scars:
 		cube(static_root,point(map.pos(c),0.005),Vector3(0.94,0.01,0.94),"473435")
 
+# A pickup from boxes, two cells long and facing east like the flat drawing.
+func pickup(at):
+	clear_node(vehicle)
+	if at==null: return
+	var p=point(Vector2(at)*32.+Vector2(32,17))
+	for part in [[0,.42,0,2.1,.12,.78,"49445c"],[-.55,.66,0,.95,.42,.86,"a8442f"],[-.55,.89,0,.96,.05,.88,"ef8e4f"],[-.55,.93,0,.78,.04,.68,"29243c"],
+		[.18,.86,0,.62,.82,.86,"a8442f"],[.18,1.28,0,.6,.05,.88,"ef8e4f"],[.18,1.04,0,.46,.3,.89,"82d4d8"],[.5,1.02,0,.03,.3,.7,"c9f4ec"],
+		[.78,.68,0,.58,.42,.84,"a8442f"],[.78,.9,0,.59,.05,.86,"cf6239"],[1.08,.7,.28,.03,.14,.16,"fff2cc"],[1.08,.7,-.28,.03,.14,.16,"fff2cc"],[1.08,.55,0,.04,.1,.7,"a9a3a3"],
+		[-.7,1.02,.1,.36,.22,.4,"5a5568"]]:
+		cube(vehicle,p+Vector3(part[0],part[1],part[2]),Vector3(part[3],part[4],part[5]),part[6])
+	for x in [-.6,.72]:
+		for z in [-.4,.4]:
+			cube(vehicle,p+Vector3(x,.23,z),Vector3(.46,.46,.14),"141326")
+			cube(vehicle,p+Vector3(x,.23,z),Vector3(.2,.2,.17),"756d79")
+	plane(vehicle,p+Vector3.UP*.013,Vector2(2.5,1.3),shadow_tex,true)
+
 func homes(map,s):
 	clear_node(structures)
 	for c in s.builds:
@@ -250,6 +269,10 @@ func refresh(game,mode,dir):
 	if built!=map.build_rev:
 		built=map.build_rev
 		homes(map,s)
+	var truck=s.get("truck",{})
+	if truck.get("at",null)!=parked:
+		parked=truck.get("at",null)
+		pickup(parked)
 	set_view(p,mode,dir,map)
 	index=0
 	shade_count=0
@@ -259,6 +282,14 @@ func refresh(game,mode,dir):
 		shade(at)
 		show_sprite("loot"+str(s.loot[c]),at,0.38+sin(game.elapsed*4)*0.04)
 
+	for c in truck.get("cans",[]):
+		if c==null or map.pos(c).distance_to(p)>650: continue
+		shade(map.pos(c))
+		show_sprite("loot8",map.pos(c),0.38+sin(game.elapsed*4)*0.04)
+	if truck.get("run",-1.)>=0.:
+		for i in 4:
+			var t=fposmod(game.elapsed*.8+i*.25,1.)
+			show_sprite("loot4",Vector2(parked)*32.+Vector2(-6.-t*18.,17),.35+t*.9,false,Color(.5,.48,.55,1),.25+t*.3,Rect2(9,8,3,3))
 	for c in s.builds:
 		var tile=s.builds[c]
 		if tile.size()<=2 or tile[3]>=2: continue

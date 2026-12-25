@@ -24,7 +24,7 @@ Move toward a campfire to hear its crackle. Turn in first person to hear nearby 
 1. Enter a district. The title screen does not start the forest loops. Use F8 to check mute, then confirm both levels in the pause menu.
 2. If gunfire is audible but birds are absent, check F7, the time of day and whether a siege is active.
 3. If music is absent, that is expected. The game uses ambience and sound effects.
-4. If files fail to load, check that the [audio directory](../audio/) contains 24 WAV files. Reopen the project in the editor and check Output for `Missing game sound`.
+4. If files fail to load, check that the [audio directory](../audio/) contains 25 WAV files. Reopen the project in the editor and check Output for `Missing game sound`.
 5. On loopback, each instance has its own mix. Mute one with F8 when listening for duplicates.
 
 ## Asset inventory
@@ -35,9 +35,9 @@ Move toward a campfire to hear its crackle. Turn in first person to hear nearby 
 | Weapons and handling | `rifle`, `shotgun`, `heavy`, `swing`, `reload`, `click`, `metal` |
 | Undead | `moan`, `snarl`, `bite`, `death`, `roar` |
 | Wildlife | `boar`, `grunt`, `deer`, `flee` |
-| World events | `radio`, `thunder` |
+| World events | `radio`, `thunder`, `engine` |
 
-The WAVs are edited from original effects and ambient recordings generated with OpenAI Sound. The project uses 24 kHz, 16-bit PCM. Loops are stereo and one-shots are mono. The game reuses gunshot samples at different pitches across eight frames. Playback and mixing run locally. No sound service or account is needed to play.
+[A script](../tools/truck_art.py) synthesizes `engine` and draws the truck and fuel can. The other WAVs are edited from original effects and ambient recordings generated with OpenAI Sound. The project uses 24 kHz, 16-bit PCM. Loops are stereo and one-shots are mono. The game reuses gunshot samples at different pitches across eight frames. Playback and mixing run locally. No sound service or account is needed to play.
 
 ## Art and cameras
 

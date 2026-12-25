@@ -17,6 +17,7 @@ const TIPS=[
 	["loot","STAND BY A COLORED CASE / [E] TO TAKE IT",true],
 	["bag","THE FALLEN DROP GEAR / [E] TO TAKE IT ALL",true],
 	["fuse","GOLD ARROWS POINT TO FUSES / YOU NEED THREE",false],
+	["truck","THIS OLD TRUCK COULD GET YOU OUT / BRING SCRAP",false],
 	["gear","NEW GUN / [I] TO SEE IT AND EQUIP IT",false],
 	["faction","NEIGHBORS! [M] SHOWS THEIR JOBS AND TRUST",false],
 	["role","[TAB] PICKS YOUR JOB, TRAIT AND SKILL",false],
@@ -137,6 +138,7 @@ func wants(id,g,s,p,near):
 			return false
 		"bag": return s.drops.values().any(func(b):return b[0].distance_to(p.pos)<120.)
 		"fuse": return s.cells<3 and s.hold<0.
+		"truck": return calm and s.get("truck",{}).get("run",0.)<0. and Vector2(s.truck.at*32).distance_to(p.pos)<330.
 		"gear": return calm and p.stock.size()>last.stock_at_start
 		"faction":
 			if not calm: return false
@@ -177,6 +179,7 @@ func watch(g,s,p):
 	if p.cooldown>0.: learn("skill")
 	if s.cells+s.lost>0: learn("fuse")
 	if s.hold>=0.: learn("radio")
+	if s.get("truck",{}).get("parts",0)>0: learn("truck")
 	if g.view_mode!=last.view: learn("view")
 	if p.bag[5]+p.bag[6]>last.goods: learn("harvest")
 	if g.screen=="build": learn("build")
