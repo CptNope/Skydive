@@ -57,21 +57,30 @@ static func draw(g,p):
 		4: look(g,p)
 		5: gear(g,p)
 		6: loot(g,p)
-	var note=p.msg if p.notice>0 and p.msg!="" else HINTS[g.pads.device][tab]
+	var note=p.msg if p.notice>0 and p.msg!="" else (g.set_hint() if tab==0 and g.selected>=3 else HINTS[g.pads.device][tab])
 	big(g,8,340,note.left(52),g.MINT if p.notice>0 else g.DIM)
 
 static func build(g,p):
 	var titles=[["JOB",Gear.JOBS[p.job],Gear.JOB_INFO[p.job]],["TRAIT",Gear.TALENTS[p.trait],Gear.TALENT_INFO[p.trait]],["SKILL",Gear.SKILLS[p.skill],Gear.SKILL_INFO[p.skill]]]
 	for i in 3:
-		var y=44+i*78
-		var on=row(g,8,y,624,74)
-		big(g,20,y+13,titles[i][0],g.DARK if on else g.DIM)
-		big(g,104,y+13,titles[i][1],g.DARK if on else g.GOLD)
-		big(g,20,y+43,titles[i][2],g.DARK if on else g.IVORY)
-		big(g,560,y+28,"< >",g.DARK if on else g.GOLD)
-		g.hot.append([Rect2(545,y,34,72),"less%d"%i])
-	big(g,8,288,"LEVEL %d   XP %d/%d   ARMOR %d"%[p.lv,p.xp,25+p.lv*5,p.armor],g.MINT)
-	big(g,8,310,Gear.title(p.gun)+"  MAG %d"%p.stats[2],Color(Gear.COLORS[p.gun[4]]))
+		var y=44+i*62
+		var on=row(g,8,y,624,60)
+		big(g,20,y+9,titles[i][0],g.DARK if on else g.DIM)
+		big(g,104,y+9,titles[i][1],g.DARK if on else g.GOLD)
+		big(g,20,y+34,titles[i][2],g.DARK if on else g.IVORY)
+		big(g,560,y+22,"< >",g.DARK if on else g.GOLD)
+		g.hot.append([Rect2(545,y,34,58),"less%d"%i])
+	if p.has("sets"):
+		for i in p.sets.size():
+			var x=8+210*i
+			var on=row(g,x,234,204,60)
+			var worn=p.sets[i]==Gear.outfit(p)
+			g.box(x,234,4,58,g.MINT if worn else g.DIM)
+			var words=g.set_lines(p,i)
+			big(g,x+10,243,words[0],g.DARK if on else (g.RED if g.asking(i) else (g.MINT if worn else g.IVORY)))
+			big(g,x+10,268,words[1],g.DARK if on else g.DIM)
+	big(g,8,300,"LEVEL %d   XP %d/%d   ARMOR %d"%[p.lv,p.xp,25+p.lv*5,p.armor],g.MINT)
+	big(g,8,319,Gear.title(p.gun)+"  MAG %d"%p.stats[2],Color(Gear.COLORS[p.gun[4]]))
 
 # What the selected piece is, and what changes if you use it.
 static func detail(g,p,item,worn,x,y):

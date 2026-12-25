@@ -81,6 +81,7 @@ static func restore(p):
 				if not g[n] is int or g[n]<0 or g[n]>[19,5,5,7,4,20][n]: ok=false
 		if not ok or slot(g)!=i+1 or g[5]<1: p.worn[i]=[]
 	if not p.get("keep") is PackedInt32Array or p.keep.size()>MOST_KEPT*10: p.keep=PackedInt32Array()
+	if not p.get("sets") is Array or p.sets.size()!=SETS or not p.sets.all(valid_set): p.sets=no_sets()
 	update(p)
 
 
@@ -96,20 +97,135 @@ const CLEAR_UP_TO=2
 static func code(g):
 	return ((((g[0]*8+g[1])*8+g[2])*8+g[3])*8+g[4])*32+g[5]
 
+static func no_sets():
+	var all=[]
+	for i in SETS: all.append(PackedInt32Array())
+	return all
+
+static func valid_set(kit):
+	if not kit is PackedInt32Array: return false
+	if kit.is_empty(): return true
+	if kit.size()!=8: return false
+	for i in 3:
+		if kit[i]<0 or kit[i]>[7,7,5][i]: return false
+	for s in 5:
+		if kit[3+s]==NONE and s>0: continue
+		if kit[3+s]<0: return false
+		var g=uncode(kit[3+s])
+		for n in 6:
+			if g[n]>[19,5,5,7,4,20][n]: return false
+		if slot(g)!=s: return false
+	return true
+
+static func uncode(n):
+	return [n>>17,(n>>14)&7,(n>>11)&7,(n>>8)&7,(n>>5)&7,n&31]
+
+# Everything marked by hand or used by a loadout.
+static func marks(p):
+	var all={}
+	for n in p.keep: all[n]=true
+	for kit in p.sets:
+		for i in range(3,kit.size()): all[kit[i]]=true
+	return all
+
 static func kept(p,g):
-	return p.keep.has(code(g))
+	return marks(p).has(code(g))
+
+# ---- Loadouts ----
+
+# Job, trait, skill, then a code for the gun and each wearable, or NONE.
+const SETS=3
+const NONE=-1
+
+static func outfit(p):
+	var kit=PackedInt32Array([p.job,p.trait,p.skill])
+	for s in 5:
+		var g=equipped(p,s)
+		kit.append(NONE if g.is_empty() else code(g))
+	return kit
+
+static func used_by(p,n):
+	for i in p.sets.size():
+		if p.sets[i].slice(3).has(n): return i
+	return -1
+
+func save_set(p,i):
+	p.sets[i]=outfit(p)
+	dirty=true
+	refresh(p)
+	return "LOADOUT %d SAVED"%(i+1)
+
+# Swaps everything at once. Whatever cannot be found leaves that slot as it was.
+func wear_set(p,i):
+	var kit=p.sets[i]
+	if kit.is_empty(): return "LOADOUT %d IS EMPTY"%(i+1)
+	if kit==outfit(p): return "ALREADY WEARING LOADOUT %d"%(i+1)
+	var wanted={}
+	for s in 5:
+		var now=equipped(p,s)
+		if kit[3+s]!=(NONE if now.is_empty() else code(now)): wanted[s]=kit[3+s]
+	var found={}
+	if not wanted.is_empty():
+		var looking=wanted.values()
+		for g in order:
+			var n=code(g)
+			if n in looking: found[n]=g
+	var missing=0
+	for s in wanted:
+		if wanted[s]!=NONE and not found.has(wanted[s]):
+			missing+=1
+			continue
+		var old=equipped(p,s)
+		if not old.is_empty(): deposit(p,old.duplicate())
+		var g=[]
+		if wanted[s]!=NONE:
+			g=found[wanted[s]].duplicate()
+			withdraw(p,g)
+		if s==0: hold(p,g)
+		else: p.worn[s-1]=g
+	p.job=kit[0]
+	p.trait=kit[1]
+	p.skill=kit[2]
+	update(p)
+	refresh(p)
+	return "LOADOUT %d"%(i+1)+(" / %d MISSING"%missing if missing else "")
+
+func withdraw(p,g):
+	moved=true
+	stacks[g]-=1
+	p.total-=1
+	if stacks[g]==0:
+		stacks.erase(g)
+		order.erase(g)
+		dirty=true
+
+# A new gun starts empty, with the old magazine back in the pack.
+static func hold(p,g):
+	p.gun=g
+	p.reserve+=p.clip
+	p.clip=0
+	p.reload=0.6*(1.-bonus(p.worn[2])*.01)
 
 # A tuned or upgraded item is a new roll, so its mark has to follow.
 func follow(p,old,now):
-	if not p.keep.has(old): return
-	if not order.any(func(g):return code(g)==old): p.keep.remove_at(p.keep.find(old))
-	if not kept(p,now): p.keep.append(code(now))
+	if not marks(p).has(old): return
+	var gone=not order.any(func(g):return code(g)==old)
+	# Loadouts change over only when no other copy could fill the slot.
+	if gone:
+		for kit in p.sets.size():
+			for i in range(3,p.sets[kit].size()):
+				if p.sets[kit][i]==old: p.sets[kit][i]=code(now)
+	if p.keep.has(old):
+		if gone: p.keep.remove_at(p.keep.find(old))
+		if not p.keep.has(code(now)): p.keep.append(code(now))
 	dirty=true
 
 func keep(p,index):
 	if index<0 or index>=p.stock.size(): return ""
 	var g=p.stock[index][0]
 	var at=p.keep.find(code(g))
+	var kit=used_by(p,code(g))
+	if at<0 and kit>=0: return "PART OF LOADOUT %d"%(kit+1)
 	if at>=0: p.keep.remove_at(at)
 	elif p.keep.size()>=MOST_KEPT: return "%d KEPT IS THE MOST"%MOST_KEPT
 	else: p.keep.append(code(g))
@@ -122,8 +238,9 @@ func clear_out(p):
 	if p.spare.is_empty(): return "NOTHING TO CLEAR OUT"
 	var tier=p.spare[0]
 	var count=0
+	var safe=marks(p)
 	for g in matches:
-		if g[4]!=tier or kept(p,g): continue
+		if g[4]!=tier or safe.has(code(g)): continue
 		count+=stacks[g]
 		stacks.erase(g)
 	order=order.filter(func(g):return stacks.has(g))
@@ -164,7 +281,7 @@ static func cost(p,i):
 static func init_player(p,rng):
 	p.merge({"job":0,"trait":2,"skill":0,"cooldown":0.0,"haste":0.0,"shield":0.0,
 		"worn":EMPTY.duplicate(true),"armor":0,"xp":0,"lv":1,"bag":[7,3,0,0,5,8,6],"gun":[0,0,0,0,1,1],"page":0,"pages":1,"stock":[],"total":0,
-		"action":0.0,"trade":0.0,"keep":PackedInt32Array(),"spare":[]})
+		"action":0.0,"trade":0.0,"keep":PackedInt32Array(),"spare":[],"sets":no_sets()})
 	update(p)
 
 static func update(p):
@@ -193,6 +310,7 @@ var moved = true     # A count changed, even if the list of rolls did not.
 
 func refresh(p):
 	if not p.has("search"): p.search=""
+	var safe=marks(p)
 	if applied!=p.search or dirty:
 		moved=true
 		applied=p.search
@@ -203,7 +321,7 @@ func refresh(p):
 			matches=[]
 			var terms=applied.split(" ",false)
 			for g in order:
-				var key=title(g)+" "+SLOTS[slot(g)]+" "+ELEMENTS[g[2]]+" "+mod_name(g)+" "+TIERS[g[4]]+" L"+str(g[5])+(" KEPT" if kept(p,g) else "")
+				var key=title(g)+" "+SLOTS[slot(g)]+" "+ELEMENTS[g[2]]+" "+mod_name(g)+" "+TIERS[g[4]]+" L"+str(g[5])+(" KEPT" if safe.has(code(g)) else "")
 				var ok=true
 				for term in terms:
 					if not key.contains(term):
@@ -216,13 +334,13 @@ func refresh(p):
 	p.stock = []
 	for i in range(p.page*ROWS,mini(matches.size(),(p.page+1)*ROWS)):
 		var g = matches[i]
-		p.stock.append([g,stacks[g],kept(p,g)])
+		p.stock.append([g,stacks[g],safe.has(code(g))])
 	if not moved: return
 	moved=false
 	# The lowest quality that can be cleared out, and how many there are.
 	p.spare=[]
 	for g in matches:
-		if g[4]>CLEAR_UP_TO or (not p.spare.is_empty() and g[4]>p.spare[0]) or kept(p,g): continue
+		if g[4]>CLEAR_UP_TO or (not p.spare.is_empty() and g[4]>p.spare[0]) or safe.has(code(g)): continue
 		if p.spare.is_empty() or g[4]<p.spare[0]: p.spare=[g[4],0]
 		p.spare[1]+=stacks[g]
 
@@ -281,14 +399,8 @@ func remove_item(p,s):
 func take(p,index,salvage):
 	if index<0 or index>=p.stock.size(): return ""
 	var g = p.stock[index][0]
-	if salvage and kept(p,g): return "KEPT / LET IT GO FIRST"
-	moved=true
-	stacks[g]-=1
-	p.total-=1
-	if stacks[g]==0:
-		stacks.erase(g)
-		order.erase(g)
-		dirty=true
+	if salvage and kept(p,g): return "KEPT / LET IT GO FIRST" if p.keep.has(code(g)) else "PART OF LOADOUT %d"%(used_by(p,code(g))+1)
+	withdraw(p,g)
 	if salvage:
 		p.bag[0]+=2+g[4]
 	elif slot(g)>0:
@@ -298,10 +410,7 @@ func take(p,index,salvage):
 		update(p)
 	else:
 		deposit(p,p.gun)
-		p.gun=g.duplicate()
-		p.reserve+=p.clip
-		p.clip=0
-		p.reload=0.6*(1.-bonus(p.worn[2])*.01)
+		hold(p,g.duplicate())
 		update(p)
 	refresh(p)
 	return ("SCRAPPED " if salvage else "EQUIPPED ")+title(g)

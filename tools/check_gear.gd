@@ -9,6 +9,102 @@ func check(ok,note):
 		fail_count+=1
 		push_error(note)
 
+# Everything a player owns, worn or stored, as a count for each roll.
+func owned(p,store):
+	var all={}
+	for g in store.stacks: all[Gear.code(g)]=store.stacks[g]
+	for s in 5:
+		var g=Gear.equipped(p,s)
+		if not g.is_empty(): all[Gear.code(g)]=all.get(Gear.code(g),0)+1
+	return all
+
+func loadouts():
+	var r=Run.new(47310)
+	r.join(1)
+	var p=r.state.players[1]
+	var store=r.bags[0]
+	p.bag=[90,90,90,90,90,90,90]
+	for g in [[0,1,2,3,4,20],[19,5,5,7,0,1]]: check(Gear.uncode(Gear.code(g))==g,"Unpacked %s"%[Gear.uncode(Gear.code(g))])
+	var vest=[8,1,1,1,1,3]
+	var helm=[11,1,1,1,1,3]
+	var rifle=[4,2,2,1,3,9]
+	for g in [vest,helm,rifle]: store.deposit(p,g.duplicate())
+	store.refresh(p)
+	r.action(1,0,Run.SET)
+	check(p.msg=="LOADOUT 1 IS EMPTY","Empty loadout said "+p.msg)
+	r.action(1,0,Run.SET,true)
+	var first=Gear.outfit(p)
+	check(p.sets[0]==first and Gear.kept(p,p.gun),"Save the first loadout")
+	# A second one, with other gear and another role.
+	for g in [vest,helm,rifle]: r.action(1,1,store.order.find(g))
+	r.action(1,0,0)
+	r.action(1,0,2)
+	r.action(1,0,Run.SET+1,true)
+	var second=Gear.outfit(p)
+	check(second!=first and p.worn[0]==vest and p.worn[1]==helm and p.gun==rifle,"Second loadout")
+	var all=owned(p,store)
+	var total=p.total
+	p.clip=5
+	var reserve=p.reserve
+	p.cooldown=9.
+	r.action(1,0,Run.SET)
+	check(Gear.outfit(p)==first and p.worn[0].is_empty() and owned(p,store)==all and p.total==total+2,"Switch back: %s"%p.msg)
+	check(p.clip==0 and p.reserve==reserve+5 and p.reload>0. and p.cooldown==9.,"Rounds or cooldown changed")
+	# The same gun stays loaded, and wearing it twice does nothing.
+	p.reload=0.
+	p.clip=7
+	r.action(1,0,Run.SET)
+	check(p.clip==7 and p.reload==0. and p.msg.begins_with("ALREADY"),"Wearing the same loadout")
+	# Loadout gear cannot be scrapped or let go, but it can be tuned and stays part of it.
+	var at=store.order.find(rifle)
+	p.page=at/Gear.ROWS
+	store.refresh(p)
+	r.action(1,1,at%Gear.ROWS,true)
+	check(store.stacks.has(rifle) and p.msg=="PART OF LOADOUT 2","Scrapped part of a loadout: "+p.msg)
+	r.action(1,1,Run.KEEP+at%Gear.ROWS)
+	check(p.keep.is_empty() and p.msg=="PART OF LOADOUT 2","Marked twice: "+p.msg)
+	r.action(1,0,Run.SET+1)
+	r.action(1,5,10)
+	check(p.gun[2]==3 and p.sets[1][3]==Gear.code(p.gun),"A tuned gun left its loadout")
+	r.action(1,0,Run.SET)
+	r.action(1,0,Run.SET+1)
+	check(p.gun[2]==3 and p.msg=="LOADOUT 2","Switching to a tuned gun: "+p.msg)
+	# If something is gone, the rest still changes.
+	r.action(1,0,Run.SET)
+	store.withdraw(p,helm)
+	r.action(1,0,Run.SET+1)
+	check(p.worn[0]==vest and p.worn[1].is_empty() and p.msg=="LOADOUT 2 / 1 MISSING","Missing helmet: "+p.msg)
+	var path="user://set-check-%d.tmp"%OS.get_process_id()
+	var copy=Run.new(7)
+	check(r.save_run(path) and copy.read_run(path) and copy.state.players[1].sets==p.sets,"Loadouts were not saved")
+	copy.action(1,0,Run.SET)
+	check(Gear.outfit(copy.state.players[1])==p.sets[0],"Wear a loaded loadout")
+	var good=p.sets
+	for bad in [null,[],"x",[PackedInt32Array([1]),PackedInt32Array(),PackedInt32Array()],[PackedInt32Array([9,0,0,0,-1,-1,-1,-1]),PackedInt32Array(),PackedInt32Array()],[PackedInt32Array([0,0,0,-1,-1,-1,-1,-1]),PackedInt32Array(),PackedInt32Array()]]:
+		if bad==null: p.erase("sets")
+		else: p.sets=bad
+		check(r.save_run(path) and copy.read_run(path) and copy.state.players[1].sets==Gear.no_sets(),"Old save with %s"%[bad])
+	p.sets=good
+	Run.Vault.erase(path)
+	# Nothing is ever lost or doubled, whatever order things happen in.
+	for i in 40: store.deposit(p,Gear.roll(r.rng,1+i%20) if i%2 else [8+i%12,i%6,i%4,i%5,i%5,1+i%20])
+	store.refresh(p)
+	for i in 1500:
+		var count=0
+		for n in owned(p,store).values(): count+=n
+		var scrapped=0
+		var before=p.total
+		match r.rng.randi_range(0,5):
+			0: r.action(1,0,Run.SET+r.rng.randi_range(0,2),true)
+			1,2: r.action(1,0,Run.SET+r.rng.randi_range(0,2))
+			3: r.action(1,1,r.rng.randi_range(0,7))
+			4: r.action(1,1,-1)
+			5: r.action(1,5,r.rng.randi_range(1,4))
+		for n in owned(p,store).values(): scrapped-=n
+		check(scrapped+count==0,"Step %d changed the number of items by %d"%[i,-scrapped-count])
+		check(store.stacks.values().reduce(func(a,b):return a+b,0)==p.total,"Step %d lost count"%i)
+		for s in 5: check(Gear.equipped(p,s).is_empty() or Gear.slot(Gear.equipped(p,s))==s,"Step %d put gear in the wrong place"%i)
+
 # Marked items survive scrapping, clearing out, being worn, tuning and a save.
 func keeping():
 	var r=Run.new(47310)
@@ -163,6 +259,7 @@ func _initialize():
 	Run.Vault.erase(path)
 	print("Checked crafting, drops, refits, storage, damage links, save and migration")
 	keeping()
+	loadouts()
 	# Compare pixels across the entire three-angle strip, independent of texture IDs.
 	for shape in 20:
 		var g=[shape,0,0,0,0,1]

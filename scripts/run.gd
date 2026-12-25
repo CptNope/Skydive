@@ -347,6 +347,8 @@ func dress(id,style):
 
 # Armory actions above the rows on a page. Older hosts ignore them.
 const KEEP=100
+# On the first page, below job, trait and skill.
+const SET=3
 const CLEAR=200
 
 func action(id,tab,index,alt=false):
@@ -357,6 +359,10 @@ func action(id,tab,index,alt=false):
 	if tab in [1,2,5]: p.erase("recent")
 	match tab:
 		0:
+			if index>=SET and index<SET+Gear.SETS:
+				message(p,store.save_set(p,index-SET) if alt else store.wear_set(p,index-SET))
+				cue("click",p.pos)
+				return
 			if index<0 or index>2: return
 			var field=["job","trait","skill"][index]
 			p[field]=posmod(p[field]+(-1 if alt else 1),6 if index==2 else 8)

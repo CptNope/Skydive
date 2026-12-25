@@ -100,7 +100,15 @@ func play():
 	check(g.sure() and theirs.total==stored,"Guest was not asked first")
 	g.clear_out()
 	check(await until(func():return theirs.total==stored-gone[1]) and pack.stacks.has(held),"Guest could not clear out")
+	g.open_book(0)
+	g.use_set(0)
+	check(await until(func():return theirs.sets[0]==host.Gear.outfit(theirs) and g.state.players[g.local_id].sets==theirs.sets),"Guest could not save a loadout")
+	var job=theirs.job
+	g.inventory_action(0)
+	check(await until(func():return g.state.players[g.local_id].job!=job),"Guest could not change job")
 	g.page("play")
+	g.use_set(0)
+	check(await until(func():return theirs.job==job),"Guest could not wear a loadout")
 
 	# A steady minute of play decides how far the free allowance goes.
 	var frames=games.map(func(k):return k.peer.frames_out)

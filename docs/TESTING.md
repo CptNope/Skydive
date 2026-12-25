@@ -139,7 +139,7 @@ Run [the equipment checks](../tools/check_gear.gd) from the imported project roo
 godot --headless --path . --script res://tools/check_gear.gd
 ```
 
-The checks use a temporary save and exercise kept items, clearing out 15,000 guns, crafting, loot, storage, upgrades, legacy saves, damage links and 500 rendering cases. The pixel checks vary one item field at a time across the front, side and back strip. They do not exhaustively compare all possible combinations.
+The checks use a temporary save and exercise kept items, clearing out 15,000 guns, loadouts through 1,500 random swaps without losing an item, crafting, loot, storage, upgrades, legacy saves, damage links and 500 rendering cases. The pixel checks vary one item field at a time across the front, side and back strip. They do not exhaustively compare all possible combinations.
 
 ## Field loot regression
 
