@@ -273,6 +273,42 @@ static func stats(p,g):
 	power*=1.+.02*matches_element(p,g)
 	return [power,rate,cap,reach,a[5]]
 
+# ---- What a change would do ----
+
+const EFFECT_SHORT=["+20% DAMAGE","SLOWS","SETS ON FIRE","CHAINS","HEALS YOU","AREA DAMAGE"]
+const MOD_SHORT=["+15% RANGE","+8 MAGAZINE","FASTER FIRE","+25% DAMAGE","20% FREE SHOT","TIGHT SPREAD","RANGE, DAMAGE","25% EXTRA SHOT"]
+
+static func dps(p):
+	return p.stats[0]*p.stats[4]/p.stats[1]
+
+# Recipe 1 tunes, 2 refits and 3 upgrades. The host and the preview both use this.
+static func alter(g,recipe):
+	match recipe:
+		1: g[2]=(g[2]+1)%ELEMENTS.size()
+		2: g[3]=(g[3]+1)%MODS.size()
+		3: g[4]=mini(4,g[4]+1)
+
+# What it becomes, what that does and how the numbers move. Empty if it cannot change.
+static func preview(p,s,recipe):
+	var g=equipped(p,s)
+	if g.is_empty() or (recipe==3 and g[4]==4): return []
+	var next=g.duplicate()
+	alter(next,recipe)
+	var after={"job":p.job,"trait":p.trait,"worn":p.worn.duplicate(),"gun":p.gun}
+	if s==0: after.gun=next
+	else: after.worn[s-1]=next
+	after.stats=stats(after,after.gun)
+	var gain=dps(after)-dps(p)
+	var rounds=after.stats[2]-p.stats[2]
+	var name=[ELEMENTS[next[2]],mod_name(next),TIERS[next[4]]][recipe-1]
+	var about=""
+	if s==0: about=[EFFECT_SHORT[next[2]],MOD_SHORT[next[3]],"MORE DAMAGE"][recipe-1]
+	else: about=["MATCHES GUN" if next[2]==p.gun[2] else "NO GUN MATCH","LOOKS ONLY","+%d%% TO +%d%%"%[bonus(g),bonus(next)]][recipe-1]
+	var change=""
+	if rounds!=0: change="MAG%+d "%rounds
+	if absf(gain)>=.05: change+="DPS%+.1f"%gain
+	return [name,about,change.strip_edges(),signf(snappedf(gain,.1)) if absf(gain)>=.05 else signf(rounds)]
+
 static func cost(p,i):
 	var amount = RECIPES[i][1].duplicate()
 	if p.job==4 and amount[0]>1: amount[0]-=1

@@ -1051,7 +1051,7 @@ func book_input(event):
 			if k==KEY_G and book_tab==1 and not event.echo: clear_out()
 	if event is InputEventMouseButton and event.pressed:
 		var m=event.position
-		if book_tab==5 and event.button_index==MOUSE_BUTTON_LEFT and Rect2(296,250,280,38).has_point(m):
+		if book_tab==5 and event.button_index==MOUSE_BUTTON_LEFT and Rect2(296,243,280,51).has_point(m):
 			inventory_action(10*(1+int((m.x-296)/94))+selected)
 			return
 		if Rect2(563,20,25,24).has_point(m):

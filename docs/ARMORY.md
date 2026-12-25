@@ -91,6 +91,8 @@ Select a slot on the Gear page with a click or the arrow keys. Use the buttons b
 | Y | Cycle a weapon mod or change the wearable fitting | 2 scrap |
 | U | Upgrade one tier, up to Mythic | 5 scrap and 1 crop |
 
+Each button shows the next step before you pay: what the item becomes, what that does, and the change to your gun in green or red. **DPS** is damage per second if every shot hits, and **MAG** is magazine size. It counts your job, trait and matching elements, but not lucky effects such as Siphon and Echo, or damage over time.
+
 Wearable fittings change appearance. Choose Rivets, Vents, Studs, Plates, Coils, Fins, Straps or Spikes without changing the slot perk. Weapon mods change both appearance and behavior. The Workbench's original Tune, Swap Mod and Upgrade recipes still target the gun.
 
 ### Read the artwork

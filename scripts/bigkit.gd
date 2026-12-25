@@ -161,6 +161,11 @@ static func craft(g,p):
 		big(g,358,y,"%s %d"%[Gear.MATERIALS[j],needs[j]],g.IVORY)
 		big(g,500,y,"HAVE %d"%p.bag[j],g.MINT if p.bag[j]>=needs[j] else g.RED)
 		y+=20
+	var next=Gear.preview(p,0,g.selected) if g.selected in [1,2,3] else []
+	if not next.is_empty():
+		big(g,358,y+8,"NEXT > "+next[0],g.GOLD)
+		big(g,358,y+28,next[1],g.IVORY)
+		big(g,358,y+48,next[2],g.MINT if next[3]>0 else (g.RED if next[3]<0 else g.DIM))
 	press(g,Rect2(350,272,286,56),"CRAFT",g.MINT,"use",can)
 
 static func district(g,p):
@@ -224,7 +229,8 @@ static func gear(g,p):
 	var matches=Gear.matches_element(p,p.gun)
 	big(g,12,298,"%s LINK %d/4   +%d%% DAMAGE"%[Gear.ELEMENTS[p.gun[2]],matches,2*matches],Color(Gear.TINT[p.gun[2]]))
 	for j in 4:
-		var y=44+j*72
+		var y=44+j*80
+		var high=76 if j<3 else 50
 		var name=["TUNE","REFIT","UPGRADE","REMOVE"][j]
 		var price="TO YOUR ARMORY"
 		var can=not worn.is_empty() and (j<3 or g.selected>0)
@@ -237,11 +243,19 @@ static func gear(g,p):
 				price="TOP TIER"
 				can=false
 		elif j<3: price="EMPTY SLOT"
-		g.box(416,y,220,68,Color("2d5349") if can else Color("23263a"))
+		g.box(416,y,220,high,Color("2d5349") if can else Color("23263a"))
 		g.box(416,y,220,2,(g.RED if j==3 else g.MINT) if can else g.DIM)
-		big(g,426,y+14,name,g.IVORY if can else g.DIM)
-		big(g,426,y+40,price,g.MINT if can else g.DIM)
-		g.hot.append([Rect2(416,y,220,68),["tune","refit","upgrade","remove"][j]])
+		var next=Gear.preview(p,g.selected,j+1) if j<3 else []
+		if next.is_empty():
+			big(g,422,y+int(high/2)-17,name,g.IVORY if can else g.DIM)
+			big(g,422,y+int(high/2)+3,price,g.MINT if can else g.DIM)
+		else:
+			big(g,422,y+5,name+" >",g.DIM)
+			big(g,422+12*(name.length()+3),y+5,next[0].split(" ")[-1],g.IVORY)
+			big(g,422,y+23,next[1],g.IVORY if can else g.DIM)
+			big(g,422,y+41,next[2],g.MINT if next[3]>0 else (Color("ff9a86") if next[3]<0 else g.DIM))
+			big(g,422,y+59,price,g.GOLD if can else g.DIM)
+		g.hot.append([Rect2(416,y,220,high),["tune","refit","upgrade","remove"][j]])
 
 static func loot_head(g):
 	if not g.state.drops.has(g.loot_id): return

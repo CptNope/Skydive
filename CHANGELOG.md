@@ -4,6 +4,11 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## See an upgrade before you pay for it
+
+- Tune, refit and upgrade now show [what you will get](docs/ARMORY.md#match-the-elements) before you spend anything: the next element, mod or tier, what it does and the change in damage and magazine size.
+- The same preview appears for the three matching recipes at the Workbench.
+
 ## Saved loadouts
 
 - Save up to three [loadouts](docs/ARMORY.md#save-a-loadout) on the first page of the field kit: job, trait, skill, gun and wearables. Switch between them in one press, or with **1**, **2** and **3** during play.

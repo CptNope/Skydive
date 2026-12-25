@@ -1160,6 +1160,11 @@ func book():
 				label(281,261,"EMPTY / NEW PIECE WILL BE WORN" if current.is_empty() else "WORN "+Gear.title(current)+" / NEW ROLL STORED",GOLD)
 			else:
 				label(281,261,Gear.title(p.gun)+" / "+Gear.ELEMENTS[p.gun[2]]+" / "+Gear.MODS[p.gun[3]],GOLD)
+				var next=Gear.preview(p,0,selected) if selected in [1,2,3] else []
+				if not next.is_empty():
+					var words="NEXT > "+next[0]+" / "+next[1]
+					label(281,275,words,IVORY)
+					label(281+6*words.length()+12,275,next[2],MINT if next[3]>0 else (RED if next[3]<0 else DIM))
 			hint="CLICK OR ENTER TO CRAFT   /   CROPS GROW DURING PLAY"
 		5:
 			loadout(p)
@@ -1273,8 +1278,8 @@ func loadout(p):
 		label(300,223,"EMPTY SLOT",GOLD)
 		label(300,240,"CRAFT AT THE WORKBENCH OR OPEN A CACHE.",DIM)
 	else:
-		label(300,219,Gear.TIERS[g[4]]+" / "+Gear.mod_name(g)+" / "+Gear.ELEMENTS[g[2]],accent)
-		label(300,233,Gear.MOD_INFO[g[3]] if selected==0 else "+%d%% "%Gear.bonus(g)+Gear.PERKS[selected],IVORY)
+		label(300,216,Gear.TIERS[g[4]]+" / "+Gear.mod_name(g)+" / "+Gear.ELEMENTS[g[2]],accent)
+		label(300,229,Gear.MOD_INFO[g[3]] if selected==0 else "+%d%% "%Gear.bonus(g)+Gear.PERKS[selected],IVORY)
 		for j in 3:
 			var cost=Gear.cost(p,j+1)
 			var affordable=p.bag[0]>=cost[0] and p.bag[1]>=cost[1] and p.bag[3]>=cost[3]
@@ -1284,9 +1289,14 @@ func loadout(p):
 				price="MAX TIER"
 				affordable=false
 			var x=296+94*j
-			box(x,250,92,38,Color("252939"))
-			label(x+6,257,caption,MINT if affordable else DIM)
-			label(x+6,272,price,IVORY if affordable else DIM)
+			box(x,243,92,51,Color("252939"))
+			label(x+3,246,caption,MINT if affordable else DIM)
+			var next=Gear.preview(p,selected,j+1)
+			if not next.is_empty():
+				label(x+3,256,"> "+next[0],IVORY)
+				label(x+3,265,next[1],DIM)
+				label(x+3,274,next[2],MINT if next[3]>0 else (RED if next[3]<0 else DIM))
+			label(x+3,284,price,GOLD if affordable else DIM)
 
 func style_page(p):
 	var texture=wardrobe.player(p,true)
