@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## A guided first run
+
+- New players get one tip at a time, when it matters: how to fire as the first zombie closes in, how to heal when badly hurt, where to take the fuses. Following a tip retires it.
+- **Field Guide** on the title screen can hide the tips or replay them.
+- The relay checks wait for each event instead of a fixed pause, so a slow build machine no longer fails them.
+
 ## Factions remember
 
 - Wardens, Growers and Raiders now keep track of [how the squad treats them](docs/FIELDCRAFT.md#earn-or-lose-trust). Trades, camp defense, theft and attacks all count. The District page shows trust, mood and current prices.

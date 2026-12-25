@@ -332,6 +332,8 @@ func _initialize():
 	squads()
 	soak()
 	await screens()
+	# The game keeps the list of learned tips beside the saves.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(folder+"guide.cfg"))
 	check(DirAccess.get_files_at(folder).is_empty(),"Left files behind")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(folder))
 	print("Save failures ",errors)

@@ -6,6 +6,16 @@
 
 You start south of the radio. In the overhead view, the nearby red case holds a medkit, green holds ammunition, purple holds a weapon and a wearable and bronze holds salvage. Move close and press **E**. Your equipped Field Pine Carbine starts with 16 rounds loaded and 80 in reserve.
 
+### Tips while you play
+
+The bar at the bottom of the screen teaches one thing at a time. It explains shooting when a zombie gets close, medkits when you are badly hurt and the radio once you have the fuses. Do what it says and that tip does not come back. Anything you work out on your own is skipped.
+
+![A tip explains how to fire as the first zombie approaches](images/tips.png)
+
+Your game remembers which tips you have seen, across runs and in co-op. Open **Field Guide** from the title screen to hide them or replay them from the start.
+
+### Your first goals
+
 1. **Choose a role.** Open **Tab**. Click a job, trait or skill to cycle it. You can change any of the three independently. [Loadout examples](ARMORY.md#starter-builds) cover combat, support and farming.
 2. **Follow the gold markers.** Three of the six cabin sites have fuses. Pick them up with **E**. The squad shares the counter. Press **M** to see the district, other players and the radio log.
 3. **Decide when to call.** Gather ammunition and heal before returning to the central radio. Ambient spawns become more frequent as the run progresses. You can tackle the optional campfire defense before sending the rescue call.

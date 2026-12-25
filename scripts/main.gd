@@ -624,6 +624,9 @@ func choose(i):
 		"join":
 			if i==0: connect_to_game()
 			else: back()
+		"help":
+			if i==1: guide.toggle()
+			else: back()
 		"pause","end":
 			match menu_items()[i]:
 				"RESUME": page("play")
@@ -1002,6 +1005,7 @@ func _input(event):
 func _process(dt):
 	elapsed += dt
 	mixer.update(self,dt)
+	guide.tick(dt,self)
 	if not state.is_empty():
 		update_camera(dt)
 		drop_markers()
