@@ -4,7 +4,7 @@ extends MultiplayerPeerExtension
 # relay counts messages rather than bytes.
 signal opened(id)
 
-const PROTOCOL="1"
+const PROTOCOL="2"
 const LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ"
 const FLUSH=.055
 const HEARTBEAT=10.

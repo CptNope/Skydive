@@ -17,6 +17,14 @@ Browser and desktop players can share a room when both run the same revision. Ro
 - **Dodge is T in the browser.** Ctrl + W closes a browser tab, so Ctrl does nothing there. T also works on desktop.
 - **Saves stay in that browser.** Clearing site data deletes them. Desktop and browser saves are separate.
 
+## Drop and rejoin
+
+If a guest loses the connection, the host sets their survivor aside with everything they carry. Press **Connect** on the join screen, or open the invite link again, to continue as the same survivor. The world keeps moving in the meantime.
+
+- The host keeps departed survivors until the run ends or the room closes.
+- Use the same computer and browser. The game recognizes you by a random ID stored with your saves. The host sees it, other guests do not.
+- Someone else joining takes a fresh survivor and cannot claim yours. If the squad fills up first, wait for a free place.
+
 ## How it is hosted
 
 One Cloudflare Worker, described by [wrangler.jsonc](../wrangler.jsonc), does two jobs.

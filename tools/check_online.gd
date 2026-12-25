@@ -27,6 +27,8 @@ func add(label):
 	var game=load("res://Main.tscn").instantiate()
 	holder.add_child(game)
 	game.relay=relay
+	# Real players have one each. These four share a folder.
+	game.player_token=label.md5_text()
 	games.append(game)
 	return game
 
@@ -89,6 +91,7 @@ func play():
 	var raw=var_to_bytes(host.Salvage.snapshot(host.state))
 	print("World update size: %.1f KB"%(raw.compress(FileAccess.COMPRESSION_ZSTD).size()/1024.))
 
+	await rejoin(host,guests,code)
 	# Leaving, a wrong code, then the host losing the relay.
 	guests[2].reset_net()
 	guests[2].page("menu")
@@ -103,6 +106,58 @@ func play():
 	check(host.state.players.size()==1 and Vault.valid(host.run.pack()),"The run cannot be saved after losing the room")
 	check(await until(func():return guests[0].screen=="join",45.),"Guest was not released")
 	print("Guest message: ",guests[0].status)
+
+func owned(run,p):
+	return [p.bag.duplicate(),p.gun.duplicate(),p.worn.duplicate(true),p.reserve,p.clip,p.kits,p.lv,p.xp,p.job,p.style.duplicate(),
+		run.bags[p.slot].order.duplicate(true),run.bags[p.slot].stacks.duplicate(true)]
+
+func connected(guest,code):
+	guest.address=code
+	guest.connect_to_game()
+	var ok=await until(func():return guest.screen=="play")
+	check(ok,"Could not connect: "+guest.status)
+	return ok
+
+func rejoin(host,guests,code):
+	var g=guests[2]
+	var p=host.state.players[g.local_id]
+	p.bag=[11,12,13,14,15,16,17]
+	for i in 3: host.run.bags[p.slot].add_gun(p,host.run.rng)
+	p.lv=7
+	p.job=3
+	host.Gear.update(p)
+	var before=owned(host.run,p)
+	var old=g.local_id
+	# The connection vanishes in the middle of play.
+	g.peer.socket.close(-1)
+	check(await until(func():return g.screen=="join" and not host.state.players.has(old),50.),"Drop not noticed")
+	check(g.status.begins_with("CONNECTION LOST") and g.address==code,"No way back offered: "+g.status)
+	check(host.parked.size()==1,"Survivor was not kept")
+	# A stranger takes the free place and must not receive the gear.
+	var mine=g.player_token
+	g.player_token="stranger".md5_text()
+	if not await connected(g,code): return
+	var other=host.state.players[g.local_id]
+	check(other.lv==1 and other.bag!=before[0] and host.parked.size()==1,"A stranger received the survivor")
+	g.reset_net()
+	g.page("menu")
+	check(await until(func():return host.state.players.size()==3),"Stranger stayed")
+	g.player_token=mine
+	if not await connected(g,code): return
+	check(g.local_id!=old and owned(host.run,host.state.players[g.local_id])==before,"Returned with different gear")
+	check(not host.parked.has(mine),"The survivor could be claimed twice")
+	check(await until(func():return g.state.players[g.local_id].lv==7),"Guest does not see the restored survivor")
+	# A second live copy with the same ID starts fresh and leaves the first alone.
+	guests[1].reset_net()
+	guests[1].page("menu")
+	check(await until(func():return host.state.players.size()==3),"Guest stayed")
+	guests[1].player_token=mine
+	if not await connected(guests[1],code): return
+	check(host.state.players[guests[1].local_id].lv==1 and owned(host.run,host.state.players[g.local_id])==before,"A second copy took over a live survivor")
+	var slots=host.state.players.values().map(func(a):return a.slot)
+	slots.sort()
+	check(slots==[0,1,2,3] and host.run.bags.size()==4,"Player places were mixed up: %s"%[slots])
+	print("Dropped, reclaimed once, refused a stranger and a duplicate")
 
 func _initialize():
 	relay=OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() else "ws://127.0.0.1:8787"

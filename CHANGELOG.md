@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Return to the squad
+
+- A guest who drops keeps their survivor. Rejoining the same run on the same computer or browser restores the character, inventory, level and equipment. [How it works](docs/ONLINE.md#drop-and-rejoin).
+- The room code stays filled in after a lost connection, so one press reconnects.
+- Added a Skydive loading screen. Update all players together.
+
 ## Online play
 
 - Skydive runs [in the browser](https://skydive.jca2016satx.workers.dev). Solo, saves and all four cameras work there.

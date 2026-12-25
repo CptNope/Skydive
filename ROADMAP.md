@@ -12,7 +12,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
-| Co-op | Online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | Four instances verified appearance sync on loopback. A disconnected guest loses their character |
+| Co-op | Rejoin as the same survivor, online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | The world lives in the host's game. Co-op worlds are not saved when the host leaves |
 | Persistence | Three named solo slots, autosave, verified writes and automatic backup recovery | Solo only. Co-op worlds are not saved |
 | View | Overhead, isometric, first person and third person | Movement and attacks share a horizontal plane |
 
@@ -26,7 +26,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs are 
 
 1. Measure snapshot sizes during construction, population spikes and four-player combat. Warn about incompatible revisions before spawning a player.
 2. Split persistent world changes from rapidly changing combat state. Exercise late joins and recovery from dropped updates.
-3. Define host-owned session saves and a way to reclaim the right survivor. Build on the save validation from milestone one.
+3. Define host-owned session saves. Returning to the right survivor within a run has shipped. Build on the save validation from milestone one.
 
 **Ready when** four loopback instances complete a defense and rescue, a rejoining player recovers exactly one inventory, and the host can reload the settlement with matching terrain and objectives. Verify separate machines independently before claiming LAN coverage.
 

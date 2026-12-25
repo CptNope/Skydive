@@ -6,6 +6,10 @@ config/name="Skydive"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.4","GL Compatibility")
 config/icon="res://art/actor0_0.png"
+boot_splash/bg_color=Color(0.0588,0.0706,0.1255,1)
+boot_splash/image="res://art/splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=false
 
 [display]
 window/size/viewport_width=640
