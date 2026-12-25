@@ -255,6 +255,10 @@ static func big_buttons(g):
 	return all
 
 static func small_buttons(g):
+	if g.prefs.large:
+		var wide=[["PAUSE",Rect2(485,8,64,26)],["KIT",Rect2(485,37,64,26)],["BUILD",Rect2(485,66,64,26)],["VIEW",Rect2(425,8,57,26)]]
+		if not g.close_bags.is_empty(): wide.append(["LOOK",Rect2(425,37,57,26)])
+		return wide
 	var all=[["PAUSE",Rect2(505,10,44,24)],["KIT",Rect2(505,37,44,24)],["BUILD",Rect2(505,64,44,24)],["VIEW",Rect2(455,10,44,24)]]
 	if not g.close_bags.is_empty(): all.append(["LOOK",Rect2(455,37,44,24)])
 	return all
@@ -588,7 +592,20 @@ func help():
 func circle(g,at,r,text,on,color,part=1.):
 	g.draw_circle(at,r,Color(.07,.08,.14,.78 if on else .5))
 	g.draw_arc(at,r,-PI/2,-PI/2+TAU*part,28,Color(color,1. if on else .8),2.)
-	g.center(at.x+1,at.y-(7 if text=="HEAL" else 3),text,g.IVORY if part>=1. else g.DIM)
+	var color2=g.IVORY if part>=1. else g.DIM
+	if g.prefs.large:
+		# Wider than its circle, so a shadow keeps it readable over anything.
+		var x=clampf(at.x+1,text.length()*6+1,639-text.length()*6)
+		for off in [Vector2(2,0),Vector2(-2,0),Vector2(0,2),Vector2(0,-2)]: shadow(g,x+off.x,at.y-6+off.y,text)
+		g.center(x,at.y-6,text,color2,2)
+	else: g.center(at.x+1,at.y-(7 if text=="HEAL" else 3),text,color2)
+
+# Kept out of the list that tests read, since it is meant to overlap.
+func shadow(g,x,y,text):
+	var ink=g.ink
+	g.ink=null
+	g.center(x,y,text,g.DARK,2)
+	g.ink=ink
 
 func draw_stick(g,part,color):
 	var f=finger(part)
@@ -615,11 +632,12 @@ func draw_play(g,p):
 			"load": part=1. if p.reload<=0 else .3
 			"heal": color=g.RED if p.kits>0 and p.hp<60 else g.IVORY
 		circle(g,b[1],b[2],b[0].to_upper(),on,color,part)
-		if b[0]=="heal": g.center(b[1].x+1,b[1].y+3,"X%d"%p.kits,g.DIM)
+		if b[0]=="heal" and not g.prefs.large: g.center(b[1].x+1,b[1].y+3,"X%d"%p.kits,g.DIM)
 	for b in small_buttons(g):
 		g.box(b[1].position.x,b[1].position.y,b[1].size.x,b[1].size.y,Color(.07,.08,.14,.85))
 		g.box(b[1].position.x,b[1].end.y-2,b[1].size.x,2,g.GOLD)
-		g.center(b[1].get_center().x+1,b[1].position.y+8,b[0],g.IVORY)
+		if g.prefs.large: g.center(b[1].get_center().x+1,b[1].position.y+6,b[0],g.IVORY,2)
+		else: g.center(b[1].get_center().x+1,b[1].position.y+8,b[0],g.IVORY)
 
 func draw_build(g):
 	draw_stick(g,"move",g.IVORY)
@@ -635,7 +653,8 @@ func draw_build(g):
 	for b in [[MODE,"REMOVE" if removing else "PLACE",g.RED if removing else g.MINT],[DONE,"DONE",g.GOLD]]:
 		g.box(b[0].position.x,b[0].position.y,b[0].size.x,b[0].size.y,Color("2a2d42"))
 		g.box(b[0].position.x,b[0].position.y,b[0].size.x,2,b[2])
-		g.center(b[0].get_center().x,b[0].get_center().y-3,b[1],b[2])
+		if g.prefs.large: g.center(b[0].get_center().x,b[0].get_center().y-6,b[1],b[2],2)
+		else: g.center(b[0].get_center().x,b[0].get_center().y-3,b[1],b[2])
 
 func draw_letters(g):
 	for i in 24:
