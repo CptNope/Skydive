@@ -291,6 +291,14 @@ func screens():
 	check(game.save_rows[game.selected].slot in [0,2],"Newest run not selected")
 	game.load_slot(0)
 	check(game.run_slot==2 and game.run_name=="FORT 9","Autosave forgot its slot")
+	# An autosave and a manual save can carry the same time. Prefer the manual one.
+	var twin=game.run.pack()
+	for slot in [0,2]: Vault.write(Vault.path(slot),twin,{"name":"TWIN","run":game.run_id,"slot":2,"saved":5000000000})
+	game.reset_net()
+	game.page("menu")
+	press(game,KEY_F9)
+	check(game.save_rows[game.selected].slot==2,"A tie selected the autosave")
+	game.load_slot(2)
 	# If another run now owns slot 2, F5 has to ask instead of replacing it.
 	Vault.write(Vault.path(2),world(99).pack(),{"name":"OTHER","run":"other","slot":2,"saved":1})
 	press(game,KEY_F5)

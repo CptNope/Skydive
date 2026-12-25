@@ -194,6 +194,8 @@ func another_night():
 		var p=host.state.players[guests[i].local_id]
 		p.shield=900.
 		kept[i]=owned(host.run,p)
+	# An autosave a moment earlier must not be taken for the newest save.
+	host.save_slot(Vault.AUTO)
 	press(host,KEY_ENTER)
 	check(host.screen=="play" and Vault.recover(Vault.path(1)).meta.squad==2,"World was not saved with its squad")
 	press(guests[0],KEY_F5)

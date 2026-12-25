@@ -234,7 +234,7 @@ func bind_run(slot,title,id):
 	next_autosave=state.time+AUTOSAVE
 
 func save_slot(slot):
-	return run.save_run(Vault.path(slot),{"name":run_name,"run":run_id,"slot":run_slot,"room":run_room,"saved":int(Time.get_unix_time_from_system())})
+	return run.save_run(Vault.path(slot),{"name":run_name,"run":run_id,"slot":run_slot,"room":run_room,"saved":Time.get_unix_time_from_system()})
 
 func announce_save(text,ok=true):
 	save_text=text
@@ -272,7 +272,7 @@ func open_saves(to_host=false):
 				selected=i
 				return
 			if best<0 and row.status=="missing": best=i
-		elif row.status=="ok" and (best<0 or row.meta.saved>save_rows[best].meta.saved): best=i
+		elif row.status=="ok" and (best<0 or row.meta.saved>=save_rows[best].meta.saved): best=i
 	selected=maxi(0,best)
 
 func quick_save():
