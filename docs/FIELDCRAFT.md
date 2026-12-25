@@ -86,6 +86,7 @@ Each faction remembers how the whole squad treats it. Press **M** to see the tru
 
 | What you do | Wardens | Growers | Raiders |
 | --- | --- | --- | --- |
+| Finish [a job](#take-a-job) | +12 | +12 | +12, and −2 with the others |
 | Trade with them | +6 | +6 | +5, and −2 with the others |
 | Kill infected near their camp | +2 each | +2 each | +2 each |
 | Kill one of their enemies | +2 per Raider | +2 per Raider | +2 per Warden or Grower |
@@ -106,6 +107,30 @@ Each faction remembers how the whole squad treats it. Press **M** to see the tru
 Raiders start at −30. Helping at their camp when it is overrun is the safest way to bring them to −9. After that they stop shooting and sell a random gun for four scrap. They still take unguarded caches.
 
 Bullets pass by anyone who is not hostile, so crossfire cannot start a war. The harvesting tool on **X** does hit them. Damage caused by the infected is never blamed on you. Anger slowly cools when you leave a faction alone. Goodwill does not fade. Trust is saved with the world.
+
+## Take a job
+
+Any faction that is not hostile posts one job at a time for the whole squad. Press **M** to read them, with progress, pay and the time left. There is nothing to accept and no penalty for ignoring one. Unfinished jobs are replaced after five minutes.
+
+![Delivering wood to the Wardens, with two jobs in progress on the left](images/contracts.png)
+
+| Job | How to do it |
+| --- | --- |
+| Bring wood or stone | Carry it to any member and press **E**. The camp asks for whichever it has less of, then builds and crafts with what you give |
+| Bring meat | Hunt deer or boars, then hand it to a Raider |
+| Kill zombies at camp | Fight close to that faction's cabin. Raids on the camps are the best time |
+| Hunt Raiders, deer or boars | Your squad's kills count anywhere in the district |
+| Take Grower crops | Harvest ripe crops the Growers planted. The Raiders pay, the Growers get angry |
+
+| Faction | Everyone in the squad gets |
+| --- | --- |
+| Wardens | A piece of gear and 40 rounds |
+| Growers | A medkit and three crops |
+| Raiders | A gun and four scrap |
+
+Every finished job also adds **12 trust**. Work for the Raiders costs 2 with each of the others. When a faction pays in gear, it is at least Field quality, Rare from friends and Relic from allies. Jobs grow a little each time you finish one for the same faction.
+
+If you anger a faction, it withdraws its job. Wardens stop asking for Raider kills once you are at peace with the Raiders.
 
 ## Faction settlements
 

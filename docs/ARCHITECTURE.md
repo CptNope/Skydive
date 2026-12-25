@@ -17,6 +17,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
 | [guide.gd](../scripts/guide.gd) | New-player tips, kept on each player's own computer and never sent to others | `TIPS`, `wants`, `watch`, `tick` |
+| [contracts.gd](../scripts/contracts.gd) | Faction jobs: posting, progress, deliveries and squad pay | `post`, `deliver`, `progress`, `finish` |
 | [standing.gd](../scripts/standing.gd) | Trust, prices, who shoots at whom, allied help and war parties | `change`, `foes`, `rally`, `update` |
 | [camp_art.gd](../scripts/camp_art.gd) | Faction flags, workshop, stores, barricade and tower sprites | `setup` |
 | [scavenge.gd](../scripts/scavenge.gd) | Enemy bag selection, routes, combat ratings and single-item exchanges | `act`, `choose`, `value`, `exchange` |
@@ -99,6 +100,10 @@ The workshop charges the camp and calls the same equip path as scavenging. Repla
 ### Faction standing
 
 `state.standing` holds one number per faction and travels in every snapshot. Only the host changes it, through `Standing.change`. `strike_cell` and `hit_build` take a culprit apart from the worker who receives materials, so the infected and NPC crews are never mistaken for a player. Read values through `Standing.of`, which supplies the starting values when a host or save has none.
+
+### Faction jobs
+
+`state.jobs` holds one dictionary per faction, or an empty one between jobs. Only the host changes it. Kills, thefts and deliveries call `Contracts` where they already happen, so progress needs no extra messages. Read jobs through `Contracts.of`, which copes with a host that has none.
 
 ## Save format
 

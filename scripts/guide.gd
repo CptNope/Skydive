@@ -17,7 +17,7 @@ const TIPS=[
 	["loot","STAND BY A COLORED CASE / [E] TO TAKE IT",true],
 	["fuse","GOLD ARROWS POINT TO FUSES / YOU NEED THREE",false],
 	["gear","NEW GUN / [I] TO SEE IT AND EQUIP IT",false],
-	["faction","NEIGHBORS! [M] SHOWS WHO TRUSTS YOU",false],
+	["faction","NEIGHBORS! [M] SHOWS THEIR JOBS AND TRUST",false],
 	["role","[TAB] PICKS YOUR JOB, TRAIT AND SKILL",false],
 	["view","[V] CHANGES THE CAMERA / THERE ARE FOUR",false],
 	["harvest","FACE A TREE OR ROCK / [X] TO HARVEST IT",false],
