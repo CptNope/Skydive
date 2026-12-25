@@ -80,8 +80,58 @@ static func restore(p):
 			for n in 6:
 				if not g[n] is int or g[n]<0 or g[n]>[19,5,5,7,4,20][n]: ok=false
 		if not ok or slot(g)!=i+1 or g[5]<1: p.worn[i]=[]
+	if not p.get("keep") is PackedInt32Array or p.keep.size()>MOST_KEPT*10: p.keep=PackedInt32Array()
 	update(p)
 
+
+# ---- Kept items ----
+
+# Kept items cannot be scrapped. The mark belongs to a roll, so it survives being
+# worn and put back, and covers every identical copy. Six small numbers fit in one,
+# because this list is sent to the player with every update.
+const MOST_KEPT=60
+# Clearing out never touches Relic or Mythic items.
+const CLEAR_UP_TO=2
+
+static func code(g):
+	return ((((g[0]*8+g[1])*8+g[2])*8+g[3])*8+g[4])*32+g[5]
+
+static func kept(p,g):
+	return p.keep.has(code(g))
+
+# A tuned or upgraded item is a new roll, so its mark has to follow.
+func follow(p,old,now):
+	if not p.keep.has(old): return
+	if not order.any(func(g):return code(g)==old): p.keep.remove_at(p.keep.find(old))
+	if not kept(p,now): p.keep.append(code(now))
+	dirty=true
+
+func keep(p,index):
+	if index<0 or index>=p.stock.size(): return ""
+	var g=p.stock[index][0]
+	var at=p.keep.find(code(g))
+	if at>=0: p.keep.remove_at(at)
+	elif p.keep.size()>=MOST_KEPT: return "%d KEPT IS THE MOST"%MOST_KEPT
+	else: p.keep.append(code(g))
+	dirty=true
+	refresh(p)
+	return ("NO LONGER KEPT " if at>=0 else "KEEPING ")+title(g)
+
+# Scraps everything of the lowest quality in the current list, apart from kept items.
+func clear_out(p):
+	if p.spare.is_empty(): return "NOTHING TO CLEAR OUT"
+	var tier=p.spare[0]
+	var count=0
+	for g in matches:
+		if g[4]!=tier or kept(p,g): continue
+		count+=stacks[g]
+		stacks.erase(g)
+	order=order.filter(func(g):return stacks.has(g))
+	p.total-=count
+	p.bag[0]+=count*(2+tier)
+	dirty=true
+	refresh(p)
+	return "SCRAPPED %d / +%d SCRAP"%[count,count*(2+tier)]
 
 static func roll(rng,level):
 	var t = rng.randf()
@@ -114,7 +164,7 @@ static func cost(p,i):
 static func init_player(p,rng):
 	p.merge({"job":0,"trait":2,"skill":0,"cooldown":0.0,"haste":0.0,"shield":0.0,
 		"worn":EMPTY.duplicate(true),"armor":0,"xp":0,"lv":1,"bag":[7,3,0,0,5,8,6],"gun":[0,0,0,0,1,1],"page":0,"pages":1,"stock":[],"total":0,
-		"action":0.0,"trade":0.0})
+		"action":0.0,"trade":0.0,"keep":PackedInt32Array(),"spare":[]})
 	update(p)
 
 static func update(p):
@@ -139,10 +189,12 @@ var order = []
 var matches = []
 var applied = "#"
 var dirty = true
+var moved = true     # A count changed, even if the list of rolls did not.
 
 func refresh(p):
 	if not p.has("search"): p.search=""
 	if applied!=p.search or dirty:
+		moved=true
 		applied=p.search
 		dirty=false
 		if applied=="":
@@ -151,7 +203,7 @@ func refresh(p):
 			matches=[]
 			var terms=applied.split(" ",false)
 			for g in order:
-				var key=title(g)+" "+SLOTS[slot(g)]+" "+ELEMENTS[g[2]]+" "+mod_name(g)+" "+TIERS[g[4]]+" L"+str(g[5])
+				var key=title(g)+" "+SLOTS[slot(g)]+" "+ELEMENTS[g[2]]+" "+mod_name(g)+" "+TIERS[g[4]]+" L"+str(g[5])+(" KEPT" if kept(p,g) else "")
 				var ok=true
 				for term in terms:
 					if not key.contains(term):
@@ -164,7 +216,15 @@ func refresh(p):
 	p.stock = []
 	for i in range(p.page*ROWS,mini(matches.size(),(p.page+1)*ROWS)):
 		var g = matches[i]
-		p.stock.append([g,stacks[g]])
+		p.stock.append([g,stacks[g],kept(p,g)])
+	if not moved: return
+	moved=false
+	# The lowest quality that can be cleared out, and how many there are.
+	p.spare=[]
+	for g in matches:
+		if g[4]>CLEAR_UP_TO or (not p.spare.is_empty() and g[4]>p.spare[0]) or kept(p,g): continue
+		if p.spare.is_empty() or g[4]<p.spare[0]: p.spare=[g[4],0]
+		p.spare[1]+=stacks[g]
 
 func deposit(p,g):
 	if not stacks.has(g):
@@ -173,6 +233,7 @@ func deposit(p,g):
 		stacks[g]=0
 	stacks[g]+=1
 	p.total+=1
+	moved=true
 
 func add_gun(p,rng,least=0):
 	var g = roll(rng,p.lv)
@@ -220,6 +281,8 @@ func remove_item(p,s):
 func take(p,index,salvage):
 	if index<0 or index>=p.stock.size(): return ""
 	var g = p.stock[index][0]
+	if salvage and kept(p,g): return "KEPT / LET IT GO FIRST"
+	moved=true
 	stacks[g]-=1
 	p.total-=1
 	if stacks[g]==0:

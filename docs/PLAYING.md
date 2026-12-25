@@ -147,9 +147,9 @@ Name tags, damage numbers and labels over people in the world stay small.
 
 With **Large text** on, the field kit fills the screen and has a button for every action.
 
-![The large field kit with a gun selected and buttons to equip or scrap it](images/large-kit.png)
+![The large field kit with a gun selected and buttons to equip, keep or scrap it](images/large-kit.png)
 
-By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
+By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
 ## Cameras and orientation
 

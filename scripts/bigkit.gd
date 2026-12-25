@@ -15,8 +15,8 @@ const TABS=["BUILD","GUNS","CRAFT","MAP","LOOK","GEAR"]
 const INK=Color("121625")
 const ROW=Color("252a40")
 const HINTS=[
-	["LEFT RIGHT CHANGE   TAB CLOSE","ENTER EQUIP   X SCRAP   LEFT RIGHT PAGE","ENTER CRAFT","V WATCH A CAMP","LEFT RIGHT CHANGE   R PRESETS","T TUNE  Y REFIT  U UPGRADE  X REMOVE","ENTER TAKE   E TAKE ALL   Z CLOSE"],
-	["A CHANGE   LB RB PAGES","A EQUIP   X SCRAP   LEFT RIGHT PAGE","A CRAFT   LB RB PAGES","A WATCH A CAMP   LB RB PAGES","LEFT RIGHT CHANGE   X PRESETS","Y TUNE  LT REFIT  RT UPGRADE  X REMOVE","A TAKE   Y TAKE ALL   B CLOSE"],
+	["LEFT RIGHT CHANGE   TAB CLOSE","ENTER EQUIP   X SCRAP   F KEEP   G CLEAR OUT","ENTER CRAFT","V WATCH A CAMP","LEFT RIGHT CHANGE   R PRESETS","T TUNE  Y REFIT  U UPGRADE  X REMOVE","ENTER TAKE   E TAKE ALL   Z CLOSE"],
+	["A CHANGE   LB RB PAGES","A EQUIP   X SCRAP   Y KEEP   RT CLEAR OUT","A CRAFT   LB RB PAGES","A WATCH A CAMP   LB RB PAGES","LEFT RIGHT CHANGE   X PRESETS","Y TUNE  LT REFIT  RT UPGRADE  X REMOVE","A TAKE   Y TAKE ALL   B CLOSE"],
 	["TAP TO CHANGE   HOLD TO GO BACK","PICK A GUN, THEN CHOOSE BELOW","PICK A RECIPE, THEN CRAFT","TAP A FACTION TO WATCH IT","TAP TO CHANGE   HOLD TO GO BACK","PICK A SLOT, THEN A CHANGE","PICK AN ITEM, THEN TAKE IT"]]
 
 static func big(g,x,y,text,color):
@@ -110,17 +110,25 @@ static func guns(g,p):
 		var item=p.stock[i][0]
 		var on=row(g,8,44+i*28,330,28)
 		g.box(8,44+i*28,4,26,Color(Gear.COLORS[item[4]]))
+		var marked=p.stock[i].size()>2 and p.stock[i][2]
+		if marked: g.lock(318,48+i*28,true,g.DARK if on else g.GOLD,2)
 		big(g,20,51+i*28,Gear.title(item)+(" X%d"%p.stock[i][1] if p.stock[i][1]>1 else ""),g.DARK if on else Color(Gear.COLORS[item[4]]))
 	if p.stock.is_empty():
 		big(g,40,120,"NO MATCHES" if p.search!="" else "NO SPARE GEAR",g.GOLD)
-	if g.editing_search or p.search!="": big(g,20,302,"SEARCH "+(g.search_text+"_" if g.editing_search else p.search),g.GOLD)
+	if g.editing_search or p.search!="": big(g,12,308,("SEARCH "+(g.search_text+"_" if g.editing_search else p.search)).right(27),g.GOLD)
 	press(g,Rect2(8,272,70,28),"<",g.IVORY,"page-",p.pages>1)
 	big(g,122,279,"PAGE %d/%d"%[p.page+1,p.pages],g.IVORY)
 	press(g,Rect2(268,272,70,28),">",g.IVORY,"page+",p.pages>1)
 	detail(g,p,p.gun if p.stock.is_empty() else p.stock[g.selected][0],p.stock.is_empty(),346,44)
 	if p.stock.is_empty(): return
-	press(g,Rect2(346,272,142,56),"EQUIP",g.MINT,"use")
-	press(g,Rect2(494,272,142,56),"SCRAP",g.RED,"alt")
+	var row=p.stock[g.selected]
+	var held=row.size()>2 and row[2]
+	press(g,Rect2(346,272,290,27),"EQUIP",g.MINT,"use")
+	press(g,Rect2(346,302,142,27),"LET GO" if held else "KEEP",g.GOLD,"keep",row.size()>2)
+	press(g,Rect2(494,302,142,27),"SCRAP",g.RED,"alt",not held)
+	var spare=p.get("spare",[])
+	if g.editing_search or p.search!="" or spare.is_empty(): return
+	press(g,Rect2(8,302,330,27),"SURE? +%d SCRAP"%(spare[1]*(2+spare[0])) if g.sure() else "SCRAP %s TIER X%d"%[Gear.TIERS[spare[0]],spare[1]],g.RED if g.sure() else g.IVORY,"clear")
 
 static func craft(g,p):
 	for i in Gear.RECIPES.size():

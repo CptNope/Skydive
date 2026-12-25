@@ -139,7 +139,7 @@ The header holds the name, run ID, slot, save time, seed, play time and objectiv
 | 7–8 | Solo item order and stack counts |
 | 9–13 | Ecology minds, next entity ID, update clock, population timer and raid timer |
 
-Player dictionaries include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state.
+Player dictionaries include `style`, an array of nine validated indices. The reader supplies slot defaults for older or invalid styles. Local favorites are separate from run state. `keep` holds the player's kept items, one packed integer per roll from `Gear.code`, because it travels with every update. `spare` is the lowest quality that can be cleared out and its count, worked out by the host.
 
 `Vault.write` validates the array, writes `<slot>.tmp`, reads it back, renames the current slot to `.bak` and renames the side file into place. A damaged slot never replaces a good backup. `Vault.recover` tries the slot, then `.tmp`, then `.bak`. A verified `.tmp` can only exist when a write stopped before the last rename, so it is the newest copy. A file from a later container version is reported and left alone.
 
