@@ -83,6 +83,16 @@ func first_run():
 	g.run.tick(.01)
 	wait(.1)
 	check(g.guide.learned.has("loot"),"The pickup was not noticed")
+	g.state.loot.clear()
+	g.state.life.clear()
+	g.state.drops.clear()
+	g.state.drops[900]=[p.pos+Vector2(20,0),3,g.Salvage.roll(1,1,3,1),0.]
+	wait(2.)
+	check(g.guide.current=="bag","A dropped bag gave: "+g.guide.current)
+	g.run.tick(.01)
+	wait(.1)
+	check(g.state.drops.is_empty() and g.guide.learned.has("bag"),"Taking the bag was not noticed")
+	g.run.controls[1]=g.Run.IDLE
 	wait(2.)
 	check(g.guide.current=="fuse","The objective did not follow: "+g.guide.current)
 	g.state.cells=3

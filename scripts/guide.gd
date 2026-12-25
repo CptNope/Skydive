@@ -15,6 +15,7 @@ const TIPS=[
 	["radio","ALL FUSES FOUND / TAKE THEM TO THE RADIO TOWER",false],
 	["move","[W] [A] [S] [D] TO MOVE / HOLD [SHIFT] TO RUN",true],
 	["loot","STAND BY A COLORED CASE / [E] TO TAKE IT",true],
+	["bag","THE FALLEN DROP GEAR / [E] TO TAKE IT ALL",true],
 	["fuse","GOLD ARROWS POINT TO FUSES / YOU NEED THREE",false],
 	["gear","NEW GUN / [I] TO SEE IT AND EQUIP IT",false],
 	["faction","NEIGHBORS! [M] SHOWS THEIR JOBS AND TRUST",false],
@@ -133,6 +134,7 @@ func wants(id,g,s,p,near):
 			for c in s.loot:
 				if g.map.pos(c).distance_to(p.pos)<170.: return true
 			return false
+		"bag": return s.drops.values().any(func(b):return b[0].distance_to(p.pos)<120.)
 		"fuse": return s.cells<3 and s.hold<0.
 		"gear": return calm and p.stock.size()>last.stock_at_start
 		"faction":
@@ -156,7 +158,7 @@ func wants(id,g,s,p,near):
 
 # Learning comes from what happened, so it works the same for a co-op guest.
 func watch(g,s,p):
-	if last.is_empty(): last={"stock_at_start":p.stock.size(),"pos":p.pos,"kits":p.kits,"hp":p.hp,"view":g.view_mode,"case":null,"goods":p.bag[5]+p.bag[6]}
+	if last.is_empty(): last={"stock_at_start":p.stock.size(),"pos":p.pos,"kits":p.kits,"hp":p.hp,"view":g.view_mode,"case":null,"bag":null,"goods":p.bag[5]+p.bag[6]}
 	var step=p.pos.distance_to(last.pos)
 	if step<30.: walked+=step
 	if walked>90.: learn("move")
@@ -164,6 +166,11 @@ func watch(g,s,p):
 	last.case=null
 	for c in s.loot:
 		if g.map.pos(c).distance_to(p.pos)<=32.: last.case=c
+	if last.bag!=null and not s.drops.has(last.bag): learn("bag")
+	last.bag=null
+	if not learned.has("bag"):
+		for id in s.drops:
+			if s.drops[id][0].distance_to(p.pos)<=46.: last.bag=id
 	if p.kits<last.kits and p.hp>last.hp: learn("heal")
 	if p.kills>0: learn("shoot")
 	if p.cooldown>0.: learn("skill")

@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all nine suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all ten suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -54,6 +54,14 @@ godot --headless --path . --script res://tools/check_contracts.gd
 ```
 
 [The contract checks](../tools/check_contracts.gd) cover posting, deliveries by two players, what counts as a kill or a theft, squad pay at each level of trust, saves from before jobs existed and twenty minutes in a working district.
+
+## Case regression
+
+```sh
+godot --headless --path . --script res://tools/check_cases.gd
+```
+
+[The case checks](../tools/check_cases.gd) confirm that motives match the state of the camps, stolen goods change hands and clues can be reached. They play out telling, silence and a cold trail, then run thirty minutes of feuds to see that no camp is ground down.
 
 ## Tip regression
 

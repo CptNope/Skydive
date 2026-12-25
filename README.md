@@ -32,7 +32,7 @@ Press **M** and click a faction or press **V** to watch its crew at work. Switch
 
 ## Choose your friends
 
-Trade with the Wardens and help at their camp, and they will run to your next beacon defense. Keep killing Raiders and a war party comes looking for you. Every faction [remembers how the squad treats it](docs/FIELDCRAFT.md#earn-or-lose-trust) and [posts jobs](docs/FIELDCRAFT.md#take-a-job) that pay in gear and trust.
+Trade with the Wardens and help at their camp, and they will run to your next beacon defense. Keep killing Raiders and a war party comes looking for you. Every faction [remembers how the squad treats it](docs/FIELDCRAFT.md#earn-or-lose-trust) and [posts jobs](docs/FIELDCRAFT.md#take-a-job) that pay in gear and trust. When a camp is robbed, [find out who did it](docs/FIELDCRAFT.md#solve-a-camp-attack) and decide who gets to know.
 
 ![Trust meters, moods and current prices on the District page](docs/images/standing.png)
 
@@ -44,7 +44,7 @@ A Warden can take a Brute's gun, put on its armor and leave the old pieces in th
 
 ## Loot their gear
 
-See a Raider carrying a rare rifle? Once they fall, move to the bag and press **Z**. Compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
+See a Raider carrying a rare rifle? Once they fall, move to the bag and press **E** to take it all. Or press **Z**, compare the very same rifle with yours, then take it with **Enter** or leave it for a teammate. Infected carry recoverable equipment too. [How field loot works](docs/PLAYING.md#search-the-fallen).
 
 ![A Runner's four remaining items and a preview of the recovered Pine SMG](docs/images/field-loot.png)
 

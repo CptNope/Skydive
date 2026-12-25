@@ -156,11 +156,25 @@ func rejoin(host,guests,code):
 	guests[1].page("menu")
 	check(await until(func():return host.state.players.size()==3),"Guest stayed")
 	guests[1].player_token=mine
+	# A network hiccup must not make a live survivor look abandoned.
+	host.last_input[g.local_id]=host.elapsed-30.
+	g.set_physics_process(false)
+	create_timer(.6).timeout.connect(func():g.set_physics_process(true))
 	if not await connected(guests[1],code): return
-	check(host.state.players[guests[1].local_id].lv==1 and owned(host.run,host.state.players[g.local_id])==before,"A second copy took over a live survivor")
+	check(host.state.players.has(g.local_id) and host.state.players[guests[1].local_id].lv==1 and owned(host.run,host.state.players[g.local_id])==before,"A second copy took over a live survivor")
 	var slots=host.state.players.values().map(func(a):return a.slot)
 	slots.sort()
 	check(slots==[0,1,2,3] and host.run.bags.size()==4,"Player places were mixed up: %s"%[slots])
+	# A connection that stays open but never speaks again is dead, and its owner gets in.
+	guests[1].reset_net()
+	guests[1].page("menu")
+	check(await until(func():return host.state.players.size()==3),"The copy stayed")
+	old=g.local_id
+	before=owned(host.run,host.state.players[old])
+	g.set_physics_process(false)
+	if not await connected(guests[1],code): return
+	check(not host.state.players.has(old) and owned(host.run,host.state.players[guests[1].local_id])==before,"A silent connection kept the survivor")
+	g.set_physics_process(true)
 	print("Dropped, reclaimed once, refused a stranger and a duplicate")
 
 # Host saves with two guests, everyone leaves, and the world opens another night.

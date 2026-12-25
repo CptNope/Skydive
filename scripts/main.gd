@@ -22,6 +22,8 @@ var last_input = {}
 var buffered = 0
 var connect_at = 0.0
 var ready_ids = {}
+var greeting = {}
+const SILENCE = 3.
 var roll_seed = 0
 var frame_id = 0
 var preset = -1
@@ -150,6 +152,7 @@ func reset_net():
 	mixer.reset()
 	received = -1
 	ready_ids.clear()
+	greeting.clear()
 	last_input.clear()
 	unread.clear()
 	run_room = ""
@@ -461,9 +464,18 @@ func hello(token:String):
 	var holder=run.owners.find_key(owner) if owner!="" else null
 	if holder!=null:
 		# Usually a connection that died without saying so. Two live copies on one
-		# computer also share an ID, and the second one simply starts fresh.
-		if elapsed-last_input.get(holder,-9.)>2.: _left(holder)
-		else: owner=""
+		# computer also share an ID, and the second one simply starts fresh. Wait for
+		# the first to speak, because a slow network looks the same as a dead one.
+		if greeting.has(id): return
+		greeting[id]=true
+		var asked=elapsed
+		while run and run.owners.get(holder,"")==owner and last_input.get(holder,-9.)<=asked and elapsed-asked<SILENCE:
+			await get_tree().process_frame
+		greeting.erase(id)
+		if not run or ready_ids.has(id) or id not in multiplayer.get_peers(): return
+		if run.owners.get(holder,"")==owner:
+			if last_input.get(holder,-9.)>asked: owner=""
+			else: _left(holder)
 	if run.state.players.size()>=4: return
 	ready_ids[id] = []
 	if owner=="" or not run.parked.has(owner) or not run.unpark(id,run.parked[owner]): run.join(id)
