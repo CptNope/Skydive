@@ -391,7 +391,7 @@ func saves_input(event):
 					return
 	elif event is InputEventMouseMotion or event is InputEventMouseButton:
 		var clicked=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
-		if clicked and not state.is_empty() and Rect2(168,205,342,22).has_point(event.position):
+		if clicked and not state.is_empty() and name_rect.has_point(event.position):
 			editing_name=true
 			return
 		for i in buttons.size():

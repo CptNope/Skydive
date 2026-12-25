@@ -100,6 +100,7 @@ func box(x,y,w,h,col):
 
 func label(x,y,s,col=IVORY,scale_factor=1,spacing=1):
 	if pads.device: s=pads.line(s)
+	if ink!=null: ink.append([s,Rect2(x,y,(5+spacing)*scale_factor*s.length(),8*scale_factor)])
 	for l in s:
 		var i = CHARS.find(l)
 		if i>=0:
@@ -136,6 +137,14 @@ func button(x,y,w,title,ico=-1):
 	if active:
 		label(x+w-17,y+9,">",DARK)
 
+func help_rows():
+	var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
+	if pads.device: rows=pads.HELP[pads.device]
+	elif prefs.custom():
+		var k=func(code):return prefs.label_of(code)
+		rows=[[k.call(KEY_W)+" "+k.call(KEY_A)+" "+k.call(KEY_S)+" "+k.call(KEY_D),"MOVE"],[k.call(KEY_SHIFT),"SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / "+k.call(KEY_SPACE),"MELEE"],[k.call(KEY_R),"RELOAD"],[k.call(KEY_Q),"USE MEDKIT"],[k.call(KEY_E),"LOOT / RADIO"],["HOLD "+k.call(KEY_E),"REVIVE TEAMMATE"],[k.call(KEY_F)+" / "+k.call(KEY_X),"SKILL / BREAK"],[k.call(KEY_TAB),"FIELD KIT"],[k.call(KEY_M),"MAP"],[k.call(KEY_B)+" / F5","BUILD / SAVE"],[k.call(KEY_V)+" / L","VIEW / EFFECTS"],[k.call(KEY_T)+" / "+k.call(KEY_G),"DODGE / DEFEND"],[k.call(KEY_Z),"LOOK IN A BAG"]]
+	return rows
+
 func title_screen():
 	draw_texture(art.ridge,Vector2.ZERO)
 	var pulse = maxf(0,sin(elapsed*3))
@@ -146,6 +155,12 @@ func title_screen():
 		var y = 360-fmod(i*43+elapsed*(7+i%11),225)+sin(elapsed+i)*5
 		box(x,y,1+i%2,1,Color(1,0.48,0.2,0.45+0.35*sin(elapsed*2+i)))
 	var x = 48
+	if prefs.large:
+		if screen=="menu":
+			draw_texture(art.logo,Vector2(x+2,50),Color("843e37"))
+			draw_texture(art.logo,Vector2(x,46))
+		BigMenu.draw(self)
+		return
 	if screen=="menu":
 		draw_texture(art.logo,Vector2(x+2,62),Color("843e37"))
 		draw_texture(art.logo,Vector2(x,58))
@@ -170,11 +185,7 @@ func title_screen():
 	if screen=="help":
 		for i in 3:
 			label(x,84+13*i,["FIND 3 FUSES AT THE GOLD MARKERS.","RESTORE THE RADIO AT THE CROSSROADS.","SURVIVE 45S AND REACH THE RADIO."][i],GOLD)
-		var rows = [["WASD","MOVE"],["SHIFT","SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / SPACE","MELEE"],["R","RELOAD"],["Q","USE MEDKIT"],["E","LOOT / RADIO"],["HOLD E","REVIVE TEAMMATE"],["F / X","SKILL / BREAK"],["TAB / I","BUILD / GUNS"],["C / M","CRAFT / MAP"],["B / F5","BUILD / SAVE"],["V / L","VIEW / EFFECTS"],["T / G" if web else "CTRL / G","DODGE / DEFEND"],["P / K","WARDROBE / GEAR"],["Z","SEARCH FALLEN"]]
-		if pads.device: rows=pads.HELP[pads.device]
-		elif prefs.custom():
-			var k=func(code):return prefs.label_of(code)
-			rows=[[k.call(KEY_W)+" "+k.call(KEY_A)+" "+k.call(KEY_S)+" "+k.call(KEY_D),"MOVE"],[k.call(KEY_SHIFT),"SPRINT"],["MOUSE / LMB","AIM / FIRE"],["RMB / "+k.call(KEY_SPACE),"MELEE"],[k.call(KEY_R),"RELOAD"],[k.call(KEY_Q),"USE MEDKIT"],[k.call(KEY_E),"LOOT / RADIO"],["HOLD "+k.call(KEY_E),"REVIVE TEAMMATE"],[k.call(KEY_F)+" / "+k.call(KEY_X),"SKILL / BREAK"],[k.call(KEY_TAB),"FIELD KIT"],[k.call(KEY_M),"MAP"],[k.call(KEY_B)+" / F5","BUILD / SAVE"],[k.call(KEY_V)+" / L","VIEW / EFFECTS"],[k.call(KEY_T)+" / "+k.call(KEY_G),"DODGE / DEFEND"],[k.call(KEY_Z),"LOOK IN A BAG"]]
+		var rows=help_rows()
 		for i in rows.size():
 			label(x,120+i*10,rows[i][0],IVORY)
 			label(x+105,120+i*10,rows[i][1],DIM)
@@ -609,6 +620,7 @@ func overlay():
 # Loading shows the autosave and three slots. Saving offers only the slots.
 func save_list():
 	var saving=not state.is_empty()
+	name_rect=Rect2(168,205,342,22)
 	box(0,0,640,360,Color("080a16b8" if saving else "080a1660"))
 	box(110,24,420,312,Color("0e1220f4"))
 	box(110,24,420,2,GOLD)
@@ -744,6 +756,7 @@ func _draw():
 			if pads.device==2: pads.draw_play(self,state.players[local_id])
 		if screen=="build": build_mode()
 		elif screen=="book": book()
+		elif screen!="play" and prefs.large: BigMenu.draw(self)
 		elif screen=="saves": save_list()
 		elif screen in ["settings","keys"]: settings_page()
 		elif screen!="play": overlay()
@@ -977,6 +990,10 @@ func search_fallen(p):
 	label(65,323,"CLICK TO TAKE    /    UP DOWN SELECT    /    LEFT RIGHT CHANGE BAG",DIM)
 
 const BigKit=preload("res://scripts/bigkit.gd")
+const BigMenu=preload("res://scripts/bigmenu.gd")
+var name_rect=Rect2(168,205,342,22)
+# Tests fill this with everything written on the screen.
+var ink=null
 var hot=[]
 
 func book():
