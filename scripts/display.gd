@@ -64,6 +64,7 @@ var guide=preload("res://scripts/guide.gd").new()
 var pads=preload("res://scripts/controls.gd").new()
 const Settings=preload("res://scripts/settings.gd")
 var prefs=Settings.new()
+var note_y=72         # Where the next large announcement goes.
 var binding=-1
 var prompt_rect=Rect2(212,288,216,30)
 
@@ -446,6 +447,18 @@ func hud():
 	var p = state.players[local_id]
 	if p.hurt>0.5:
 		box(0,0,640,360,Color(0.95,0.18,0.12,(p.hurt-0.5)*0.46))
+	if prefs.large: BigHud.draw(self,p)
+	else: small_hud(p)
+	notes(p)
+	if screen=="play" and (pads.device!=2 or view_mode>=2 or pads.firing):
+		var m = Vector2(320,180) if view_mode>=2 else cursor().round()
+		for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
+			draw_line(m+v*3,m+v*8,DARK,3)
+			draw_line(m+v*4,m+v*7,IVORY)
+		box(m.x,m.y,1,1,GOLD)
+
+func small_hud(p):
+	var touch=pads.device==2
 	box(10,10,155,40,PANEL)
 	box(18,21,12,4,RED)
 	box(22,17,4,12,RED)
@@ -464,22 +477,7 @@ func hud():
 		box(239,10,162,32,PANEL)
 		center(320,16,mission,GOLD)
 		center(320,30,"%02d:%02d  /  %d KILLS"%[int(state.time/60),int(state.time)%60,state.kills],DIM)
-	box(555,10,75,75,DARK)
-	box(558,13,69,69,Color("273a3a"))
-	for c in map.terrain:
-		if map.terrain[c] in [3,4]:
-			box(559+c.x*1.37,14+c.y*1.37,2,2,Color("846751"))
-	box(590,44,5,5,MINT)
-	for c in map.targets:
-		if state.loot.get(c,-1)==0:
-			box(557+c.x*1.37,12+c.y*1.37,5,5,GOLD)
-			marker(map.pos(c),GOLD)
-	if state.cells==3 or state.lost>0 or map.scars.has(Forest.CENTER): marker(Forest.BASE,MINT)
-	for a in state.players.values():
-		var q = map.cell(a.pos)
-		box(558+q.x*1.37,13+q.y*1.37,3,3,IVORY if p==a else PALETTE[a.slot])
-		if a.hp==0: marker(a.pos,RED)
-	var touch=pads.device==2
+	district(p)
 	if touch:
 		# Thumbs cover the lower corners, and the buttons show the rest.
 		box(164,293,46,21,PANEL)
@@ -511,6 +509,29 @@ func hud():
 		box(10,252,151,21,PANEL)
 		box(10,252,2,21,Color(Gear.COLORS[tier]))
 		label(17,259,text,Color(Gear.COLORS[tier]))
+	if not touch: box(490,328,140,22,PANEL)
+	if not touch: center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
+
+func district(p):
+	box(555,10,75,75,DARK)
+	box(558,13,69,69,Color("273a3a"))
+	for c in map.terrain:
+		if map.terrain[c] in [3,4]:
+			box(559+c.x*1.37,14+c.y*1.37,2,2,Color("846751"))
+	box(590,44,5,5,MINT)
+	for c in map.targets:
+		if state.loot.get(c,-1)==0:
+			box(557+c.x*1.37,12+c.y*1.37,5,5,GOLD)
+			marker(map.pos(c),GOLD)
+	if state.cells==3 or state.lost>0 or map.scars.has(Forest.CENTER): marker(Forest.BASE,MINT)
+	for a in state.players.values():
+		var q = map.cell(a.pos)
+		box(558+q.x*1.37,13+q.y*1.37,3,3,IVORY if p==a else PALETTE[a.slot])
+		if a.hp==0: marker(a.pos,RED)
+
+# What you can do here, and below it the tip or the gun in your hands.
+func notes(p):
+	if prefs.large and screen=="build": return
 	var note = prompt(p)
 	if note!="" and prefs.large:
 		var tip=guide.text if guide.text!="" else gun_line(p.gun)
@@ -533,14 +554,6 @@ func hud():
 			x+=6*word.length()+6
 	else:
 		center(320,334,gun_line(p.gun),Color(Gear.COLORS[p.gun[4]]))
-	if not touch: box(490,328,140,22,PANEL)
-	if not touch: center(560,335,("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
-	if screen=="play" and (not touch or view_mode>=2 or pads.firing):
-		var m = Vector2(320,180) if view_mode>=2 else cursor().round()
-		for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
-			draw_line(m+v*3,m+v*8,DARK,3)
-			draw_line(m+v*4,m+v*7,IVORY)
-		box(m.x,m.y,1,1,GOLD)
 
 func menu_items():
 	if screen=="end": return ["MAIN MENU"] if mode=="CLIENT" else ["NEW RUN","MAIN MENU"]
@@ -559,12 +572,12 @@ func gun_line(g):
 
 # Large prompts wrap into the space between the corner panels.
 func lines_of(text):
-	return Settings.wrap(text,18 if pads.device==2 else 24)
+	return Settings.wrap(text,18 if pads.device==2 else 22)
 
 var big_rect=Rect2()
 
-func big_note(text,bottom,color):
-	var rows=lines_of(text)
+func big_note(text,bottom,color,width=0):
+	var rows=Settings.wrap(text,width) if width else lines_of(text)
 	var wide=0
 	for row in rows: wide=maxi(wide,row.length()*12)
 	var y=bottom-rows.size()*19-6
@@ -745,6 +758,8 @@ func camp_view():
 
 func _draw():
 	buttons.clear()
+	note_y=BigHud.NOTES
+	if ink!=null: ink.clear()
 	if state.is_empty():
 		title_screen()
 	else:
@@ -775,6 +790,10 @@ func _draw():
 		elif screen=="saves": save_list()
 		elif screen in ["settings","keys","pads"]: settings_page()
 		elif screen!="play": overlay()
+	if prefs.large and screen in ["play","build"]:
+		if elapsed<save_notice: BigHud.note(self,save_text,RED if save_failed else MINT)
+		if elapsed<sound_notice: BigHud.note(self,mixer.summary(),MINT)
+		return
 	if elapsed<save_notice and not state.is_empty() and screen!="saves":
 		var wide=6*save_text.length()+14
 		box(630-wide,101,wide,16,DARK)
@@ -921,6 +940,9 @@ func atlas(p):
 
 # Jobs in progress, or offered by a camp close by.
 func job_list(p):
+	if prefs.large:
+		BigHud.jobs(self,p)
+		return
 	var y=98
 	for k in 3:
 		var job=Contracts.of(state,k)
@@ -1006,6 +1028,7 @@ func search_fallen(p):
 
 const BigKit=preload("res://scripts/bigkit.gd")
 const BigMenu=preload("res://scripts/bigmenu.gd")
+const BigHud=preload("res://scripts/bighud.gd")
 var name_rect=Rect2(168,205,342,22)
 # Tests fill this with everything written on the screen.
 var ink=null
@@ -1100,6 +1123,9 @@ func book():
 		label(65,322,p.msg if p.notice>0 else ("SELECT A SLOT   /   RIGHT CLICK TO REMOVE   /   MODS COST MATERIALS" if book_tab==5 else "TAB  /  BACK TO FIELD"),MINT)
 
 func recent_items(p):
+	if prefs.large:
+		BigHud.found(self,p)
+		return
 	if not p.has("recent") or p.hp==0: return
 	var y=113
 	for item in p.recent:
@@ -1322,6 +1348,10 @@ func build_mode():
 	var m=cursor()
 	box(m.x-4,m.y-1,9,2,IVORY)
 	box(m.x-1,m.y-4,2,9,IVORY)
+	if prefs.large:
+		BigHud.build(self,p)
+		if pads.device==2: pads.draw_build(self)
+		return
 	box(0,288,640,72,DARK)
 	label(17,297,"BUILD   /   "+tool[0],GOLD,2)
 	label(332,298,"WOOD %d/%d   STONE %d/%d   SCRAP %d/%d"%[p.bag[5],tool[1],p.bag[6],tool[2],p.bag[0],tool[3]],IVORY)

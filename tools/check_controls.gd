@@ -396,8 +396,8 @@ func remapping():
 		words()
 		g.pads.device=1
 		for tip in Guide.TIPS:
-			var rows=Settings.wrap(g.pads.tip(tip[0],tip[1]),24)
-			check(rows.size()<=4 and rows.all(func(r):return r.length()<=24),"Wrapped badly: %s"%[rows])
+			var rows=Settings.wrap(g.pads.tip(tip[0],tip[1]),22)
+			check(rows.size()<=4 and rows.all(func(r):return r.length()<=22),"Wrapped badly: %s"%[rows])
 		for row in g.pads.help(): check(row[0].length()<=13 and not "{" in row[0],"Field guide: "+row[0])
 		for line in Pads.LINES: check(not "{" in g.pads.line(line),"Not filled in: "+line)
 	g.prefs.reset_buttons()

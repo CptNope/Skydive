@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Large text while you play
+
+- [Large text](docs/PLAYING.md#large-text-while-you-play) now covers the screen during a run: health, ammo, skill, goal, jobs, finds, campfire defense, building and the touch buttons.
+- It shows what you need in the moment. The rest stays in the field kit and the pause menu.
+- Two announcements at once are stacked instead of drawn over each other.
+
 ## Your own controller buttons
 
 - [Change any controller button](docs/PLAYING.md#change-buttons), triggers included, from the settings screen and without touching the keyboard.

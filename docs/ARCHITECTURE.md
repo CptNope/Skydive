@@ -17,6 +17,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
 | [bigmenu.gd](../scripts/bigmenu.gd) | Every other menu at double text size, with the same buttons in the same order | `draw` |
+| [bighud.gd](../scripts/bighud.gd) | Panels around the screen during a run with large text | `draw`, `status`, `note`, `build` |
 | [bigkit.gd](../scripts/bigkit.gd) | The field kit at double text size, with a button for every action | `draw`, `HINTS`, `hot` areas |
 | [settings.gd](../scripts/settings.gd) | Volume, display choices, key and button bindings, kept on each player's device | `change`, `bind`, `bind_button`, `translate`, `down`, `say` |
 | [controls.gd](../scripts/controls.gd) | Controllers and touch, turned into the same commands and menu keys a keyboard produces. Wording in `{braces}` follows the player's own buttons | `handle`, `action`, `fill`, `command`, `tick`, `line` |

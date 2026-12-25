@@ -127,8 +127,21 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 - **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
 - **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
-- **Large text.** Doubles the size of every menu, prompts, tips, warnings and the [field kit](#large-field-kit). On by default on phones and tablets.
+- **Large text.** Doubles the size of every menu, the [field kit](#large-field-kit) and [the screen while you play](#large-text-while-you-play). On by default on phones and tablets.
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys. With a controller, this row opens [its own list](#change-buttons).
+
+### Large text while you play
+
+![A run with large text: health, ammo, jobs, a prompt and a tip](images/large-hud.png)
+
+Health, ammo, skill, dodge, goal, jobs, announcements, building tools and touch buttons are all twice the usual size. To make room, the screen leaves out what you can find elsewhere:
+
+- Two jobs at most, and only the newest find. The **District** and **Gear** pages list the rest.
+- The world seed is in the pause menu. An online room still shows its code.
+- **HEAL X2** is your medkits, and the green **+25** beside your health is armor.
+- While your skill or dodge recovers, its line shows the seconds left instead of its name.
+
+Name tags, damage numbers and labels over people in the world stay small.
 
 ### Large field kit
 

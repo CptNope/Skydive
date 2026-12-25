@@ -170,7 +170,7 @@ func wording():
 	for text in Settings.ABOUT: check(130+6*text.length()<=524,"Too wide: "+text)
 	# Large prompts must fit between the corner panels at every width.
 	for tip in g.guide.TIPS:
-		for width in [18,24]:
+		for width in [18,22]:
 			for device in 3:
 				g.pads.device=device
 				var rows=Settings.wrap(g.pads.tip(tip[0],tip[1]),width)

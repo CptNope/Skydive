@@ -239,7 +239,7 @@ func boss_warning(d,e,player):
 	var words=Beacon.WARN[kind] if danger else "YOU ARE CLEAR"
 	var col=d.GOLD if danger else d.MINT
 	if d.prefs.large:
-		d.big_note(words,87,col)
+		d.BigHud.note(d,words,col)
 		return
 	var how=d.dodge_key()+"  /  DODGE" if danger and d.pads.device!=2 else ""
 	# Low on the screen, clear of the fight, with the time left along the top.
@@ -283,8 +283,12 @@ func action(d):
 			var a=project(d,player.pos-player.roll*(i*6+12),.25)
 			if a!=FAR: d.box(a.x-3,a.y+i%2*4,7,2,Color(SEA,0.8-.12*i))
 	if player.reload>0:
-		d.box(280,211,80,12,d.DARK)
-		d.center(320,213,"RELOADING",d.GOLD)
+		if d.prefs.large:
+			d.box(262,208,116,20,d.DARK)
+			d.center(320,211,"RELOADING",d.GOLD,2)
+		else:
+			d.box(280,211,80,12,d.DARK)
+			d.center(320,213,"RELOADING",d.GOLD)
 	if player.hp<=28 and player.hp>0:
 		d.draw_texture_rect(edge,Rect2(0,0,640,360),false,Color(.86,.08,.07,.35+sin(s.time*5)*.15))
 
@@ -297,6 +301,9 @@ func status(d):
 	if phase>=67 and phase<122: season="NIGHT"
 	if phase>=122 and phase<167: season="DAWN"
 	if not e.is_empty(): season="SIEGE"
+	if d.prefs.large:
+		d.BigHud.status(d,s.players[d.local_id],season)
+		return
 	d.box(555,85,75,14,d.DARK)
 	d.center(592,88,season,SEA if season=="NIGHT" else d.GOLD)
 	if not e.is_empty():
@@ -315,7 +322,6 @@ func status(d):
 		d.marker(d.map.pos(e.cell),FIRE)
 	var warned=not s.event.is_empty() and s.event.windup>0
 	if warned: pass
-	elif s.until>s.time and d.prefs.large: d.big_note(s.headline,68+d.lines_of(s.headline).size()*19,d.GOLD)
 	elif s.until>s.time:
 		d.box(210,261,220,20,d.PANEL)
 		d.center(320,267,s.headline,d.GOLD)

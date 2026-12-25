@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all sixteen suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all seventeen suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -110,6 +110,14 @@ godot --headless --path . --script res://tools/check_boss.gd
 ```
 
 [The boss checks](../tools/check_boss.gd) confirm that each attack lands when promised, can be walked out of or dodged, stops at walls and hits each survivor once. They save in the middle of an attack and play six whole fights.
+
+## Large play screen regression
+
+```sh
+godot --headless --path . --script res://tools/check_hud.gd
+```
+
+[The play screen checks](../tools/check_hud.gd) draw more than 400 large screens during a run, on every input device: extreme numbers, stacked announcements, every tip, a siege with the boss, all building tools and the longest key and button names. No text may overlap or leave the screen.
 
 ## Opening regression
 
