@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all six suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all seven suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -38,6 +38,14 @@ godot --headless --path . --script res://tools/check_runs.gd -- 200 10000
 ```
 
 [The district checks](../tools/check_runs.gd) generate seed 47310 and 200 more, starting at 10000. Any district with a missing or unreachable fuse is reported with its seed. A shielded test survivor then walks three districts with normal controls, collects the fuses, starts the radio, waits outside the ring and returns to be extracted.
+
+## Faction regression
+
+```sh
+godot --headless --path . --script res://tools/check_factions.gd
+```
+
+[The faction checks](../tools/check_factions.gd) cover prices at each mood, theft, vandalism, false blame and forgiveness. They confirm who shoots at whom at peace and at war, wait for allied Wardens to reach a beacon and time a war party across the map.
 
 ## Online regression
 

@@ -30,6 +30,12 @@ Press **M** and click a faction or press **V** to watch its crew at work. Switch
 
 [How settlements grow](docs/FIELDCRAFT.md#faction-settlements) covers harvesting, workshop recipes, equipment and rebuilding after a raid.
 
+## Choose your friends
+
+Trade with the Wardens and help at their camp, and they will run to your next beacon defense. Keep killing Raiders and a war party comes looking for you. Every faction [remembers how the squad treats it](docs/FIELDCRAFT.md#earn-or-lose-trust).
+
+![Trust meters, moods and current prices on the District page](docs/images/standing.png)
+
 ## Watch NPCs gear up
 
 A Warden can take a Brute's gun, put on its armor and leave the old pieces in the bag. Look for **SEARCHING**, then watch the gear change as each item name flashes above the character. [See which bags each faction searches](docs/FIELDCRAFT.md#npc-scavenging).

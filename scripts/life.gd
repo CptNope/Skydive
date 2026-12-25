@@ -1,6 +1,7 @@
 extends RefCounted
 const Settlement=preload("res://scripts/settlement.gd")
 const Scavenge=preload("res://scripts/scavenge.gd")
+const Standing=preload("res://scripts/standing.gd")
 const F = preload("res://scripts/forest.gd")
 const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
 const COLORS = ["6ee4f3","abe973","ff714f","f7b584","b28a87","ffca68"]
@@ -40,6 +41,7 @@ func hit(r,id,damage,p=null):
 	a.hp-=damage*r.Salvage.reduction(a,a.kind<3)
 	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
 	a.hit=0.17
+	if p!=null and a.kind<3: Standing.struck(r,a.kind,a.hp<=0)
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
 	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
@@ -72,6 +74,7 @@ func update(r,dt):
 	population-=step
 	raid-=step
 	var s = r.state
+	Standing.update(r)
 	if population<=0:
 		population=8
 		var counts=[0,0,0,0,0,0]
@@ -121,14 +124,14 @@ func update(r,dt):
 		if k in [0,1,2,5]:
 			for other in s.life:
 				var npc=s.life[other]
-				if not ((k==2 and npc.kind!=2) or (k!=2 and npc.kind==2)): continue
+				if not Standing.foes(s,k,npc.kind): continue
 				var d=a.pos.distance_to(npc.pos)
 				if d<best:
 					best=d
 					target=npc
 					group="npc"
 					key=other
-		if k in [2,3,4]:
+		if k in [3,4] or Standing.hostile(s,k):
 			for p in s.players.values():
 				var d=a.pos.distance_to(p.pos)
 				if d<best and p.hp>0:
@@ -183,6 +186,25 @@ func update(r,dt):
 		elif k!=5:
 			if k<3:
 				if s.time<b.get("pause_until",0.): continue
+				var call=Standing.rally(r,k)
+				var prey=Standing.quarry(s,a.pos) if b.get("vendetta",0.)>s.time and Standing.hostile(s,k) else null
+				if call!=null or prey!=null:
+					# Drop everyday work, but keep any cargo for later.
+					if b.has("job"): Settlement.cancel(a,b)
+					if b.has("hunt"): Scavenge.stop(a,b)
+					var dest=prey.pos if prey!=null else call
+					if a.pos.distance_to(dest)>(60. if prey!=null else 74.):
+						if b.plan<=0 or not b.get("called",false):
+							route(r,a,b,dest)
+							b.plan=1.6
+							b.called=true
+						while b.route.size()>0 and a.pos.distance_to(b.route[0])<6: b.route.pop_front()
+						if b.route.size()>0:
+							dir=a.pos.direction_to(b.route[0])
+							a.left=dir.x<0
+							a.pos=r.map.slide(a.pos,dir*speed*1.7*step)
+					continue
+				b.erase("called")
 				var crew=b.home.distance_to(r.map.pos(s.camps[k].at))<84.
 				if crew and (b.has("job") or a.has("cargo")):
 					if Settlement.work(r,a,b,speed,step): continue

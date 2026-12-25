@@ -16,6 +16,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
+| [standing.gd](../scripts/standing.gd) | Trust, prices, who shoots at whom, allied help and war parties | `change`, `foes`, `rally`, `update` |
 | [camp_art.gd](../scripts/camp_art.gd) | Faction flags, workshop, stores, barricade and tower sprites | `setup` |
 | [scavenge.gd](../scripts/scavenge.gd) | Enemy bag selection, routes, combat ratings and single-item exchanges | `act`, `choose`, `value`, `exchange` |
 | [salvage.gd](../scripts/salvage.gd) | Actor equipment, bags and shared pickup validation | `roll`, `drop`, `snapshot`, `collect` |
@@ -93,6 +94,10 @@ The host places three camp records at cabin sites 1, 3 and 5. Each stores a layo
 The worker walks to an adjacent tile. Completion rechecks resources or the building footprint before committing changes. Existing terrain destruction and structure revisions drive collision and replication. A faction structure appends owner and role to the standard type and durability pair. After removing one, recompute the stage. Timber walls test neighbor connectivity before placement.
 
 The workshop charges the camp and calls the same equip path as scavenging. Replaced pieces use a new positive drop ID from the shared serial. The watch screen changes the local camera and sends idle input. Damage exits the view. It does not suspend host ticks or teleport the player.
+
+### Faction standing
+
+`state.standing` holds one number per faction and travels in every snapshot. Only the host changes it, through `Standing.change`. `strike_cell` and `hit_build` take a culprit apart from the worker who receives materials, so the infected and NPC crews are never mistaken for a player. Read values through `Standing.of`, which supplies the starting values when a host or save has none.
 
 ## Save format
 

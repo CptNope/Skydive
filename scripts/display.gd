@@ -63,6 +63,7 @@ var save_text=""
 var save_failed=false
 const Gear = preload("res://scripts/gear.gd")
 const Life = preload("res://scripts/life.gd")
+const Standing = Life.Standing
 
 func load_art():
 	fx.setup(art)
@@ -356,14 +357,14 @@ func prompt(p):
 		if p.pos.distance_to(map.pos(c))<=32: return "[E]  TAKE "+Gear.LOOT[state.loot[c]]
 	for c in state.plots:
 		if p.pos.distance_to(map.pos(c))<34:
-			return "[E] HARVEST" if state.plots[c][1]<=state.time else "GROWING %dS"%ceili(state.plots[c][1]-state.time)
+			return ("[E] TAKE GROWER CROP / -TRUST" if state.plots[c][2] else "[E] HARVEST") if state.plots[c][1]<=state.time else "GROWING %dS"%ceili(state.plots[c][1]-state.time)
 	for c in state.builds:
 		if state.builds[c][0] in [2,10] and p.pos.distance_to(map.pos(c))<43: return "[E] TOGGLE GATE"
 	if map.scars.has(Forest.CENTER) and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD RADIO"
 	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD FUSE"
 	for a in state.life.values():
-		if a.kind<2 and p.pos.distance_to(a.pos)<40 and p.trade<=0:
-			return "[E] CROP FOR AMMO" if a.kind==0 else "[E] SCRAP FOR FOOD"
+		if a.kind<3 and p.pos.distance_to(a.pos)<40 and p.trade<=0 and not Standing.hostile(state,a.kind):
+			return ["[E] CROP FOR AMMO","[E] SCRAP FOR FOOD","[E] %d SCRAP FOR A GUN"%Standing.GUN_PRICE][a.kind]
 	if state.cells==3 and state.hold<0 and p.pos.distance_to(Forest.BASE)<65:
 		return "[E]  START RADIO"
 	if p.notice>0 and p.msg.length()<=32: return p.msg
@@ -662,7 +663,8 @@ func creature(p,a,id):
 			box(p.x-4,p.y+1,8,2,col)
 		else:
 			box(p.x-25,p.y-48,50,11,PANEL)
-			center(p.x,p.y-46,Life.NAMES[k],col)
+			center(p.x,p.y-46,Life.NAMES[k],RED if k<2 and Standing.hostile(state,k) else col)
+			if Standing.of(state,k)>=Standing.ALLIED: box(p.x-25,p.y-38,50,1,MINT)
 	elif k<5:
 		rect.position.x-=7
 		rect.size.x=-38 if a.left else 38
@@ -732,10 +734,18 @@ func atlas(p):
 			center(436+36*j,y+9,str(n),IVORY)
 	label(280,88,"SETTLEMENTS",GOLD)
 	for j in 4: center(436+36*j,88,["WOOD","STONE","SCRAP","MADE"][j],DIM)
-	label(281,195,"WARDENS  1 CROP / 60 ROUNDS",Color(Life.COLORS[0]))
-	label(281,207,"GROWERS  FOOD "+str(state.food)+"    RAIDERS  THEFTS "+str(state.stolen),MINT)
-	label(281,223,"RADIO LOG",GOLD)
-	for i in mini(5,state.feed.size()): label(281,235+11*i,state.feed[i],DIM)
+	for k in 3:
+		var y=193+12*k
+		var v=Standing.of(state,k)
+		var mood=RED if Standing.hostile(state,k) else (MINT if v>=Standing.FRIENDLY else IVORY)
+		label(281,y,Standing.NAMES[k],Color(Life.COLORS[k]))
+		box(328,y+1,61,5,Color("35394c"))
+		box(359+minf(0,v*.3),y+1,maxf(1,absf(v)*.3),5,mood)
+		box(358,y,1,7,IVORY)
+		label(395,y,Standing.tier(state,k),mood)
+		label(450,y,Standing.offer(state,k),DIM)
+	label(281,233,"RADIO LOG",GOLD)
+	for i in mini(4,state.feed.size()): label(281,245+11*i,state.feed[i],DIM)
 
 func search_fallen(p):
 	if not state.drops.has(loot_id): return
@@ -805,7 +815,7 @@ func book():
 			inspect_gun(315,93,p,p.gun)
 			label(68,264,"F TO USE SKILL   /   18S COOLDOWN",MINT)
 			label(315,264,"EQUIPPED",MINT)
-			hint="CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SOLO SAVE"
+			hint="CLICK TO CYCLE   /   F SKILL   /   X HARVEST   /   B BUILD   /   F5 SAVE"
 		1:
 			box(65,79,225,18,Color("484051") if editing_search else Color("32354a"))
 			var query=search_text+"_" if editing_search else (p.search if p.search!="" else "/ SEARCH ALL GEAR")
