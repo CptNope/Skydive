@@ -244,7 +244,8 @@ func status(d):
 			d.center(320,40,"CINDERHORN",d.GOLD)
 			d.box(232,51,176*a.hp/a.max_hp,3,d.RED)
 		d.marker(d.map.pos(e.cell),FIRE)
-	if s.until>s.time:
+	if s.until>s.time and d.prefs.large: d.big_note(s.headline,68+d.lines_of(s.headline).size()*19,d.GOLD)
+	elif s.until>s.time:
 		d.box(210,261,220,20,d.PANEL)
 		d.center(320,267,s.headline,d.GOLD)
 	var p=s.players[d.local_id]

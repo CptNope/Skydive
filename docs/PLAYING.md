@@ -95,6 +95,18 @@ Open the game in the browser and hold the device sideways. Everything works by t
 
 Controllers and touch get a little help with aiming. Shots bend toward an enemy close to your line of fire. Naming saves, searching the armory and exporting your look still need a keyboard.
 
+## Settings
+
+Open **Settings** from the title screen or the pause menu. Changes apply at once and are remembered on this device, for every run.
+
+![The settings screen with volume, screen effects, aiming help and large prompts](images/settings.png)
+
+- **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
+- **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
+- **Aiming help.** Turn off the help that a controller or touch screen gets.
+- **Large prompts.** Doubles the size of prompts, tips and warnings.
+- **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys.
+
 ## Cameras and orientation
 
 **V** cycles overhead → isometric → first person → third person. Each player controls their own camera. In overhead and isometric views, aim at the cursor. In the two closer views, turn with horizontal mouse movement or left/right arrows. WASD then moves relative to your heading. The camera pitch is fixed and aim stays horizontal.

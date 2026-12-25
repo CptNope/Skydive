@@ -16,6 +16,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [forge.gd](../scripts/forge.gd) | Weapon profiles, armor silhouettes and first-person artwork | `gun_image`, `overlays`, `dress`, `first_person` |
 | [gear.gd](../scripts/gear.gd) | Balance tables, gun rolls, stats and weapon stacks | `roll`, `stats`, `refresh`, `take` |
 | [settlement.gd](../scripts/settlement.gd) | Worker tasks, stock, workshop production and upgrades | `choose`, `work`, `finish`, `place`, `craft` |
+| [settings.gd](../scripts/settings.gd) | Volume, display choices and key bindings, kept on each player's device | `change`, `bind`, `translate`, `down`, `say` |
 | [controls.gd](../scripts/controls.gd) | Controllers and touch, turned into the same commands and menu keys a keyboard produces | `handle`, `command`, `tick`, `line` |
 | [guide.gd](../scripts/guide.gd) | New-player tips, kept on each player's own computer and never sent to others | `TIPS`, `wants`, `watch`, `tick` |
 | [cases.gd](../scripts/cases.gd) | Camp attacks: motives, clues, who gets told and who hits back | `motives`, `open`, `examine`, `talk`, `strike` |

@@ -1,0 +1,150 @@
+extends RefCounted
+# Each player's own choices, kept beside their saves and never sent to anyone.
+const Vault=preload("res://scripts/vault.gd")
+# The key each action was written for. Rebinding maps another key onto it.
+const ACTIONS=[["MOVE UP",KEY_W],["MOVE LEFT",KEY_A],["MOVE DOWN",KEY_S],["MOVE RIGHT",KEY_D],["SPRINT",KEY_SHIFT],["USE AND LOOT",KEY_E],
+	["DODGE",KEY_T],["RELOAD",KEY_R],["MEDKIT",KEY_Q],["SKILL",KEY_F],["HARVEST",KEY_X],["MELEE",KEY_SPACE],["START DEFENSE",KEY_G],
+	["BUILD",KEY_B],["LOOK IN A BAG",KEY_Z],["CAMERA",KEY_V],["FIELD KIT",KEY_TAB],["MAP",KEY_M]]
+const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE PROMPTS","CHANGE KEYS"]
+const ABOUT=["GUNS, ZOMBIES AND FOOTSTEPS","BIRDS, WIND, RAIN AND FIRE","TURN EVERYTHING OFF AT ONCE","WEATHER, GLOW AND DARK NIGHTS","BENDS SHOTS TOWARD ENEMIES ON A CONTROLLER OR TOUCH SCREEN",
+	"BIGGER PROMPTS, TIPS AND WARNINGS","CHOOSE A KEY FOR EVERY ACTION"]
+# These keep their meaning in menus and building.
+const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_META,KEY_ALT,KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,
+	KEY_F1,KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F9,KEY_F10,KEY_F11,KEY_F12]
+const CLOSERS=[KEY_TAB,KEY_M,KEY_Z,KEY_E]
+
+var effects=3
+var ambience=3
+var muted=false
+var scenery=true
+var assist=true
+var large=false
+var binds={}
+
+func _init():
+	reset_keys()
+	var config=ConfigFile.new()
+	if config.load(Vault.root+"settings.cfg")!=OK: return
+	for k in ["effects","ambience"]:
+		var v=config.get_value("play",k,3)
+		if v is int and v>=0 and v<=4: set(k,v)
+	for k in ["muted","scenery","assist","large"]:
+		var v=config.get_value("play",k,get(k))
+		if v is bool: set(k,v)
+	var saved=config.get_value("play","keys",{})
+	if not saved is Dictionary: return
+	# Take the whole layout or none of it, so two actions never share a key.
+	var next=binds.duplicate()
+	for code in saved:
+		if not binds.has(code) or not saved[code] is int or saved[code] in FIXED or name_of(saved[code])=="": return
+		next[code]=saved[code]
+	var seen={}
+	for code in next.values(): seen[code]=true
+	if seen.size()==next.size(): binds=next
+
+func store():
+	var config=ConfigFile.new()
+	for k in ["effects","ambience","muted","scenery","assist","large"]: config.set_value("play",k,get(k))
+	config.set_value("play","keys",binds)
+	return config.save(Vault.root+"settings.cfg")==OK
+
+func apply(g):
+	g.mixer.effects=effects
+	g.mixer.ambience=ambience
+	g.mixer.muted=muted
+	g.fx.effects=scenery
+	g.pads.assist=assist
+
+# F6, F7, F8 and L change the same things during play.
+func keep(g):
+	effects=g.mixer.effects
+	ambience=g.mixer.ambience
+	muted=g.mixer.muted
+	scenery=g.fx.effects
+	store()
+
+func value(row):
+	match row:
+		0: return "%d%%"%(effects*25)
+		1: return "%d%%"%(ambience*25)
+		2: return "MUTED" if muted else "ON"
+		3: return "ON" if scenery else "OFF"
+		4: return "ON" if assist else "OFF"
+		5: return "ON" if large else "OFF"
+	return ""
+
+func change(g,row,step):
+	match row:
+		0: effects=posmod(effects+step,5)
+		1: ambience=posmod(ambience+step,5)
+		2: muted=not muted
+		3: scenery=not scenery
+		4: assist=not assist
+		5: large=not large
+	apply(g)
+	store()
+
+# ---- Keys ----
+
+func reset_keys():
+	for a in ACTIONS: binds[a[1]]=a[1]
+
+func custom():
+	return binds.keys().any(func(k):return binds[k]!=k)
+
+static func name_of(code):
+	return OS.get_keycode_string(code).to_upper()
+
+func label_of(code):
+	return name_of(binds.get(code,code))
+
+# Whoever held the key takes this action's old one. Returns false if it cannot be used.
+func bind(code,pressed,web=false):
+	if pressed in FIXED or name_of(pressed)=="" or (web and pressed==KEY_CTRL): return false
+	for other in binds:
+		if binds[other]==pressed: binds[other]=binds[code]
+	binds[code]=pressed
+	store()
+	return true
+
+# From the key on the keyboard to the key the game was written for.
+func translate(pressed):
+	for code in binds:
+		if binds[code]==pressed: return code
+	return KEY_NONE if binds.has(pressed) else pressed
+
+func down(code):
+	if binds.has(code): return Input.is_key_pressed(binds[code])
+	return Input.is_key_pressed(code) and not binds.values().has(code)
+
+# Prompts are written with the original keys in brackets.
+func say(text):
+	if not custom(): return text
+	var out=""
+	var at=0
+	while at<text.length():
+		var from=text.find("[",at)
+		var to=text.find("]",from)
+		if from<0 or to<0: break
+		var word=text.substr(from+1,to-from-1)
+		out+=text.substr(at,from-at)+"["
+		for a in ACTIONS:
+			if name_of(a[1])==word:
+				word=label_of(a[1])
+				break
+		out+=word+"]"
+		at=to+1
+	out+=text.substr(at)
+	if out.begins_with("HOLD E "): out="HOLD "+label_of(KEY_E)+out.substr(6)
+	return out.replace("SPACE TO STRIKE",label_of(KEY_SPACE)+" TO STRIKE")
+
+static func wrap(text,width):
+	var lines=[""]
+	for word in text.replace("  "," ").split(" ",false):
+		# A break replaces the slash between two halves.
+		if word=="/" and lines[-1].length()>width/2:
+			lines.append("")
+			continue
+		if lines[-1]!="" and lines[-1].length()+1+word.length()>width: lines.append("")
+		lines[-1]+=("" if lines[-1]=="" else " ")+word
+	return lines.filter(func(l):return l!="")
