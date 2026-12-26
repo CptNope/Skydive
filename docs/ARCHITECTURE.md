@@ -32,6 +32,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [beacon.gd](../scripts/beacon.gd) | Siege state, waves, boss and rewards | `start`, `wave`, `update`, `finish` |
 | [truck.gd](../scripts/truck.gd) | The second escape: placement, fuel, repairs, warming up and leaving | `init`, `use`, `prompt`, `tick`, `words` |
 | [records.gd](../scripts/records.gd) | The last screen and personal bests, kept on each player's device | `report`, `finish`, `summary` |
+| [daily.gd](../scripts/daily.gd) | The daily district: date, seed, time left and the text to share | `today`, `seed_of`, `of`, `share` |
 | [looks.gd](../scripts/looks.gd) and [sprites.gd](../scripts/sprites.gd) | Cosmetic choices, dye ramps and the [sprite compositor](SPRITES.md) | `valid`, `change`, `compose`, `fetch` |
 | [display.gd](../scripts/display.gd) | World sprites, field kit, menus, HUD and placement | `_draw`, `ground`, `hud`, `book`, `build_mode` |
 | [perspective.gd](../scripts/perspective.gd) | Spatial cameras, terrain mesh and sprite pools | `setup`, `set_view`, `refresh` |

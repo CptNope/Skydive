@@ -21,7 +21,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all nineteen suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all twenty suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 
@@ -134,6 +134,14 @@ godot --headless --path . --script res://tools/check_records.gd
 ```
 
 [The records checks](../tools/check_records.gd) compare results with earlier bests, finish the same run twice, reject damaged files and end real runs through the game, including one loaded from its autosave.
+
+## Daily regression
+
+```sh
+godot --headless --path . --script res://tools/check_daily.gd
+```
+
+[The daily checks](../tools/check_daily.gd) build 420 days of maps and confirm that each can be finished and none repeats. They compare two players' starting worlds, results within a day, streaks, damaged files and the text to share, then play a daily through the menus. After changing `skydiveCopy` in `online/head.html`, try **Copy result** in a browser as well.
 
 ## Opening regression
 

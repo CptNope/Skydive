@@ -113,8 +113,26 @@ func invite():
 	return "http"+relay.trim_prefix("ws")+"/?room="+room_code
 
 func copy_invite():
-	DisplayServer.clipboard_set(invite())
-	announce_save("INVITE LINK COPIED")
+	if copy(invite()): announce_save("INVITE LINK COPIED")
+	else: announce_save("COULD NOT COPY THE LINK",false)
+
+# itch.io does not allow the usual clipboard call in a frame, so the page has its own.
+func copy(text):
+	if web and str(JavaScriptBridge.eval("typeof window.skydiveCopy",true))=="function":
+		return str(JavaScriptBridge.eval("window.skydiveCopy(%s)?'yes':'no'"%JSON.stringify(text),true))=="yes"
+	DisplayServer.clipboard_set(text)
+	return true
+
+func copy_result():
+	copied="COPIED" if copy(ended.share) else "COPY FAILED"
+	copied_until=elapsed+2.
+
+# The same district and date again, even if midnight has passed.
+func play_daily(date):
+	reset_net()
+	mode="SOLO"
+	daily=date
+	new_world()
 
 func shutdown():
 	if closing: return
@@ -179,6 +197,7 @@ func reset_net():
 
 func start_run(kind):
 	reset_net()
+	daily=""
 	mode = kind
 	if kind=="ONLINE":
 		open_room(Room.fresh_code(),true)
@@ -223,15 +242,16 @@ func _room_opened(_id,hosting):
 func new_world():
 	mixer.reset()
 	var owners=run.owners if run else {}
-	run = Run.new(roll_seed if roll_seed else randi_range(10000,99999))
+	run = Run.new(Daily.seed_of(daily) if daily!="" else (roll_seed if roll_seed else randi_range(10000,99999)))
 	state = run.state
+	if daily!="": state.daily=daily
 	map = run.map
 	shown.clear()
 	facing.clear()
 	walking_until.clear()
 	run.join(1)
 	run_room = room_code
-	bind_run(0,"",new_id())
+	bind_run(0,"DAILY "+Daily.day(daily) if daily!="" else "",new_id())
 	run.owners=owners
 	for id in ready_ids:
 		run.join(id)
@@ -307,7 +327,7 @@ func tell_squad():
 
 # Open the current run to friends without interrupting it.
 func go_online():
-	if not run or peer: return
+	if not run or peer or Daily.of(state)!="": return
 	announce_save("OPENING A ROOM")
 	open_room(run_room if Room.is_code(run_room) else Room.fresh_code(),true)
 
@@ -628,7 +648,7 @@ func back():
 		"settings":
 			page(settings_from)
 			if settings_from=="pause": selected=menu_items().find("SETTINGS")
-			elif settings_from=="menu": selected=5
+			elif settings_from=="menu": selected=title_items().find("SETTINGS")
 		"keys","pads":
 			page("settings")
 			selected=6
@@ -649,14 +669,15 @@ func choose(i):
 	if screen=="end" and elapsed<ended_at+SETTLE_IN: return
 	match screen:
 		"menu":
-			match i:
-				0: start_run("SOLO")
-				1: open_saves()
-				2: page("host")
-				3: page("join")
-				4: page("help")
-				5: open_settings()
-				6: shutdown()
+			match title_items()[i]:
+				"PLAY SOLO": start_run("SOLO")
+				"DAILY CHALLENGE": play_daily(Daily.today())
+				"LOAD RUN": open_saves()
+				"HOST CO-OP": page("host")
+				"JOIN CO-OP": page("join")
+				"FIELD GUIDE": page("help")
+				"SETTINGS": open_settings()
+				"QUIT": shutdown()
 		"host":
 			var kinds=["ONLINE","SAVED"] if web else ["ONLINE","SAVED","LOOPBACK","LAN"]
 			if i>=kinds.size(): back()
@@ -671,7 +692,11 @@ func choose(i):
 		"pause","end":
 			match menu_items()[i]:
 				"RESUME": page("play")
-				"NEW RUN": new_world()
+				"NEW RUN":
+					daily=""
+					new_world()
+				"TRY AGAIN": play_daily(state.daily)
+				"COPY RESULT": copy_result()
 				"SAVE RUN","SAVE WORLD": open_saves()
 				"INVITE FRIENDS": go_online()
 				"SETTINGS": open_settings()
@@ -1213,7 +1238,7 @@ func _input(event):
 			var typing=screen=="join"
 			if event.keycode==KEY_UP or (event.keycode==KEY_W and not typing): selected = posmod(selected-1,buttons.size())
 			if event.keycode==KEY_DOWN or (event.keycode==KEY_S and not typing): selected = (selected+1)%buttons.size()
-			if screen=="end" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]: selected = (selected+1)%buttons.size()
+			if screen=="end" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]: selected = posmod(selected+(1 if event.keycode in [KEY_RIGHT,KEY_D] else -1),buttons.size())
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not event.echo: choose(selected)
 	if screen=="play":
 		if event is InputEventMouseButton and event.pressed:

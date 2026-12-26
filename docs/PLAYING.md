@@ -60,6 +60,14 @@ If the truck takes too much damage, the engine dies. The fuel is kept, but it ne
 
 If you destroy a fuse with the harvesting tool, return to the central foundation and press **E** for each lost fuse. If the tower falls, have standing players step off the center tile, stay nearby and press **E** to rebuild. Neither repair consumes materials. Press again after each interaction and check the mission text.
 
+### Daily challenge
+
+Choose **Daily challenge** on the title screen. Everyone who plays that day gets the same map, truck, fuel and starting gear. What happens after that depends on you, so no two runs are the same. A new map arrives at midnight UTC, and the title screen shows how long that is.
+
+You can try again as often as you like. Your best result of the day is kept: an escape beats any loss, a faster escape beats a slower one, and otherwise the longer run counts. Playing on days in a row builds a streak. The daily is for one player and works offline. There is no online leaderboard.
+
+**Copy result** on the last screen copies a line such as *Skydive daily, 25 Dec: Escaped by truck in 12:21, 64 kills, 3 jobs* and a link to the game. It works for ordinary runs too.
+
 ### After a run
 
 ![The last screen after driving out, with two new personal bests](images/summary.png)
