@@ -1,11 +1,11 @@
 extends RefCounted
 const P=preload("res://scripts/poses.gd")
 const FIRST=48
-enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE}
-const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone"]
-const FPS=[12,12,12,9,10,12,11,9,9]
-const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE]
-const COUNT=72
+enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE,DOUSE}
+const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone","douse"]
+const FPS=[12,12,12,9,10,12,11,9,9,10]
+const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW]
+const COUNT=80
 const SWING=[
 	# Lean, knee compression, tool hand x/y, rotation from upright
 	[0,1,12,-30,24],[-4,2,4,-40,-28],[-6,1,-3,-49,-52],
@@ -47,7 +47,7 @@ static func pose(actor,view,f):
 	var i=f%8
 	var task=(f-FIRST)/8
 	var side=view==1
-	var p=P.pose(actor,view,4+i if task>=TIMBER else 0)
+	var p=P.pose(actor,view,4+i if task in [TIMBER,STONE] else 0)
 	var row=SWING[i] if task==CHOP else (LOW[i] if task in [MINE,FORGE,BUILD] else REACH[i])
 	var lean=row[0]
 	var sink=row[1]
@@ -69,12 +69,17 @@ static func pose(actor,view,f):
 		tilt=[0,5,19,34,41,36,22,8][i]
 	elif task==LOOT:
 		grip.y-=[0,0,0,3,5,5,8,3][i]
+	elif task==DOUSE:
+		lean=[5,8,3,-4,-1,6,10,7][i]
+		sink=[7,11,5,0,0,3,7,5][i]
+		tilt=[-9,-18,-32,-38,9,78,123,43][i]
+		grip=Vector2i([15,12,7,5,17,28,30,21][i],[-18,-14,-22,-32,-37,-33,-27,-21][i])
 	elif task>=TIMBER:
 		sink=0
 		lean=2
 		grip=p.rib+Vector2i(7 if side else -8,12)
 		tilt=[-4,-1,1,3,4,1,-1,-2][i]
-	if not side and task<TIMBER:
+	if not side and (task<TIMBER or task==DOUSE):
 		grip.x=grip.x*2/3+5
 		lean/=2
 	p.hip.y+=sink*3/4
@@ -85,11 +90,13 @@ static func pose(actor,view,f):
 	p.tool=tilt
 	p.wrists[0]=grip
 	p.wrists[1]=grip+Vector2i(13 if side else 17,-1) if task>=TIMBER else p.rib+Vector2i(12 if side else -13,10)
+	if task==DOUSE:
+		p.wrists[1]=grip+Vector2i(Vector2(8,9).rotated(deg_to_rad(tilt)))
 	if task in [MINE,CHOP] and side:
 		p.wrists[1]=grip+Vector2i(Vector2.UP.rotated(deg_to_rad(tilt))*8.)
 	for j in 2:
 		var signum=1 if j==0 else -1
-		if task<TIMBER:
+		if task<TIMBER or task==DOUSE:
 			p.feet[j].x+=signum*4
 			p.knees[j]+=Vector2i((sink/2+3)*(1 if side else signum),sink/2)
 		var shoulder=p.rib+Vector2i(0 if side else signum*9,-3)
@@ -135,6 +142,8 @@ func paint(ink,p,view,f,dawn,first=false,close_up=false):
 				var tint=[Color("fbb364"),ink.STEEL,ink.GOLD][n-6]
 				ink.stroke(end,end-Vector2i(v*4)*scale,scale*2,tint)
 				ink.box(end,scale,scale,ink.WHITE)
+	elif task==DOUSE:
+		ink.stamp(bucket(scale,i<6),at,Vector2i(10,2)*scale,turn)
 	elif task==SOW:
 		ink.stamp(part(dawn,"trade",4,25,20,scale),at,Vector2i(5,6)*scale,turn)
 		if i>=3:
@@ -170,3 +179,25 @@ func paint(ink,p,view,f,dawn,first=false,close_up=false):
 		ink.hand(at,false)
 		if task>=TIMBER or (view==1 and task in [CHOP,MINE]): ink.hand(p.wrists[1],true)
 	return at
+
+# Hooped pail with an iron handle, brass rivets and an empty tipped pose.
+func bucket(scale,full):
+	var key=["pail",scale,full]
+	if art.has(key): return art[key]
+	var image=Image.create(21*scale,21*scale,false,Image.FORMAT_RGBA8)
+	for y in 21:
+		for x in 21:
+			var dx=absi(x-10)
+			var k=-1
+			if y<9 and absf(Vector2(x-10,y-9).length()-8.)<=1.1: k=2 if y%3!=1 else 4
+			if y>=7 and dx<=9-(y-7)/5:
+				k=[1,2,1,2,2,3,4,4,3,1,0][dx]
+				if y in [7,10,19,20] or dx==9-(y-7)/5: k=0
+				if y in [8,17]: k=4 if x<12 else 2
+				if y==9 and dx<8: k=(6 if x<10 else 5) if full else 0
+				if y==12 and dx==6: k=7
+			if k<0: continue
+			var paint=Color(["161626","334059","536581","8497ad","dce3d2","2086ca","73f7ff","ffad42"][k])
+			image.fill_rect(Rect2i(x*scale,y*scale,scale,scale),paint)
+	art[key]=image
+	return image

@@ -91,8 +91,11 @@ static func near(state,pos,radius=REACH):
 static func snapshot(state):
 	# Long sessions retain every bag in the world/save. Bound the traffic per
 	# update to the union of the nearest bags for each connected survivor.
-	if state.drops.size()<=NEARBY*state.players.size(): return state
+	var trim=state.drops.size()>NEARBY*state.players.size()
+	if not trim and not state.has("recovery"): return state
 	var view=state.duplicate()
+	view.erase("recovery")
+	if not trim: return view
 	view.drops={}
 	for p in state.players.values():
 		var ids=near(state,p.pos,700.)

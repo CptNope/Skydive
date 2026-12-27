@@ -359,6 +359,7 @@ func craft(p,i,target=0):
 		10,11:
 			var span=(25. if i==10 else 20.)*(.5 if state.builds.has(c) else 1.)
 			state.plots[c]=[i-10,state.time+span,false,span]
+			if state.has("recovery") and state.recovery.get(c,{}).get("type")==-1: state.recovery.erase(c)
 			message(p,"PLANTED / E TO HARVEST WHEN RIPE")
 	if i in [1,2,3]:
 		bags[p.slot].follow(p,before,part)
@@ -869,6 +870,8 @@ func unpack(data):
 	return true
 
 func structure(c,type,hp=0):
+	# A later build or deliberate removal supersedes pending fire work.
+	if state.has("recovery") and not state.get("fires",{}).has(c): state.recovery.erase(c)
 	Water.change(state,map,c,type)
 	if type<0:
 		state.builds.erase(c)

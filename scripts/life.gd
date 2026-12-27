@@ -9,6 +9,7 @@ const NAMES = ["WARDEN","GROWER","RAIDER","DEER","BOAR","SENTRY"]
 const COLORS = ["6ee4f3","abe973","ff714f","f7b584","b28a87","ffca68"]
 # Raiders and boars leave newcomers alone this long, unless attacked first.
 const TRUCE = 60.
+var brigade=preload("res://scripts/brigade.gd").new()
 var minds = {}
 var next_id = 0
 var clock = 0.0
@@ -112,6 +113,9 @@ func update(r,dt):
 			var at = point+Vector2.from_angle(j*PI/2)*140
 			if r.map.open(at) and s.mobs.size()<52: r.undead(at,j%3)
 		news(r,["WARDENS UNDER SIEGE","FARM UNDER SIEGE","RAIDER CAMP OVERRUN"][site])
+	if s.has("spray"):
+		while not s.spray.is_empty() and s.time-s.spray[0][1]>.68: s.spray.pop_front()
+	brigade.prepare(r)
 	for id in s.life.keys():
 		if not s.life.has(id): continue
 		var a=s.life[id]
@@ -133,6 +137,7 @@ func update(r,dt):
 			a.running=false
 			speed*=1.+.005*r.Salvage.perk(a,4)
 			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
+		if brigade.respond(r,id,a,b,speed,step): continue
 		var best=235. if k==5 else 173.
 		var target=null
 		var group=""
@@ -254,7 +259,7 @@ func update(r,dt):
 					continue
 				b.erase("called")
 				var crew=b.home.distance_to(r.map.pos(s.camps[k].at))<84.
-				if crew and (b.has("job") or a.has("cargo")):
+				if crew and (b.has("job") or a.has("cargo") or (not b.has("hunt") and Settlement.urgent(s,k))):
 					if Settlement.work(r,a,b,speed,step): continue
 				if Scavenge.act(r,a,b,id,speed,step): continue
 				if crew and Settlement.work(r,a,b,speed,step): continue

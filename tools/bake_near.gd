@@ -1,4 +1,5 @@
 extends SceneTree
+const Field=preload("res://scripts/fieldwork.gd")
 const Bank=preload("res://scripts/near_bank.gd")
 const Body=preload("res://scripts/near_body.gd")
 const Fauna=preload("res://scripts/near_fauna.gd")
@@ -11,7 +12,7 @@ func _initialize():
 	for id in 9:
 		if not OS.get_cmdline_user_args().is_empty() and not str(id) in OS.get_cmdline_user_args(): continue
 		var bank=Bank.new()
-		bank.length=120 if id<3 else (48 if id<7 else 64)
+		bank.length=(Field.FIRST+Field.COUNT) if id<3 else (48 if id<7 else 64)
 		bank.layers=2 if id<7 else 1
 		for view in 3:
 			for f in bank.length:

@@ -1,4 +1,5 @@
 extends SceneTree
+const Field=preload("res://scripts/fieldwork.gd")
 const Cast=preload("res://scripts/near_cast.gd")
 const Salvage=preload("res://scripts/salvage.gd")
 const NAMES=["Warden","Grower","Raider","Walker","Runner","Brute","Cinderhorn","Deer","Boar"]
@@ -13,7 +14,7 @@ func _initialize():
 	var count=0
 	var edges=0
 	for id in 9:
-		var length=120 if id<3 else (48 if id<7 else 64)
+		var length=(Field.FIRST+Field.COUNT) if id<3 else (48 if id<7 else 64)
 		var kit=Salvage.roll(47310,128+id,id,10) if id<7 else null
 		for view in 3:
 			var sheet=Image.create(2048,224*(length/8),false,Image.FORMAT_RGBA8)

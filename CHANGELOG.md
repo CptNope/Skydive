@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## The bucket brigade
+
+- Added wind-aware escape routes for deer and boar, including boar in mid-charge.
+- Added coordinated firefighting for all three factions, with an eight-frame throw, falling water and impact spray in all four cameras.
+- Crews repair damaged structures, replace burned buildings and replant lost crops using camp stock. Saved games retain unfinished work.
+- Restored cabins update guest collision and navigation. Blocked camp sites can move to spare ground without consuming dropped gear.
+
 ## Wildfire
 
 - Added wind-driven fire across grass, crops, trees, cabins and wooden structures. Burning structures lose health. Their collapse changes paths and can reopen waterways.

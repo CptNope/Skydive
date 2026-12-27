@@ -4,6 +4,14 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## The bucket brigade
+
+Run `godot --headless --path . --script res://tools/check_brigade.gd` after import. The [response checks](../tools/check_brigade.gd) cover animal flight around a barrier, coordinated throws, interruption and cargo, all factions, save and reload, material gathering, replacement of four sites, client collision and occupied foundations.
+
+1. In a local session, ignite timber near a crew. Check approach, **DOUSING**, arc and impact in each camera. Repeat with effects reduced.
+2. Let an unattended structure burn through. Put a bag on the foundation and verify the crew leaves it alone. A faction can move its own blocked site after 20 seconds.
+3. Connect a guest on loopback. Compare crew targets, splash, stock, wall health and collision on both peers. Reload a save taken during a throw and another after a collapse.
+
 ## Wildfire
 
 Run `godot --headless --path . --script res://tools/check_fire.gd` for wind direction, ignition, rain, suppression, damage, firebreaks, collapsed structures, old and new state handling and the fire budget.
@@ -44,7 +52,7 @@ Use a graphical build to check the shaders. Walk around a cabin, switch between 
 
 ## Close-up actors
 
-After import, run `godot --headless --path . --script res://tools/check_near.gd`. The [close-up check](../tools/check_near.gd) covers the nine resources, 2,040 poses, image boundaries, changed equipment, frame reuse, the cache limit and the regular sprites.
+After import, run `godot --headless --path . --script res://tools/check_near.gd`. The [close-up check](../tools/check_near.gd) covers the nine resources, 2,112 poses, image boundaries, changed equipment, frame reuse, the cache limit and the regular sprites.
 
 In first person, approach from the front, side and rear. Watch a faction member harvest, fight and pick up a better item. Check the feet while backing away past eight tiles. On loopback, compare the same kit and action frame from the same direction. Verify the drops after the fall.
 

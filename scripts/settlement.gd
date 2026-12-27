@@ -1,6 +1,7 @@
 extends RefCounted
 # Jobs live in the host's saved ecology minds. Shared stores, buildings,
 # carried supplies and the visible work step travel in the world snapshot.
+const Recovery=preload("res://scripts/restoration.gd")
 const F=preload("res://scripts/forest.gd")
 const Gear=preload("res://scripts/gear.gd")
 const Salvage=preload("res://scripts/salvage.gd")
@@ -13,8 +14,8 @@ const SPARES=[Vector2i(-2,-2),Vector2i(2,-2),Vector2i(-2,1),Vector2i(2,1),Vector
 const COST=[Vector3i(4,0,1),Vector3i(3,0,1),Vector3i(3,0,0),Vector3i(0,3,1)]
 const RECIPES=[Vector3i(1,1,2),Vector3i(1,2,1),Vector3i(0,1,1),Vector3i(2,0,1),Vector3i(1,0,1)]
 const ORDER=[[0,1,2,3,4],[3,4,1,0,2],[0,4,1,2,3]]
-const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING"]
-const DELAY=[2.,2.5,.7,2.2,3.,2.6]
+const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING"]
+const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4]
 const SIDES=[Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP]
 
 static func setup(r):
@@ -52,7 +53,7 @@ static func enough(stock,cost):
 
 static func clear_site(r,c):
 	var s=r.state
-	if s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or r.map.blocked.has(c): return false
+	if s.get("fires",{}).has(c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or r.map.blocked.has(c): return false
 	if c in s.get("truck",{}).get("cans",[]): return false
 	for bag in s.drops.values():
 		if r.map.cell(bag[0])==c: return false
@@ -64,11 +65,23 @@ static func plan(r,k):
 	for index in camp.layout.size():
 		var c=camp.at+camp.layout[index]
 		if own(s,c,k): continue
-		if clear_site(r,c): return [c,mini(index,2)]
+		var lost=s.get("recovery",{}).get(c)
+		if lost!=null:
+			# A bag or cache may stay here for the whole run. Allow the
+			# camp to move its own workshop or stores after the fire.
+			if lost.team!=k or lost.role<0 or s.time<lost.get("burned",0.)+20.: continue
+			if s.get("fires",{}).has(c) or clear_site(r,c): continue
+		elif clear_site(r,c): return [c,mini(index,2)]
 		# Reserve another footprint instead of paving a player structure,
 		# supply cache, garden or a bag from a fight at the cabin.
 		for off in SPARES+BLUEPRINT:
-			if off in camp.layout or not clear_site(r,camp.at+off): continue
+			var site=camp.at+off
+			if off in camp.layout or not clear_site(r,site) or r.map.owners.has(site) or s.get("recovery",{}).has(site): continue
+			if lost!=null:
+				s.recovery.erase(c)
+				s.recovery[site]=lost
+				camp.layout[index]=off
+				return []
 			camp.layout[index]=off
 			return [camp.at+off,mini(index,2)]
 	for index in range(2,6):
@@ -155,6 +168,7 @@ static func assign(r,a,b,kind,c,data=null):
 	sides.sort_custom(func(x,y): return from.distance_squared_to(c+x)<from.distance_squared_to(c+y))
 	for side in sides:
 		var at=c+side
+		if kind>=Recovery.REBUILD and data==Recovery.CABIN and r.map.owners.get(at)==c: continue
 		if r.map.blocked.has(at) or not r.map.terrain.has(at): continue
 		var path=Array(r.map.graph.get_point_path(from,at))
 		if path.is_empty(): continue
@@ -178,10 +192,16 @@ static func choose(r,a,b):
 		var j=other.job
 		claimed[j.cell]=true
 		if other.home.distance_to(r.map.pos(camp.at))>84.: continue
-		if j.kind in [3,4]: builder=true
+		if j.kind in [3,4,7,8,9]: builder=true
 		if j.kind==5: smith=true
 		if j.kind==0: pending.x+=5
 		if j.kind==1: pending.y+=5
+	var restoring=false
+	for e in s.get("recovery",{}).values():
+		if e.team==k:
+			restoring=true
+			break
+	if restoring and Recovery.choose(r,a,b,claimed): return true
 	var target=[] if builder else plan(r,k)
 	if s.time>=camp.build_at and not target.is_empty():
 		var c=target[0]
@@ -189,12 +209,12 @@ static func choose(r,a,b):
 		if enough(camp.stock,COST[role]) and not claimed.has(c):
 			if assign(r,a,b,4 if role==3 else 3,c,role): return true
 	var bench=camp.at+camp.layout[0]
-	if not smith and camp.stage>0 and s.time>=camp.craft_at and not claimed.has(bench):
+	if not smith and (not restoring or (camp.stock.x>9 and camp.stock.z>3)) and camp.stage>0 and s.time>=camp.craft_at and not claimed.has(bench):
 		var g=product(s,a)
 		if not g.is_empty() and enough(camp.stock,RECIPES[Gear.slot(g)]):
 			if assign(r,a,b,5,bench,g): return true
 	var stock=camp.stock+pending
-	var limit=8 if camp.stage==3 else 13
+	var limit=13 if restoring or camp.stage!=3 else 8
 	if stock.x>=limit and stock.y>=limit and stock.z>=5: return false
 	var best=[INF,INF]
 	var tiles=[null,null]
@@ -204,7 +224,7 @@ static func choose(r,a,b):
 		var type=0 if key.begins_with("fir") else (1 if key=="rock" else -1)
 		if type<0 or (stock[type]>=limit and stock.z>=5): continue
 		var dist=c.distance_squared_to(camp.at)
-		if dist<=256 and dist<best[type]:
+		if (dist<=256 or restoring) and dist<best[type]:
 			best[type]=dist
 			tiles[type]=c
 	var order=[0,1] if stock.x<=stock.y else [1,0]
@@ -232,8 +252,14 @@ static func finish(r,a,b):
 			camp.hauls+=1
 			a.erase("cargo")
 		3,4: place(r,a,c,j.data)
+		7,8,9: Recovery.finish(r,a,j)
 		5:
 			if craft(r,a,c,j.data): b.pause_until=r.state.time+AI.SHOW
+
+static func urgent(s,k):
+	for e in s.get("recovery",{}).values():
+		if e.team==k and e.role>=0: return true
+	return false
 
 static func work(r,a,b,speed,step):
 	var s=r.state
@@ -243,11 +269,14 @@ static func work(r,a,b,speed,step):
 		if not choose(r,a,b): return false
 	var j=b.job
 	var at=r.map.pos(j.cell)
-	if s.time>j.deadline or (j.kind<2 and not r.map.objects.has(j.cell)):
+	if s.get("fires",{}).has(j.cell) or s.time>j.deadline or (j.kind<2 and not r.map.objects.has(j.cell)):
 		cancel(a,b)
 		return false
 	while not j.path.is_empty() and a.pos.distance_to(j.path[0])<3.: j.path.pop_front()
 	if not j.path.is_empty():
+		if s.get("fires",{}).has(r.map.cell(j.path[0])):
+			cancel(a,b)
+			return false
 		var dir=a.pos.direction_to(j.path[0])
 		var next=r.map.slide(a.pos,dir*speed*step)
 		if next.is_equal_approx(a.pos):

@@ -45,6 +45,12 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Helping a fire crew
+
+A bucket reaches just under three tiles. Give the thrower a clear line to the fire and watch the direction of the wind. Smother the far side of the blaze while the crew protects its camp. When the smoke clears, collect loose gear and step off the foundation.
+
+A repair uses one wood. Replacing a cabin takes eight wood, three stone and one scrap. Rebuilding camp pieces costs the original recipe. Crews plant the same crop again and wait for it to grow. Check [the bucket brigade](PLAYING.md#the-bucket-brigade) for more on settlement recovery.
+
 ## Firebreaks
 
 Leave a continuous strip of bare ground between timber and the forest. Roads, stone walls, raised banks and unbridged channels interrupt the spread. Flames advance between tiles that share an edge. A fire can still work its way around the end of a barrier.

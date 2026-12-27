@@ -1,6 +1,7 @@
 extends RefCounted
 # Only the host steps fire. Each burning cell stores its fuel, elapsed quarter
 # seconds, heat remaining and spread budget. The ash grid never blocks a path.
+const Recovery=preload("res://scripts/restoration.gd")
 const W=preload("res://scripts/water.gd")
 const Front=preload("res://scripts/front.gd")
 const LIMIT=48
@@ -14,6 +15,7 @@ const LIFE=[0,13,20,36,32]
 const REACH=8
 
 static func valid(s):
+	if s.has("recovery") and not Recovery.valid(s.recovery): return false
 	if not s.has("fires"): return not s.has("ash")
 	if not s.fires is Dictionary or s.fires.size()>LIMIT: return false
 	if not s.get("ash") is PackedByteArray or s.ash.size()!=W.SIZE: return false
@@ -107,8 +109,18 @@ static func consume(r,c,b):
 	var s=r.state
 	var final=b[1]>=LIFE[b[0]]
 	if b[1]%HZ==0 or final:
+		if b[0]!=GRASS or b[1]>=8: Recovery.remember(r,c,b[0])
 		match b[0]:
-			TREE,HOUSE: r.strike_cell(c,2 if b[0]==HOUSE else 1)
+			TREE,HOUSE:
+				var free=not s.loot.has(c)
+				r.strike_cell(c,2 if b[0]==HOUSE else 1)
+				if b[0]==HOUSE and free and s.loot.get(c)==3:
+					# Leave the cabin salvage outside its six-cell foundation.
+					for offset in [Vector2i.DOWN,Vector2i(-1,1),Vector2i(1,1),Vector2i(0,2)]:
+						if not r.Life.Settlement.clear_site(r,c+offset): continue
+						s.loot[c+offset]=s.loot[c]
+						s.loot.erase(c)
+						break
 			TIMBER: r.hit_build(c,5)
 		if s.plots.has(c) and b[1]>=8:
 			r.Breaks.emit(s,r.map.pos(c),r.Breaks.plant(s.plots[c],s.time,false))

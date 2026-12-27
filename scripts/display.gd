@@ -1,4 +1,5 @@
 extends Node2D
+const ResponseArt=preload("res://scripts/response_art.gd")
 var fire_art=preload("res://scripts/fire_art.gd").new()
 var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
@@ -875,13 +876,15 @@ func save_list():
 	label(130,317,status if status!="" else "UP/DOWN CHOOSE   /   ENTER "+("SAVE" if saving else ("HOST" if host_saved else "LOAD"))+"   /   ESC BACK",RED if status!="" else DIM)
 
 func scavenging():
+	ResponseArt.spray(self)
 	var hero=state.players[local_id]
 	for id in state.life:
 		var a=state.life[id]
-		if not a.has("upgrade") and not a.has("searching") and not a.has("labor") and not a.has("cargo"): continue
+		if not a.has("responding") and not a.has("upgrade") and not a.has("searching") and not a.has("labor") and not a.has("cargo"): continue
 		var pos=shown[str(id)+"life"]
 		var d=hero.pos.distance_to(pos)
 		if (screen!="watch" and d>410) or (spatial() and map.trace(hero.pos,hero.pos.direction_to(pos),d)<d): continue
+		ResponseArt.jet(self,pos,a)
 		var top=fx.project(self,pos,1.12 if spatial() or screen=="watch" else 1.5)
 		if not Rect2(0,25,640,319).has_point(top): continue
 		var text="SEARCHING"
@@ -890,11 +893,15 @@ func scavenging():
 		if a.has("cargo"):
 			text="HAUL WOOD" if a.cargo.x else "HAUL STONE"
 			col=GOLD
+		if a.has("responding"):
+			text="FIRE CREW"
+			col=Color("6fdcff")
+			progress=0.
 		if a.has("labor"):
 			text=Life.Settlement.LABELS[a.labor[0]]
 			col=Color(Life.COLORS[a.kind])
 			progress=clampf((state.time-a.labor[1])/a.labor[2],0.,1.)
-		if a.has("upgrade"):
+		if a.has("upgrade") and not a.has("labor"):
 			var g=a.upgrade[1]
 			col=Color(Gear.COLORS[g[4]])
 			text="+ "+Gear.title(g)

@@ -194,6 +194,22 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## The bucket brigade
+
+![A Warden dousing a burning timber wall](images/brigade.png)
+
+Watch for deer or boar suddenly breaking into a run. Both will try to leave the fire zone, even if a boar was charging. They look for a way around trunks and walls and give the downwind side of a fire a wider berth. A trapped animal can still burn.
+
+Wardens, Growers and Raiders answer fires within five tiles of themselves or their own camp. They split up targets and favor threatened structures. A worker hauling materials keeps the load. Once close enough for a clear throw, the worker raises a bucket and **DOUSING** appears. The splash can put out several adjacent flames. Crews have reusable buckets and draw no water from your inventory or channels.
+
+### After the flames
+
+![A Warden replacing the ruined wall](images/rebuilding.png)
+
+Look for **REPAIRING**, **REBUILDING** or **REPLANTING**. Crews spend camp materials, gather more when short and restore the original crop with a fresh growth timer. The nearest faction takes responsibility for unclaimed buildings and farms, including player construction. Camp equipment stays with its owners. Fire crews leave wild trees and grass to the landscape.
+
+You can help by putting out nearby flames, clearing bags from the site and keeping access open. New construction, standing water, supplies and occupied ground can delay or supersede a rebuild. A crew can move its own blocked workshop, stores or wall to spare ground. A replacement cabin needs its full foundation clear. Work can resume after a save and reload.
+
 ## Wildfire
 
 An orange dot on the minimap means a tile is burning. **WIND E** means fire travels more readily toward the right side of the north-up map. **WIND W** means the opposite. Look at the map when you rotate the camera. **BURN** means you are standing in fire. Move off the tile immediately.

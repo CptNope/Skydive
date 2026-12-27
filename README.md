@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## The bucket brigade
+
+![A Warden throws water onto a burning wall](docs/images/brigade.png)
+
+Watch deer and boar bolt from the flames. Wardens, Growers and Raiders drop their work, divide up the fires and defend their camps. Afterward you can watch crews haul fresh materials, put the walls back up and replant burned beds. Read [how fire crews work](docs/PLAYING.md#the-bucket-brigade).
+
 ## Hold the fire line
 
 ![Wildfire spreading into a timber cabin at dusk](docs/images/wildfire.png)

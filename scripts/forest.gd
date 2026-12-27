@@ -145,6 +145,15 @@ func destroy(c):
 	graph.set_point_solid(c,false)
 	revision+=1
 
+func restore_hut(c):
+	objects[c]="hut"
+	for q in owners:
+		if owners[q]!=c: continue
+		scars.erase(q)
+		blocked[q]=true
+		graph.set_point_solid(q,true)
+	revision+=1
+
 func restore():
 	prop(CENTER,"radio")
 	graph.set_point_solid(CENTER,true)
@@ -184,6 +193,9 @@ func apply_changes(s):
 	for i in s.broken.size():
 		var c = Vector2i(i%N,i/N)
 		if s.broken[i] and not scars.has(c): destroy(c)
+	for site in sites:
+		var c=site+Vector2i.UP
+		if scars.has(c) and not s.broken[c.y*N+c.x]: restore_hut(c)
 	if scars.has(CENTER) and not s.broken[CENTER.y*N+CENTER.x]: restore()
 	for k in s.builds: set_structure(k,s.builds[k][0])
 	revision=s.version
