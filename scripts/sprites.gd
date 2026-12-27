@@ -7,11 +7,17 @@ const Looks=preload("res://scripts/looks.gd")
 const Gear=preload("res://scripts/gear.gd")
 const Forge=preload("res://scripts/forge.gd")
 var forge=Forge.new()
+var dawn=forge.dawn
+var detail=Forge.new()
+
+func _init():
+	detail.zoom=2
+	detail.dawn=dawn
+
 const CELL=40
 const LIMIT=80
 var sheet: Image
 var cache={}
-var residents={}
 var actor_sheets={}
 var boss_frames=[]
 var bags=[]
@@ -20,28 +26,9 @@ var dye_ids={}
 func bag_sprite(tier):
 	var icon=Image.create(24,23,false,Image.FORMAT_RGBA8)
 	var c=Color(Gear.COLORS[tier])
-	var ink=Color("121422")
-	var swatch={"#":ink,"a":Color("402e39"),"b":Color("935238"),"c":Color("dd8b4e"),
-		"d":Color("704041"),"v":Color("455069"),"s":Color("8796a6"),"r":c,"l":c.lightened(.55),"w":Color("ffedcb")}
-	var rows=[
-		".......######.......",
-		"......#svvvvs#......",
-		"......#v####v#......",
-		"...##############...",
-		"..#bcc#cccccc#ccb#..",
-		".#cbba#bbbbbb#abbc#.",
-		".#baaavdaaaadvaaab#.",
-		"##drrrvrrrrrrvrrrd##",
-		"#v#bbb#d####d#bbb#v#",
-		"#s#dba##slrs##abd#s#",
-		"#v#aaa##vrrv##aaa#v#",
-		"#v#bbb#d####d#bbb#v#",
-		"##vdddvaaaaaavdddv##",
-		".##################."]
-	for j in rows.size():
-		for i in rows[j].length():
-			var key=rows[j][i]
-			if swatch.has(key): icon.set_pixel(i+2,j+8,swatch[key])
+	var bag=dawn.sized("loot",9,20,16,4)
+	icon.blit_rect(bag,Rect2i(0,0,20,16),Vector2i(2,7))
+	icon.fill_rect(Rect2i(4,14,16,2),c)
 	for i in tier+1: icon.set_pixel(11-tier+i*2,20,c)
 	for j in 4:
 		icon.fill_rect(Rect2i(8+j,1+j,8-2*j,1),c)
@@ -64,8 +51,9 @@ static func pose(clock,moving,offset=0):
 	if posmod(int(clock*12)+offset*7,47)==43: return 2
 	return posmod(int(clock*1.8)+offset,2)
 
-static func region(angle,row):
-	return Rect2(angle*CELL,row*CELL,CELL,CELL)
+static func region(angle,row,atlas=null):
+	var size=CELL if atlas==null else atlas.get_width()/3
+	return Rect2(angle*size,row*size,size,size)
 
 func paint(canvas,part,view=-1):
 	var xy=Cels.ORIGIN[part]
@@ -85,7 +73,10 @@ func tint(image:Image,inks:Array):
 			bytes[k+2]=col.b8
 	image.set_data(image.get_width(),image.get_height(),false,Image.FORMAT_RGBA8,bytes)
 
-func compose(style,hat,infection=-1,gun=[],worn=Gear.EMPTY,resources=0):
+func compose(style,hat,infection=-1,gun=[],worn=Gear.EMPTY,resources=0,zoom=1):
+	if style[4]>=6 and infection<0:
+		var index=dawn.CLASS[clampi(hat,0,7)] if style[4]==6 else style[4]-7
+		return dawn.compose(index,detail if zoom==2 else forge,gun,worn,resources)
 	var inks=[]
 	for ramp in [Looks.SKIN[style[0]],Looks.HAIR[style[2]],Looks.COAT[style[5]],Looks.TRIM[style[7]],Looks.PACK[style[8]%3]]:
 		for hex in ramp.split(" "): inks.append(Color(hex))
@@ -139,16 +130,16 @@ func compose(style,hat,infection=-1,gun=[],worn=Gear.EMPTY,resources=0):
 			atlas.blit_rect(cel,Rect2i(0,0,40,40),Vector2i(angle*40,row*40))
 	return atlas
 
-func fetch(style,job,infection=-1,gun=[],worn=Gear.EMPTY,resources=0):
-	var hat=job if style[3]==0 else style[3]-2
-	var key=[style,hat,infection,gun,worn,resources]
+func fetch(style,job,infection=-1,gun=[],worn=Gear.EMPTY,resources=0,zoom=1):
+	var hat=job if style[3]==0 or style[4]==6 else style[3]-2
+	var key=[style,hat,infection,gun,worn,resources,zoom]
 	if not cache.has(key):
 		if cache.size()>=LIMIT: cache.erase(cache.keys()[0])
 		# Copy before insertion. The host can mutate the player arrays in place.
-		cache[key.duplicate(true)]=ImageTexture.create_from_image(compose(style,hat,infection,gun,worn,resources))
+		cache[key.duplicate(true)]=ImageTexture.create_from_image(compose(style,hat,infection,gun,worn,resources,zoom))
 	return cache[key]
 
-func player(p,equipped=false,preview=[]):
+func player(p,equipped=false,preview=[],close_up=false):
 	var g=p.gun
 	var worn=p.worn
 	if not preview.is_empty():
@@ -158,42 +149,17 @@ func player(p,equipped=false,preview=[]):
 			worn=worn.duplicate()
 			worn[s-1]=preview
 	var supplies=int(p.kits>0)+2*int(p.reserve>0)
-	return fetch(p.style,p.job,-1,g if equipped else [],worn,supplies)
+	return fetch(p.style,p.job,-1,g if equipped else [],worn,supplies,2 if close_up and p.style[4]>=6 else 1)
 
-# Cache the unarmed body once per variant. Mounting a new kit does not need
-# to re-tint the base art. World actors have a separate cache from the Armory.
-func resident(kind,id,infected,kit=PackedByteArray(),boss=false):
+# Cache equipped world actors separately from Armory previews.
+func resident(kind,id,infected,kit=PackedByteArray(),boss=false,close_up=false):
 	var key=Vector3i(kind,posmod(id,12),int(infected))
-	var record=[key,kit,boss]
+	var record=[key,kit,boss,close_up]
 	if actor_sheets.has(record): return actor_sheets[record]
 	var gun=[] if kit.is_empty() else Salvage.item(kit,0)
 	var worn=Gear.EMPTY if kit.is_empty() else Salvage.worn(kit)
-	var body_key=Vector4i(kind,key.y,key.z,int(not worn[1].is_empty()))
-	if not boss and not residents.has(body_key):
-		var style=Looks.nonplayer(kind,id,infected)
-		# A faction's clothing remains recognizable below its lootable equipment.
-		style[8]=0
-		var hat=-1 if body_key.w else style[3]-2
-		residents[body_key]=compose(style,hat,kind if infected else -1)
-	var atlas=Image.create(120,320,false,Image.FORMAT_RGBA8) if boss else residents[body_key].duplicate()
-	var layers=forge.overlays(worn,gun,0)
-	for row in 8:
-		for angle in 3:
-			var dest=Vector2i(angle*40,row*40)
-			var cel=atlas.get_region(Rect2i(dest,Vector2i(40,40)))
-			if boss:
-				var f=0 if row<3 else 1+row%2
-				cel.blit_rect(boss_frames[f],Rect2i(0,0,30,37),Vector2i(5,0))
-			elif row==7: cel.rotate_90(COUNTERCLOCKWISE)
-			var bob=1 if row in [1,4,6] and not boss else 0
-			forge.dress(cel,layers[angle],worn,angle,row,bob,gun)
-			if infected and not boss and angle!=2:
-				for x in ([15,23] if angle==0 else [24]):
-					cel.fill_rect(Rect2i(x-1,13+bob,4,4),Color("441f34"))
-					cel.fill_rect(Rect2i(x,14+bob,2,2),Color("ff5735"))
-					cel.fill_rect(Rect2i(x,15+bob,2,1),Color("ffef87"))
-			if row==7: cel.rotate_90(CLOCKWISE)
-			atlas.blit_rect(cel,Rect2i(0,0,40,40),dest)
+	var index=15 if boss else (12 if infected else 9)+kind
+	var atlas=dawn.compose(index,detail if close_up else forge,gun,worn,0,posmod(id,4))
 	if actor_sheets.size()>=128: actor_sheets.erase(actor_sheets.keys()[0])
 	actor_sheets[record]=ImageTexture.create_from_image(atlas)
 	return actor_sheets[record]

@@ -200,15 +200,15 @@ static func look(g,p):
 			big(g,16,y+7,"SHUFFLE",g.DARK if on else g.MINT)
 			continue
 		big(g,16,y+7,Looks.FIELDS[i],g.DARK if on else g.DIM)
-		big(g,126,y+7,Looks.OPTIONS[i][p.style[i]].left(17),g.DARK if on else g.IVORY)
+		big(g,126,y+7,"CUSTOMIZE" if p.style[4]>=6 and i!=4 else Looks.OPTIONS[i][p.style[i]].left(17),g.DARK if on else g.IVORY)
 		big(g,380,y+7,"< >",g.DARK if on else g.GOLD)
 		g.hot.append([Rect2(366,y,30,28),"less%d"%i])
 	g.box(436,44,200,290,Color("202439"))
-	var texture=g.wardrobe.player(p,true)
+	var texture=g.wardrobe.player(p,true,[],true)
 	var frame=Sprites.pose(g.elapsed*.7,true)
-	g.draw_texture_rect_region(texture,Rect2(446,60,180,180),Sprites.region(0,frame))
-	g.draw_texture_rect_region(texture,Rect2(450,236,88,88),Sprites.region(1,frame))
-	g.draw_texture_rect_region(texture,Rect2(536,236,88,88),Sprites.region(2,frame))
+	g.draw_texture_rect_region(texture,Rect2(446,60,180,180),Sprites.region(0,frame,texture))
+	g.draw_texture_rect_region(texture,Rect2(450,236,88,88),Sprites.region(1,frame,texture))
+	g.draw_texture_rect_region(texture,Rect2(536,236,88,88),Sprites.region(2,frame,texture))
 
 static func gear(g,p):
 	g.selected=clampi(g.selected,0,4)

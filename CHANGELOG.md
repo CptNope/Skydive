@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Dawn artwork
+
+- Choose a job uniform or nine illustrated costumes in the [Wardrobe](docs/SPRITES.md). Older modular looks and favorites keep their original IDs.
+- New direction sheets cover all three factions, walkers, runners, brutes and Cinderhorn. Larger previews and spatial views use 80-pixel cells for illustrated actors.
+- The new art covers all eight guns and twelve wearable forms, wildlife, loot, crops, the truck, faction camps, construction, terrain, the title screen and the mountain skyline.
+- Export clean sheets in both sizes with [the Dawn exporter](tools/export_dawn.gd). Update all co-op peers before using the new outfit IDs.
+
 ## The daily challenge
 
 - [Daily challenge](docs/PLAYING.md#daily-challenge) on the title screen: one map a day, the same for everyone. Try it as often as you like and keep your best result and your streak.

@@ -67,7 +67,7 @@ $body = foreach ($id in $chapters.Keys) {
     '<article id="{0}" data-group="{1}" data-title="{2}">{3}</article>' -f $id, $category, $label, $html
 }
 $template = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'handbook.html') -Raw -Encoding utf8
-$site = $template.Replace('@@MENU@@',$menu).Replace('@@BODY@@',($body -join [Environment]::NewLine)).Replace('@@ICON@@',(Get-PngData (Join-Path $root 'art/actor0_0.png')))
+$site = $template.Replace('@@MENU@@',$menu).Replace('@@BODY@@',($body -join [Environment]::NewLine)).Replace('@@ICON@@',(Get-PngData (Join-Path $root 'art/dawn/icon.png')))
 $ids = [Collections.Generic.HashSet[string]]::new()
 foreach ($m in [regex]::Matches($site, ' id="([^"]+)"')) {
     if (!$ids.Add($m.Groups[1].Value)) { throw "Duplicate ID $($m.Value)" }

@@ -37,11 +37,11 @@ Move toward a campfire to hear its crackle. Turn in first person to hear nearby 
 | Wildlife | `boar`, `grunt`, `deer`, `flee` |
 | World events | `radio`, `thunder`, `engine` |
 
-[A script](../tools/truck_art.py) synthesizes `engine` and draws the truck and fuel can. The other WAVs are edited from original effects and ambient recordings generated with OpenAI Sound. The project uses 24 kHz, 16-bit PCM. Loops are stereo and one-shots are mono. The game reuses gunshot samples at different pitches across eight frames. Playback and mixing run locally. No sound service or account is needed to play.
+[A script](../tools/truck_art.py) synthesizes `engine` and draws the original truck and fuel can. The other WAVs are edited from original effects and ambient recordings generated with OpenAI Sound. The project uses 24 kHz, 16-bit PCM. Loops are stereo and one-shots are mono. The game reuses gunshot samples at different pitches across eight frames. Playback and mixing run locally. No sound service or account is needed to play.
 
 ## Art and cameras
 
-The [art directory](../art/) contains the original pixel textures, bitmap alphabet, terrain, character frames and title artwork. The game draws at 640 × 360 and scales the viewport with nearest-neighbor filtering. The overhead renderer composites sprites and equipment. The spatial views place camera-facing sprites among simple solid shapes on a textured ground plane. The boss sprite is assembled in [effects.gd](../scripts/effects.gd).
+The [art directory](../art/) contains the original pixel textures, bitmap alphabet, terrain, character frames and title artwork. The game draws at 640 × 360 and scales the viewport with nearest-neighbor filtering. The overhead renderer composites sprites and equipment. The spatial views place camera-facing sprites among simple solid shapes on a textured ground plane. The [Dawn collection](../art/dawn/) uses original artwork generated with OpenAI ImageGen and aligned to Godot sprite grids. It includes the sunrise, lookout, costumes, Cinderhorn, equipment, wildlife, ground, structures and pickups. The [sprite guide](SPRITES.md) describes the export format and how illustrated and modular outfits work together. Spatial cabins and trucks retain their 3D geometry. The first-person weapon and weather effects are drawn by game code.
 
 The handbook screenshots are Godot captures of the project, including staged combat and equipment examples. They illustrate individual mechanics. Exact enemy positions and inventory differ by playthrough.
 

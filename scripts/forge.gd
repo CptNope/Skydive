@@ -15,7 +15,31 @@ const RUNES=[
 	[".x.x.","xxxxx","xxxxx",".xxx.","..x.."],
 	["x...x",".x.x.","..x..",".x.x.","x...x"]]
 const LENGTH=[27,21,30,29,34,18,26,30]
+# One renderer per pixel density keeps the 40-unit attachment grid stable.
+var zoom=1
 var cache={}
+var dawn=preload("res://scripts/dawn.gd").new()
+var parts={}
+
+func finish(key,index,w,h,cols):
+	w*=zoom
+	h*=zoom
+	var id=[key,index,w,h,gear[1]]
+	if parts.has(id): return parts[id]
+	var piece=dawn.sized(key,index,w,h,cols)
+	for y in h:
+		for x in w:
+			var c=piece.get_pixel(x,y)
+			if c.a>0:
+				var tint=metal*c.v
+				tint.a=1.
+				piece.set_pixel(x,y,c.lerp(tint,.38))
+	parts[id]=piece
+	return piece
+
+func skin_plate(piece,x,y):
+	img.blend_rect(piece,Rect2i(Vector2i.ZERO,piece.get_size()),Vector2i(x,y)*zoom)
+
 var img:Image
 var metal:Color
 var low:Color
@@ -33,7 +57,7 @@ func palette(g):
 	core=Color(Gear.TINT[g[2]])
 
 func bar(x,y,w,h,col):
-	img.fill_rect(Rect2i(x,y,w,h),col)
+	img.fill_rect(Rect2i(x*zoom,y*zoom,w*zoom,h*zoom),col)
 
 func plate(x,y,w,h):
 	bar(x,y,w,h,INK)
@@ -54,75 +78,11 @@ func grade(x,y):
 
 func gun_image(g):
 	palette(g)
-	img=Image.create(38,19,false,Image.FORMAT_RGBA8)
+	img=Image.create(38*zoom,19*zoom,false,Image.FORMAT_RGBA8)
 	var f=g[0]
 	var end=LENGTH[f]
-	# Barrel, grip and stock are behind the receiver.
-	bar(10,7,end-10,5,INK)
-	bar(12,8,end-13,2,STEEL)
-	bar(13,8,end-14,1,EDGE)
-	bar(7,10,5,6,INK)
-	bar(6,13,5,4,INK)
-	bar(7,13,3,3,low)
-	if f!=5:
-		bar(1,7,10,5,INK)
-		bar(0,6,4,8,INK)
-		bar(1,7,2,6,low)
-		bar(2,8,7,2,metal)
-		bar(2,8,4,1,high)
-		bar(3,11,3,1,tier)
-	# Each body has different rails, magazines and muzzle profiles.
-	match f:
-		0:
-			plate(6,5,14,8)
-			plate(18,6,6,6)
-			bar(14,12,5,4,INK)
-			bar(15,13,3,2,STEEL)
-		1:
-			plate(4,6,14,7)
-			bar(13,11,4,7,INK)
-			bar(14,12,2,5,metal)
-			plate(16,6,5,6)
-		2:
-			plate(6,5,12,8)
-			bar(15,10,14,3,INK)
-			bar(16,11,11,1,metal)
-			plate(17,9,9,5)
-			for x in [19,21,23]: bar(x,10,1,3,low)
-		3:
-			plate(5,4,15,10)
-			plate(17,4,12,10)
-			for x in [19,22,25]:
-				bar(x,5,2,8,INK)
-				bar(x,6,1,6,core)
-			plate(26,5,5,8)
-		4:
-			plate(6,6,17,7)
-			plate(9,2,12,5)
-			bar(18,3,2,3,core)
-			bar(24,9,2,6,INK)
-			bar(21,14,5,1,EDGE)
-		5:
-			plate(7,5,8,9)
-			plate(12,6,7,5)
-			bar(6,4,3,3,INK)
-			bar(10,7,3,4,STEEL)
-			bar(10,8,3,1,EDGE)
-		6:
-			plate(6,5,12,8)
-			for y in [5,10]:
-				plate(16,y,11,5)
-				bar(20,y+2,6,1,core)
-		7:
-			plate(4,4,16,10)
-			plate(17,5,10,8)
-			for x in [19,21,23]: bar(x,7,1,4,INK)
-			for n in 5:
-				bar(11+n*2,12+n%2,2,5,INK)
-				bar(11+n*2,13+n%2,1,3,Color("eeaf52"))
-	if f not in [3,6]:
-		bar(end-2,6,3,6,INK)
-		bar(end-1,7,1,4,EDGE)
+	var height=[11,14,11,13,13,14,12,12][f]
+	skin_plate(finish("guns",f,end,height,2),0,9-height/2)
 	# The maker also determines the rear lug and tooling, independently of color.
 	bar(6,7,2+g[1]%3,2,low)
 	bar(6+g[1]%3,7,1,1,high)
@@ -130,6 +90,16 @@ func gun_image(g):
 	bar(9,7,6,4,INK)
 	bar(10,8,4,2,core)
 	bar(10,8,2,1,PALE)
+	# A mounting bracket connects each attachment to the receiver or barrel.
+	match g[3]:
+		0: bar(9,5,5,3,low)
+		1,4: bar(12,10,4,3,low)
+		2:
+			bar(10,11,3,1,low)
+			bar(6,6,2,1,low)
+		7:
+			bar(end-6,7,3,6,INK)
+			bar(end-5,8,1,4,metal)
 	match g[3]:
 		0:
 			plate(7,1,9,5)
@@ -225,6 +195,10 @@ func helmet(side,back):
 			bar(20 if side else 14,13,10 if side else 13,3,core.darkened(.36))
 			bar(20 if side else 14,13,10 if side else 13,1,core)
 			bar(23 if side else 16,14,2,1,PALE)
+	if not side and not back:
+		# Leave the eyes free beneath helmet brows.
+		var brow=finish("armor",3+f,18,14,3)
+		img.blend_rect(brow,Rect2i(0,0,18*zoom,9*zoom),Vector2i(11,4)*zoom)
 	plate(x-1,10,5,7)
 	if not side: plate(25,10,5,7)
 	fitting(x,11)
@@ -256,6 +230,7 @@ func chest(side,back):
 		bar(sx+1,20,w-2,1,tier)
 		fitting(sx+1,22)
 	if not side:
+		skin_plate(finish("armor",f,14,10,3),13,19)
 		bar(17,21,6,6,INK)
 		rune(17,21)
 	else:
@@ -291,6 +266,7 @@ func pack(side,back):
 		bar(x,19,w,1,low)
 		plate(x+1,23,w-2,7)
 		bar(x+2,24,w-4,1,core)
+	if back: skin_plate(finish("armor",6+f,16,14,3),12,17)
 	grade(x,17)
 	fitting(x+2,26)
 	if back:
@@ -310,6 +286,9 @@ func boots(side,row):
 		if f==1: plate(x,y,6,5)
 		if f==0: bar(toe,y+5,7,1,low)
 		if f==2: bar(toe-2,y+2,4,2,core)
+		if not side:
+			var pair=finish("armor",9+f,14,7,3)
+			img.blend_rect(pair,Rect2i(0 if sign_dir<0 else 7*zoom,0,7*zoom,7*zoom),Vector2i(toe,y)*zoom)
 		fitting(x+1,y+1)
 		bar(toe+1,y+4,5,1,tier)
 		bar(toe+1+gear[3]%4,y+3,1,2,core)
@@ -322,10 +301,10 @@ func overlays(worn,gun,resources):
 	if not gun.is_empty():
 		var raw=gun_image(gun)
 		var width=mini(38,LENGTH[gun[0]]+4)
-		sidearm=raw.get_region(Rect2i(0,0,width,19))
-		sidearm.resize(roundi(width*.68),12,Image.INTERPOLATE_NEAREST)
+		sidearm=raw.get_region(Rect2i(0,0,width*zoom,19*zoom))
+		sidearm.resize(roundi(width*.68)*zoom,12*zoom,Image.INTERPOLATE_NEAREST)
 	for angle in 3:
-		img=Image.create(40,40,false,Image.FORMAT_RGBA8)
+		img=Image.create(40*zoom,40*zoom,false,Image.FORMAT_RGBA8)
 		var side=angle==1
 		var back=angle==2
 		for s in [0,1,2]:
@@ -350,12 +329,12 @@ func overlays(worn,gun,resources):
 			var small=sidearm.duplicate()
 			if back:
 				small.rotate_90(COUNTERCLOCKWISE)
-				img.blend_rect(small,Rect2i(Vector2i.ZERO,small.get_size()),Vector2i(25,32-small.get_height()))
+				img.blend_rect(small,Rect2i(Vector2i.ZERO,small.get_size()),Vector2i(25*zoom,32*zoom-small.get_height()))
 				bar(30,26,2,3,tier)
 				bar(30,22,1,3,core)
 			else:
-				var x=mini(16 if side else 12,40-small.get_width())
-				img.blend_rect(small,Rect2i(Vector2i.ZERO,small.get_size()),Vector2i(x,20))
+				var x=mini(16 if side else 12,40-small.get_width()/zoom)
+				img.blend_rect(small,Rect2i(Vector2i.ZERO,small.get_size()),Vector2i(x,20)*zoom)
 				bar(x+6,25,3,1,core)
 				bar(x+4,24,1,2,tier)
 				bar(x+2,27,3,3,INK)
@@ -368,7 +347,7 @@ func dress(cel,overlay,worn,angle,row,bob,gun):
 	if not worn[3].is_empty():
 		palette(worn[3])
 		boots(angle==1,row)
-	img.blend_rect(overlay,Rect2i(0,0,40,39),Vector2i(0,bob))
+	img.blend_rect(overlay,Rect2i(0,0,40*zoom,39*zoom),Vector2i(0,bob*zoom))
 	if row==7 or gun.is_empty(): return
 	# Light the matching pieces in sequence as the survivor walks or breathes.
 	var anchor=[[25,20],[11,10],[13,24],[23,34]]

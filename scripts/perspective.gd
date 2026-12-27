@@ -193,21 +193,23 @@ func homes(map,s):
 						cube(structures,p+Vector3(.37*side,1.18,.37*z),Vector3(.24,.29,.24),"9494a5")
 				cube(structures,p+Vector3.UP*1.5,Vector3(.06,1.08,.06),"653c35")
 				cube(structures,p+Vector3(.26,1.86,0),Vector3(.5,.33,.05),trim)
-		var colors=["935433","696477","bc7236","ae7858","e97841","462c26","356782","776047","86533f","b4865d","b37946"]
+		var tex=art["build"+str(k)]
 		if k in [0,1,2,7]:
-			cube(structures,p+Vector3.UP*0.5,Vector3(0.99,1,0.99),colors[k])
-			for i in 4: cube(structures,p+Vector3.UP*(0.12+i*0.23),Vector3(1,0.037,1),"432e38")
-			cube(structures,p+Vector3.UP,Vector3(1,0.09,1),"70924f" if k==7 else Color(colors[k]).lightened(0.25).to_html(false))
+			var block=cube(structures,p+Vector3.UP*.5,Vector3(.995,1,.995),"ffffff")
+			var surface=StandardMaterial3D.new()
+			surface.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+			surface.albedo_texture=tex
+			surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			block.material_override=surface
 		elif k==10:
 			for side in [-1,1]:
 				cube(structures,p+Vector3(0.46*side,0.5,0),Vector3(0.08,1,0.08),"da9c59")
+		elif k==4:
+			var flame=billboard(structures)
+			flame.texture=tex
+			flame.position=p+Vector3.UP*.46
 		else:
-			cube(structures,p+Vector3.UP*0.02,Vector3(1,0.025,1),colors[k])
-			if k==4:
-				cube(structures,p+Vector3.UP*0.16,Vector3(0.4,0.3,0.4),"ff8142")
-				cube(structures,p+Vector3.UP*0.32,Vector3(0.22,0.2,0.22),"ffdf74")
-			if k in [3,5,9]:
-				for i in 5: cube(structures,p+Vector3(0,0.04,i*0.2-0.4),Vector3(1,0.01,0.03),"624039")
+			plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex,true)
 
 func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rect2()):
 	if sprites.size()<=index: sprites.append(billboard(self))
@@ -220,6 +222,7 @@ func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rec
 	sp.position=point(p,h)
 	sp.modulate=color
 	sp.pixel_size=scale_factor/32.
+	if region.size.x>Sprites.CELL: sp.pixel_size*=Sprites.CELL/region.size.x
 	index+=1
 
 func shade(p):
@@ -328,18 +331,18 @@ func refresh(game,mode,dir):
 				var row=Sprites.pose(s.time*(.63 if group=="life" else 1.),a.moving if player else game.walking_until.get(str(id)+group,0.)>s.time,id%17)
 				lift=.53
 				if player:
-					key=game.wardrobe.player(a,true)
+					key=game.wardrobe.player(a,true,[],true)
 					if a.hp==0:
 						row=7
 						lift=.34
 					if a.shield>0: color=Color("87efeb")
 				else:
-					key=game.wardrobe.resident(a.kind,id,group=="mobs",a.kit,a.has("boss"))
+					key=game.wardrobe.resident(a.kind,id,group=="mobs",a.kit,a.has("boss"),true)
 					if group=="mobs" and a.kind==2: factor=1.62 if a.has("boss") else 1.3
-				region=Sprites.region(angle,row)
+				region=Sprites.region(angle,row,key)
 			else:
 				flip=a.left
-				key=["deer","boar","loot1"][a.kind-3]
+				key=["deer","boar","sentry"][a.kind-3]
 			if group=="mobs":
 				if a.ice>0: color=Color("96eeff")
 				if a.hit>0 or a.burn>0: color=Color(2,0.75,0.65)

@@ -4,7 +4,15 @@
 
 Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appear immediately. The preview shows the front, right and back in motion. Your job, health, armor and carrying capacity stay the same. Solo pauses while you dress. In co-op, find cover first.
 
-![The Wardrobe showing Nightshade in three directions, with editable colors and equipment](images/wardrobe.png)
+![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
+
+## Choose an illustrated uniform
+
+On **Outfit**, choose **Job Uniform** to follow your current job. The Ranger wears Pilot. The other seven jobs have matching costumes. To keep one look when you switch jobs, choose a named costume from Pilot through Night Scout. These choices change appearance only.
+
+An illustrated costume includes its own hair, clothing and accessories. Selecting **Customize** on another row returns to modular clothing and applies that edit. Your stored dyes stay available. Worn armor and equipped weapons remain visible on either style. Use the same game revision on every co-op peer.
+
+![Nine illustrated costumes, three faction members, three infected and Cinderhorn](images/dawn.png)
 
 ## Find a look
 
@@ -28,9 +36,21 @@ Outfits travel with the solo save. An older save without appearance data gets th
 
 ## How the parts fit
 
-The nine rows offer 6 skin tones, 8 hairstyles, 8 hair dyes, 10 headwear settings, 6 outfits, 12 fabrics, 6 face or neck details, 8 accents and 6 pack settings. This gives **79,626,240 combinations of settings**. Some look alike. A helmet can hide hair, Auto can match a manually selected hat and the pack is easiest to see from behind.
+In modular mode the nine rows offer 6 skin tones, 8 hairstyles, 8 hair dyes, 10 headwear settings, 6 outfits, 12 fabrics, 6 face or neck details, 8 accents and 6 pack settings. This gives **79,626,240 combinations of settings**. Some look alike. A helmet can hide hair, Auto can match a manually selected hat and the pack is easiest to see from behind.
 
 The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view draws the aimed weapon separately. [Equipped gear](ARMORY.md#equipped-gear) layers over clothing. The spatial views show a carried gun and the complete wearable set. The first-person view includes the equipped armor cuff. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
+
+## Export the Dawn collection
+
+After importing the project in Godot, run [the exporter](../tools/export_dawn.gd) from the project root with a dedicated output directory. Matching files will be replaced.
+
+```sh
+godot --headless --path . --script res://tools/export_dawn.gd -- ../Dawn-sheets
+```
+
+Each of the 16 actors gets a 120 × 320 sheet under `40px` and a 240 × 640 sheet under `80px`. The exporter checks every cell and writes `roster.png` and `frames.json`. The larger grid doubles the anchor to (40, 74). Both grids share the pose order below. Dawn derives breathing, alternating footfalls and the downed pose from the three painted views. Its blink slot repeats the standing pose.
+
+The [Dawn atlases](../art/dawn/) use 96 × 96 transparent cells. For character art, keep front, right and back in one row. The [compositor](../scripts/dawn.gd) aligns the feet and resolves the job order. The [equipment renderer](../scripts/forge.gd) combines the gun and armor art with maker colors, elemental marks, fittings and rarity details. The existing modular source atlas remains separate.
 
 ## Export and reuse
 
@@ -42,11 +62,11 @@ Each PNG is **120 × 320** with no margins. Set a Sprite2D to three horizontal f
 | --- | --- | --- |
 | 0 | Standing | 0–2 |
 | 1 | Breathing | 3–5 |
-| 2 | Blink on visible faces | 6–8 |
+| 2 | Blink on modular faces, idle on Dawn costumes | 6–8 |
 | 3–6 | Four walking steps | 9–20 |
 | 7 | Downed, lower the anchor to about y = 31 | 21–23 |
 
-For a right-facing walk, loop frames 10, 13, 16 and 19 at nine frames per second. The in-game export includes the weapon, worn items, medkit pouch and ammunition indicators when present. To generate clean sheets for all twelve presets, three factions and three zombie types, run the [batch exporter](../tools/export_sheets.gd) after importing the project. This example uses an existing Godot executable in your path and writes to a sibling folder.
+For a right-facing walk, loop frames 10, 13, 16 and 19 at nine frames per second. The in-game export includes the weapon, worn items, medkit pouch and ammunition indicators when present. To generate clean sheets for all twelve presets and the original modular versions of three factions and three zombie types, run the [batch exporter](../tools/export_sheets.gd) after importing the project. This example uses an existing Godot executable in your path and writes to a sibling folder.
 
 ```sh
 godot --headless --path . --script res://tools/export_sheets.gd -- ../Skydive-sheets

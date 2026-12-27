@@ -91,10 +91,9 @@ const Truck = preload("res://scripts/truck.gd")
 
 func load_art():
 	fx.setup(art)
-	preload("res://scripts/camp_art.gd").new().setup(art)
 	wardrobe.setup()
 	for f in 3: wardrobe.boss_frames.append(art["horn"+str(f)].get_image())
-	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","truck","loot8","logo","ridge","radio","rock","hut","type"]
+	var names = ["deer","boar","loot3","loot4","loot5","loot6","loot7","plot00","plot01","plot02","plot10","plot11","plot12","truck","loot8","logo","radio","rock","hut","type"]
 	for i in 6:
 		names.append("tile"+str(i))
 		if i<3:
@@ -102,6 +101,10 @@ func load_art():
 			names.append("fir"+str(i))
 	for key in names:
 		art[key] = load("res://art/"+key+".png")
+	wardrobe.dawn.world(art)
+	art.sky=load("res://art/dawn/sky.png")
+	art.sunset=load("res://art/dawn/sunset.png")
+	art.armor=load("res://art/dawn/armor.png")
 
 func box(x,y,w,h,col):
 	if w>0 and h>0:
@@ -173,10 +176,10 @@ func world_name():
 	return "DAILY "+Daily.day(state.daily) if Daily.of(state)!="" else "WORLD SEED %d"%state.seed
 
 func title_screen():
-	draw_texture(art.ridge,Vector2.ZERO)
+	draw_texture(art.sunset,Vector2.ZERO)
 	var pulse = maxf(0,sin(elapsed*3))
-	draw_circle(Vector2(501,30),10,Color(1,0.15,0.1,pulse*0.22))
-	box(499,28,4,4,Color("f94e3b").lerp(IVORY,pulse))
+	draw_circle(Vector2(372,86),10,Color(1,0.15,0.1,pulse*0.22))
+	box(371,85,3,3,Color("f94e3b").lerp(IVORY,pulse))
 	for i in 65:
 		var x = fmod(i*127+elapsed*(6+i%7),640)
 		var y = 360-fmod(i*43+elapsed*(7+i%11),225)+sin(elapsed+i)*5
@@ -849,7 +852,7 @@ func _draw():
 			camp_view()
 			return
 		if spatial():
-			draw_texture_rect_region(art.ridge,Rect2(0,0,640,216),Rect2(310,0,132,162))
+			draw_texture_rect(art.sky,Rect2(0,0,640,165),false)
 			draw_texture(world3d.get_texture(),Vector2.ZERO)
 			if view_mode==2: first_person_gun()
 		else:
@@ -911,9 +914,7 @@ func creature(p,a,id):
 		rect.size.x=-38 if a.left else 38
 		draw_texture_rect(art.deer if k==3 else art.boar,rect,false,Color(1.8,1.2,1.3) if a.hit>0 else Color.WHITE)
 	else:
-		box(p.x-9,p.y-8,18,9,DARK)
-		box(p.x-7,p.y-14,14,8,col)
-		box(p.x-3,p.y-18,6,8,DARK)
+		draw_texture(art.sentry,p-Vector2(14,27))
 	if a.hit>0: box(p.x-7,p.y-29,15,2,RED)
 
 # Clearing out asks once. What it would scrap must not change in between.
@@ -1302,10 +1303,10 @@ func inspect_item(p,g,active):
 	label(507,92,"EQUIPPED" if active else "TRY ON",MINT)
 	label(311,106,Gear.title(g),IVORY,2)
 	var angle=2 if s==3 else (1 if s==4 else 0)
-	var tex=wardrobe.player(p,true,g)
+	var tex=wardrobe.player(p,true,g,true)
 	box(310,126,104,101,Color("292e44"))
 	box(333,216,58,5,DARK)
-	draw_texture_rect_region(tex,Rect2(302,111,120,120),Sprites.region(angle,Sprites.pose(elapsed*.67,true)))
+	draw_texture_rect_region(tex,Rect2(302,111,120,120),Sprites.region(angle,Sprites.pose(elapsed*.67,true),tex))
 	if s==0:
 		weapon(Vector2(453,154),g,Vector2.RIGHT,3)
 		var stats=Gear.stats(p,g)
@@ -1314,8 +1315,8 @@ func inspect_item(p,g,active):
 		var delta=stats[0]*stats[4]/stats[1]-p.stats[0]*p.stats[4]/p.stats[1]
 		label(311,260,"BURST DPS %+.1f  /  MAG %+d"%[delta,stats[2]-p.stats[2]],MINT if delta>=0 else RED)
 	else:
-		var second=0 if angle==2 else 2
-		draw_texture_rect_region(tex,Rect2(447,119,80,80),Sprites.region(second,0))
+		var idx=g[0]-8
+		draw_texture_rect_region(art.armor,Rect2(459,126,65,65),Rect2(idx%3*96,idx/3*96,96,96))
 		label(424,196,Gear.PERKS[s],DIM)
 		label(424,207,"+%d%%"%Gear.bonus(g),IVORY,2)
 		var delta=Gear.bonus(g)-Gear.bonus(current)
@@ -1334,13 +1335,13 @@ func loadout(p):
 		box(85+i*30,83,1,158,Color("262c42"))
 	label(76,87,"P%d / "%(p.slot+1)+Gear.JOBS[p.job],IVORY)
 	label(211,87,"ARM "+str(p.armor),GOLD)
-	var tex=wardrobe.player(p,true)
+	var tex=wardrobe.player(p,true,[],true)
 	var row=Sprites.pose(elapsed*.65,true)
 	for angle in [2,0]:
 		var size=148 if angle==0 else 80
 		var x=143 if angle==0 else 239
 		box(x-size*.22,232,size*.44,6,DARK)
-		draw_texture_rect_region(tex,Rect2(x-size/2,235-size*.925,size,size),Sprites.region(angle,row))
+		draw_texture_rect_region(tex,Rect2(x-size/2,235-size*.925,size,size),Sprites.region(angle,row,tex))
 	var matches=Gear.matches_element(p,p.gun)
 	var col=Color(Gear.TINT[p.gun[2]])
 	box(75,248,202,1,Color("454a62"))
@@ -1387,7 +1388,7 @@ func loadout(p):
 			label(x+3,284,price,GOLD if affordable else DIM)
 
 func style_page(p):
-	var texture=wardrobe.player(p,true)
+	var texture=wardrobe.player(p,true,[],true)
 	var style=p.style
 	var fabric=Looks.COAT[style[5]]
 	var trim=Looks.TRIM[style[7]]
@@ -1406,7 +1407,7 @@ func style_page(p):
 		var size=148 if view==0 else 80
 		var w=37 if view==0 else 21
 		box(x-w,237,w*2,6,Color("111727"))
-		draw_texture_rect_region(texture,Rect2(x-size/2,240-size*.925,size,size),Sprites.region(view,frame))
+		draw_texture_rect_region(texture,Rect2(x-size/2,240-size*.925,size,size),Sprites.region(view,frame,texture))
 		center(x,252,["FRONT","SIDE","BACK"][view],IVORY)
 	for i in 4:
 		box(75+29*i,271,29,8,Looks.dye(fabric,i))
@@ -1417,6 +1418,7 @@ func style_page(p):
 		book_row(326,y,249,Looks.FIELDS[i],DIM,21)
 		var choice=Looks.OPTIONS[i][style[i]]
 		if i==3 and style[i]==0: choice="AUTO / "+Gear.JOBS[p.job]
+		if style[4]>=6 and i!=4: choice="CUSTOMIZE"
 		if i==3 and not p.worn[1].is_empty(): choice+=" #"
 		if i==8 and not p.worn[2].is_empty(): choice+=" #"
 		label(419,y+6,choice,DARK if active else IVORY)
@@ -1436,56 +1438,15 @@ func draw_build(p,a):
 		draw_texture(art["camp%d%d"%[a[2],a[3]]],p-Vector2(20,48))
 		if a[1]<t[4]: box(x+3,y-34,26*a[1]/t[4],2,RED)
 		return
-	if k in [0,1,7]:
-		var surface=["98603e","72747b","796243"][0 if k==0 else (1 if k==1 else 2)]
-		var base=Color(surface)
-		box(x,y-12,32,43,DARK)
-		for j in 5:
-			box(x+1,y-11+j*8,30,7,base if j<2 else base.darkened(0.23))
-			box(x+1,y-11+j*8,30,1,base.lightened(0.25))
-			if k==1: box(x+9+j%2*13,y-11+j*8,2,7,DARK)
-		if k==0:
-			for i in [3,24]:
-				box(x+i,y-10,5,38,Color("634330"))
-				box(x+i,y-10,1,38,Color("daa060"))
-				box(x+i+1,y+20,2,2,IVORY)
-		if k==7:
-			box(x,y-12,32,16,Color("577048"))
-			for i in 15: box(x+(i*7)%30,y-12+(i*23)%16,3,1,Color("899356"))
-	if k in [2,10]:
-		if k==2:
-			box(x,y,32,24,DARK)
-			for i in 6: box(x+1+i*5,y+1,4,22,Color("ab6842"))
-			draw_line(Vector2(x+3,y+2),Vector2(x+28,y+21),Color("f5b966"),3)
-		for i in [0,27]:
-			box(x+i,y-5,5,32,Color("493233"))
-			box(x+i,y-6,5,5,GOLD)
-	if k in [6,9]:
-		box(x,y,32,32,Color("215367"))
-		for i in 9:
-			box(x+posmod(int(elapsed*4)+i*11,26),y+(i*19)%32,6,1,Color("528d99"))
-	if k in [3,9]:
-		box(x,y,32,32,Color("492e2d"))
-		for i in 5:
-			box(x+1,y+1+i*6,30,5,Color("946345"))
-			box(x+2,y+1+i*6,28,1,Color("cd8b52"))
-			box(x+4,y+3+i*6,2,2,DARK)
-			box(x+26,y+3+i*6,2,2,DARK)
-	if k in [5,8]:
-		box(x,y,32,32,Color("73503e"))
-		if k==5:
-			for i in 5: box(x+1,y+3+i*6,30,4,Color("432d30"))
-		else:
-			for i in 25: box(x+(i*23)%30,y+(i*17)%30,3,2,Color("916149"))
+	var raised=k in [0,1,7]
+	var height=43 if raised else 32
+	var top=y-11 if raised else (y-5 if k in [2,10] else y)
 	if k==4:
-		draw_circle(p,45,Color("ff9a4225"))
-		for i in 9:
-			var q=p+Vector2.from_angle(i*TAU/9)*11
-			box(q.x-3,q.y-3,6,6,Color("727178"))
-		for i in 6:
-			var h=11+sin(elapsed*9+i*3)*6
-			box(p.x+i*3-8,p.y-h,3,h,RED)
-			box(p.x+i*3-8,p.y-h/2,3,h/2,GOLD)
+		draw_circle(p,42,Color("ff9a4225"))
+		top-=10
+	draw_texture_rect(art["build"+str(k)],Rect2(x,top,32,height),false)
+	if k==6:
+		for i in 6: box(x+posmod(int(elapsed*4)+i*11,26),y+(i*19)%32,5,1,Color("a9ecff85"))
 	if a[1]<t[4]: box(x+3,y-16,26*a[1]/t[4],2,RED)
 
 func build_mode():

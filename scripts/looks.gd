@@ -6,7 +6,7 @@ const OPTIONS = [
 	["QUIFF","BOB","CURLS","CREST","TOPKNOT","SPIKES","PONYTAIL","SHAVED"],
 	["AUBURN","RAVEN","WHEAT","SILVER","OCEAN","BERRY","SAGE","VIOLET"],
 	["JOB GEAR","BARE","TRAIL CAP","BEANIE","RESCUE CAP","VISOR","GOGGLES","STRAW HAT","BANDANA","WITCH HAT"],
-	["FLIGHT","DUSTER","TACTICAL","RESCUE","CLOAK","OVERALLS"],
+	["FLIGHT","DUSTER","TACTICAL","RESCUE","CLOAK","OVERALLS","JOB UNIFORM","PILOT","GUNNER","MEDIC","VANGUARD","TINKER","DUELIST","MYSTIC","GROWER","NIGHT SCOUT"],
 	["EMBER","LAGOON","IRIS","SAFFRON","MOSS","RUBY","GLACIER","ROSE","MIDNIGHT","BONE","INDIGO","CLAY"],
 	["SCARF","FACE WRAP","SHADES","BEARD","HEADSET","FILTER"],
 	["MINT","GOLD","FLAME","SKY","BLOSSOM","LIME","ORCHID","FROST"],
@@ -58,7 +58,9 @@ static func favorite(slot,style=null):
 	return saved if valid(saved) else null
 
 static func fresh(slot):
-	return DEFAULTS[slot].duplicate()
+	var look=DEFAULTS[slot].duplicate()
+	look[4]=[6,8,13,12][slot]
+	return look
 
 static func change(p,index,reverse):
 	if index<0 or index>FIELDS.size(): return
@@ -68,8 +70,11 @@ static func change(p,index,reverse):
 		else:
 			# Cosmetics never consume the simulation's seeded RNG.
 			for i in FIELDS.size():
-				p.style[i]=randi_range(0,OPTIONS[i].size()-1)
+				p.style[i]=randi_range(0,5 if i==4 else OPTIONS[i].size()-1)
 	else:
+		# Illustrated uniforms are complete costumes. Editing a separate part
+		# returns to the survivor's modular outfit without losing saved dyes.
+		if index!=4 and p.style[4]>=6: p.style[4]=DEFAULTS[p.slot][4]
 		p.style[index]=posmod(p.style[index]+(-1 if reverse else 1),OPTIONS[index].size())
 
 static func valid(style):

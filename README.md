@@ -56,9 +56,9 @@ Press **K** to see all five equipment slots. Open a purple cache or craft a helm
 
 ## Design your survivor
 
-Press **P** for the [Wardrobe](docs/SPRITES.md). Browse twelve outfits with **R**, then adjust hair, clothing, colors and equipment. Save three favorites with **Shift + F1–F3** or export a transparent sprite sheet with **F10**. The squad sees your selections in co-op.
+Press **P** for the [Wardrobe](docs/SPRITES.md). Select **Outfit → Job Uniform** to dress for your role, or choose one of nine illustrated costumes. For a custom survivor, press **R** to browse twelve modular looks and edit hair, clothing and dyes. Save three favorites with **Shift + F1–F3** or export a transparent sprite sheet with **F10**. The squad sees your selections in co-op.
 
-![Survivors, faction members and zombies from the modular sprite atlas](docs/images/roster.png)
+![Dawn lineup with nine survivor costumes, three factions, three infected and Cinderhorn](docs/images/dawn.png)
 
 ## Four views of one district
 
@@ -66,9 +66,9 @@ Press **V** to change your camera without affecting teammates. All views share t
 
 | Overhead | Isometric |
 | --- | --- |
-| ![Overhead view of a fuse case and nearby zombies](docs/images/overhead.png) | ![Isometric view of the forest and a boarded cabin](docs/images/isometric.png) |
+| ![Overhead view of the tower and nearby zombies](docs/images/overhead.png) | ![Isometric view of the tower in the autumn forest](docs/images/isometric.png) |
 | **First person** | **Third person** |
-| ![First-person view of Cinderhorn in the rain](docs/images/first-person.png) | ![Third-person view of the warning ring during the siege](docs/images/third-person.png) |
+| ![First-person view of the infected at sunrise](docs/images/first-person.png) | ![Third-person view facing a group of armed infected](docs/images/third-person.png) |
 
 ## Come back to your settlement
 
