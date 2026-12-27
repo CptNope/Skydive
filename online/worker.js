@@ -1,8 +1,12 @@
 // Skydive online rooms. The host's game stays in charge of the world. A room
 // only passes messages between the host and up to three guests, and stores nothing.
+// The daily leaderboard is in board.js.
 //
 // Static files (the browser build) never reach this script, so they are free.
 import { DurableObject } from "cloudflare:workers";
+import { Board, daily } from "./board.js";
+
+export { Board };
 
 const PROTOCOL = "2";
 const GUESTS = 3;
@@ -33,6 +37,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/health") return Response.json({ ok: true, protocol: PROTOCOL });
+    const board = await daily(request, env, allowed(request, env));
+    if (board) return board;
     const match = CODE.exec(url.pathname);
     if (!match) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
