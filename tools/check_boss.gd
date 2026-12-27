@@ -118,6 +118,17 @@ func shapes():
 		finish(q)
 		check(range(1,4).map(func(i):return q[0].state.players[i].hp)==[76,76,100],"The charge hit %s"%[range(1,4).map(func(i):return q[0].state.players[i].hp)])
 
+func breath_range():
+	var q=scene(B.FLAME)
+	var event=q[0].state.event
+	event.seen=[B.SLAM,B.CHARGE]
+	B.prepare(q[0],event,q[2],q[1])
+	check(B.attack(event)==B.BREATH and B.danger(q[0].map,event,q[1].pos),"Breath missing at cone edge")
+	q[1].pos.x+=1.
+	check(not B.danger(q[0].map,event,q[1].pos),"Breath past cone edge")
+	B.prepare(q[0],event,q[2],q[1])
+	check(B.attack(event)!=B.BREATH,"Breath selected out of range")
+
 func order():
 	var q=scene(110.)
 	var e=q[0].state.event
@@ -190,6 +201,7 @@ func fights():
 func _initialize():
 	attacks()
 	shapes()
+	breath_range()
 	order()
 	saves()
 	fights()

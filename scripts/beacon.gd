@@ -162,7 +162,8 @@ static func prepare(r,e,a,target):
 	var run=r.map.trace(a.pos,aim,RUN)-16.
 	var able=[SLAM]
 	if run>70. and gap>60.: able.append(CHARGE)
-	if gap<FLAME*.9: able.append(BREATH)
+	# Match the outer edge of the warning and damage cone in danger().
+	if gap<=FLAME: able.append(BREATH)
 	var fresh=able.filter(func(k):return k not in seen)
 	var kind=SLAM if fresh.is_empty() else fresh[0]
 	if fresh.is_empty():
