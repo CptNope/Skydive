@@ -45,6 +45,14 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Firebreaks
+
+Leave a continuous strip of bare ground between timber and the forest. Roads, stone walls, raised banks and unbridged channels interrupt the spread. Flames advance between tiles that share an edge. A fire can still work its way around the end of a barrier.
+
+A wooden gate or bridge forms a potential gap in a firebreak. If a bridge burns through, the channel underneath remains. Check your escape route before defending a field. Rain helps, but it cannot restore lost building health or crops.
+
+A cabin can catch anywhere on its footprint. Once it burns down the blocked cells open up and salvage can remain. Normal demolition refunds require a worker. Burning a wall does not return materials directly to your bag.
+
 ## Rivers, dams and irrigation
 
 ### Your first irrigated field

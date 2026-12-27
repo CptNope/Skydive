@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Wildfire
+
+- Added wind-driven fire across grass, crops, trees, cabins and wooden structures. Burning structures lose health. Their collapse changes paths and can reopen waterways.
+- Dry lightning, Ember, Blast and electrical sparks on wood can ignite fuel. Storms, floods, Frost shots and close melee swings can put fires out.
+- Added 96 flame and smoke frames, firelight, crackling, map markers and scorched terrain across all four views. Active fire and spent fuel persist in saves and multiplayer snapshots.
+
 ## Weather and lightning
 
 - Added drifting fog, showers, thunderstorms, snow accumulation and thaw to all four cameras. Trees, rocks, brush, roofs and ground now change with the weather. Footprints fade in fresh snow.

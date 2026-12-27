@@ -6,6 +6,21 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Wildfire
+
+Run `godot --headless --path . --script res://tools/bake_wildfire.gd` to repaint `art/weather/wildfire.png` and reimport the PNG. The sheet uses eight columns of 128 × 176 pixel cells. Each group contains 24 frames.
+
+| Rows from zero | Flame |
+|---|---|
+| 0–2 | Low, upright |
+| 3–5 | Low, windblown |
+| 6–8 | Tall, upright |
+| 9–11 | Tall, windblown |
+
+`scripts/fire_art.gd` anchors the frames to grass, tree crowns and cabin faces. It mirrors the sheet to match the wind projected into the current view. The burn mask in `scripts/char.gdshaderinc` keeps scorch marks in world coordinates beneath water and snow. The shared light map ranks fire alongside other light sources.
+
+The host advances fire four times per second in `scripts/wildfire.gd`. A new ignition starts with a limited spread distance. Going across or against the wind costs more of that distance. At most 48 cells burn at once in one district. Active tiles and a byte grid of spent fuel travel with the world state. Older saves initialize both on first ignition.
+
 ## Winter scenery
 
 The offline Godot painter in `tools/bake_frost.gd` follows the highlights and exposed edges in each original branch and rock frame. Rebuild with `godot --headless --path . --script res://tools/bake_frost.gd`, then reimport the PNG files. Frost atlases in `art/valley` and `art/overlook` share the original cell dimensions and pivots. Trees change at different snow depths.

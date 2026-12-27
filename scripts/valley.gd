@@ -6,6 +6,7 @@ const Ground=preload("res://scripts/meadow.gdshader")
 const River=preload("res://scripts/stream.gdshader")
 const Surface=preload("res://scripts/lit_panel.gdshader")
 var floor_material
+var soot
 var radiance
 var sheets={}
 var frames={}
@@ -39,6 +40,7 @@ func ground(world,map,n):
 	for c in map.terrain: grid.set_pixelv(c,Color(map.terrain[c]/255.,0,0))
 	var m=ShaderMaterial.new()
 	m.shader=Ground
+	m.set_shader_parameter("soot",soot)
 	floor_material=m
 	m.set_shader_parameter("radiance",radiance)
 	m.set_shader_parameter("earth",tex("earth"))

@@ -32,10 +32,10 @@ func horizon(d):
 	if not d.fx.effects or d.view_mode==1: return
 	var w=Front.read(d.state)
 	var t=d.state.time
-	var cloudiness=maxf(maxf(w.rain,w.snow),w.fog)
+	var cloudiness=maxf(maxf(w.rain,w.snow),maxf(w.storm,w.fog))
 	if cloudiness<.015: return
 	var pan=d.look.angle()*768./PI
-	var sky=d.lighting.mist.lerp(Color("344469"),w.rain)
+	var sky=d.lighting.mist.lerp(Color("344469"),maxf(w.storm,w.rain))
 	d.box(0,0,640,164,Color(sky,cloudiness*.52))
 	for j in 4:
 		var col=sky.lightened(.16*j).lerp(ICE,d.lighting.flash)
@@ -58,7 +58,7 @@ func air(d,w):
 
 func shower(d,w,pan):
 	var t=d.state.time
-	var facing=d.look.orthogonal().x if d.spatial() and d.view_mode>1 else 1.
+	var facing=d.world3d.cam.global_transform.basis.x.x if d.spatial() else 1.
 	var wind=w.wind*facing
 	var power=maxf(w.rain,w.snow)
 	var freeze=w.snow>w.rain

@@ -4,6 +4,15 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Wildfire
+
+Run `godot --headless --path . --script res://tools/check_fire.gd` for wind direction, ignition, rain, suppression, damage, firebreaks, collapsed structures, old and new state handling and the fire budget.
+
+1. Shoot a fir with Ember. Cycle the four views. Verify the flames lean with the wind, orange minimap dots follow the fire and burned ground stays dark.
+2. Check fire against a timber wall, a stone wall and a bridge. After the bridge burns, verify that water still moves through the trench.
+3. Put a fire out with a melee sweep or a Frost round. During a storm, watch fire shrink while the contained campfire stays lit. Toggle **L** and check that active fire remains visible.
+4. On loopback compare the host and guest fire positions, health, ash and collapsed structures. Save during a burn and reload. Verify that damaged buildings retain their health and remaining fire duration.
+
 ## Weather and lightning
 
 Run `godot --headless --path . --script res://tools/check_weather.gd` to exercise weather timing, snow traction, fog range, precipitation, saved warnings, network snapshots and single-hit damage.

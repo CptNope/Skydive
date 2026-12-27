@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Hold the fire line
+
+![Wildfire spreading into a timber cabin at dusk](docs/images/wildfire.png)
+
+Watch the wind before firing Ember rounds near your settlement. A grass fire can reach the trees and then the roof. Dig a trench, put up a stone wall or use Frost to put the flames out. See the [wildfire guide](docs/PLAYING.md#wildfire).
+
 ## Survive the storm
 
 ![Winter settling over the riverside camp](docs/images/winter.png)

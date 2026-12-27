@@ -41,6 +41,8 @@ func _ready():
 	add_child(lighting)
 	overlook.material.set_shader_parameter("radiance",lighting.get_texture())
 	world3d.valley.radiance=lighting.get_texture()
+	overlook.material.set_shader_parameter("soot",fire_art.soot)
+	world3d.valley.soot=fire_art.soot
 	add_child(overlook)
 	add_child(world3d)
 	world3d.setup(art)
@@ -1338,6 +1340,7 @@ func _process(dt):
 		drop_markers()
 		if screen=="book" and book_tab==6 and (loot_id not in close_bags or state.players[local_id].hp<=0):
 			page("play")
+	fire_art.sync(self)
 	lighting.refresh(self)
 	overlook.refresh(self)
 	if spatial():

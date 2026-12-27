@@ -282,7 +282,7 @@ func landscape(game,p):
 				if offset!=Vector2.ZERO: tufts.append([c,k,map.pos(c)+offset])
 	for blade in tufts:
 		var c=blade[0]
-		if s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or game.Water.depth(s,c)>0: continue
+		if season.Fire.charred(s,c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or game.Water.depth(s,c)>0: continue
 		var v=blade[2]-p
 		if v.length_squared()>115600 or (view>=2 and v.dot(heading)< -100.): continue
 		var distance=cam.position.distance_to(point(blade[2],.4))
@@ -380,6 +380,7 @@ func refresh(game,mode,dir):
 	index=0
 	shade_count=0
 	landscape(game,p)
+	game.fire_art.spatial(game,self,p)
 	for c in lighting.torches:
 		var pos=map.pos(c)+Vector2(11,18)
 		if pos.distance_to(p)<530: torch(pos,1.1,c.x)

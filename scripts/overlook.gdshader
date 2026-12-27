@@ -11,6 +11,7 @@ uniform bool tempest;
 
 #include "res://scripts/illumination.gdshaderinc"
 #include "res://scripts/deposition.gdshaderinc"
+#include "res://scripts/char.gdshaderinc"
 void fragment(){
 	vec2 screen=UV*vec2(640.,360.);
 	vec2 world=(origin+(screen-vec2(320.,177.))/zoom+vec2(320.,177.))/32.;
@@ -25,6 +26,7 @@ void fragment(){
 	vec2 grid=vec2(3.,2.);
 	vec2 uv=(tile+fract(st))/grid;
 	vec3 soil=textureGrad(earth,uv,dFdx(st/grid),dFdy(st/grid)).rgb;
+	soil=scorch(soil,world);
 	vec3 color=soil;
 	if (info.b>=128.) {
 		float mask=mod(info.b,16.);

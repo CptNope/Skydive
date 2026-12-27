@@ -174,6 +174,9 @@ func update(game,dt):
 		var dawn=smoothstep(124.,158.,phase)*(1.-smoothstep(168.,189.,phase))
 		var dusk=smoothstep(24.,49.,phase)*(1.-smoothstep(52.,76.,phase))
 		var fire=0.
+		for c in s.get("fires",{}):
+			var loud=1.-smoothstep(16.,290.,listener.distance_to(game.map.pos(c)))
+			fire=minf(1.65,fire+loud*.84*s.fires[c][2]/24.)
 		for c in s.builds:
 			if s.builds[c][0]==4:
 				fire=maxf(fire,1.-smoothstep(20.,208.,listener.distance_to(game.map.pos(c))))

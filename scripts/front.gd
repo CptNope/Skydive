@@ -19,6 +19,9 @@ static func read(s):
 	var rain=band(t+drift,53.,63.,111.,121.)
 	var storm=band(t,68.,76.,101.+drift,112.)
 	rain*=.65+.35*storm
+	# Some districts see a dry electrical front before the rain catches up.
+	var dry=key%3==0 and t>=41. and t<52. and s.get("event",{}).is_empty()
+	if dry: storm=maxf(storm,band(t,41.,44.,49.,52.)*.86)
 	var snow=band(t-drift,121.,131.,149.,164.)
 	var pack=band(t-drift,125.,144.,157.,181.)
 	var melt=band(t-drift,157.,163.,175.,181.)
@@ -29,8 +32,11 @@ static func read(s):
 		fog*=.3
 		snow=0.
 	var gust=sin(s.time*.78+key)+.5*sin(s.time*1.8)
-	var wind=(.46+.27*gust+.65*storm)*(-1. if key%2 else 1.)
-	return {"phase":t,"night":night,"fog":fog,"rain":rain,"storm":storm,"snow":snow,"pack":pack,"melt":melt,"wind":wind}
+	# The prevailing wind reverses near dusk and shifts back as the
+	# storm passes. The quiet intervals keep the rain and snow continuous.
+	var reversal=band(t,32.+drift,40.+drift,114.,119.)
+	var wind=(1.-2.*reversal)*(.46+.27*gust+.65*storm)*(-1. if key%2 else 1.)
+	return {"phase":t,"night":night,"fog":fog,"rain":rain,"storm":storm,"snow":snow,"pack":pack,"melt":melt,"wind":wind,"dry":dry}
 
 static func label(w,otherwise):
 	if w.storm>.45: return "STORM"
@@ -51,6 +57,7 @@ static func exposed(s,pos):
 
 static func strike(r):
 	var s=r.state
+	r.Fire.ignite(r,r.map.cell(s.bolt.pos))
 	for p in s.players.values():
 		if exposed(s,p.pos): r.hurt(p,12)
 	for id in s.mobs.keys():
@@ -69,7 +76,9 @@ static func lightning(r,w):
 		return
 	if w.storm<.57: return
 	var tick=floori(s.time)
-	if posmod(tick+posmod(s.seed,INTERVAL),INTERVAL)!=0: return
+	if w.get("dry",false):
+		if floori(w.phase)!=44: return
+	elif posmod(tick+posmod(s.seed,INTERVAL),INTERVAL)!=0: return
 	var party=[]
 	for p in s.players.values():
 		if p.hp>0: party.append(p)
@@ -80,6 +89,7 @@ static func lightning(r,w):
 		var offset=Vector2.from_angle(n*2.4+s.seed%628*.01+i*.71)*(68.+(n+i*13)%49)
 		var cell=r.map.cell(center+offset)
 		if not r.map.terrain.has(cell) or r.map.blocked.has(cell): continue
+		if w.get("dry",false) and i<10 and r.Fire.fuel(r,cell)==0: continue
 		s.bolt={"pos":r.map.pos(cell),"at":s.time+WARNING,"spent":false}
 		break
 

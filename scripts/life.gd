@@ -215,6 +215,7 @@ func update(r,dt):
 						if b.rounds>=3:
 							b.rounds=0
 							a.mag=[s.time+.27,clampf(b.fire-.3,.15,.90)]
+						r.Fire.shot(r,a.pos,target.pos,gun[2])
 						r.cue("gun",a.pos,gun[0])
 				else: r.cue("npc",a.pos,1.38)
 				if k==5 or best>=26: s.shots.append([a.pos,target.pos,s.time,tint])

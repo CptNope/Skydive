@@ -1,4 +1,5 @@
 extends Node2D
+var fire_art=preload("res://scripts/fire_art.gd").new()
 var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
 var canopy=preload("res://scripts/canopy.gd").new()
@@ -365,7 +366,9 @@ func ground():
 			if not map.terrain.has(cell): continue
 			var p = map.pos(cell)-camera
 			var k = map.terrain[cell]
-			if map.scars.has(cell):
+			if state.has("fires") and state.fires.has(cell):
+				items.append([p+Vector2(0,6),"wildfire",state.fires[cell],cell])
+			if map.scars.has(cell) and not fire_art.Fire.charred(state,cell):
 				draw_texture_rect(canopy.tex("rubble"),Rect2(p-Vector2(16,16),Vector2(32,32)),false)
 			var wet=river.present(state,cell)
 			if k<3 and not wet:
@@ -416,6 +419,9 @@ func ground():
 	for item in items:
 		var p = item[0]
 		var key = item[1]
+		if key=="wildfire":
+			fire_art.flat(self,item[3],p-Vector2(0,6),item[2])
+			continue
 		if key=="fragments":
 			draw_texture(item[2][1],p-Vector2(item[2][2]))
 			continue
@@ -629,6 +635,9 @@ func district(p):
 	for c in map.terrain:
 		if map.terrain[c] in [3,4]:
 			box(559+c.x*1.37,14+c.y*1.37,2,2,Color("846751"))
+	for c in state.get("fires",{}):
+		var glow=Color("ffba45") if fx.effects and posmod(int(state.time*5.)+c.x+c.y,3)==0 else Color("ff5334")
+		box(558+c.x*1.37,13+c.y*1.37,3,3,glow)
 	box(590,44,5,5,MINT)
 	for c in map.targets:
 		if state.loot.get(c,-1)==0:
@@ -964,6 +973,7 @@ func _draw():
 		hud()
 		if screen=="play":
 			fx.status(self)
+			fire_art.status(self)
 			recent_items(state.players[local_id])
 			job_list(state.players[local_id])
 			if pads.device==2: pads.draw_play(self,state.players[local_id])

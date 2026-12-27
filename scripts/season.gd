@@ -20,6 +20,8 @@ var moving=true
 var now=0.
 var storm=false
 var blanket=0.
+var breeze=0.
+const Fire=preload("res://scripts/wildfire.gd")
 var wind=0
 var flow=0
 var world_seed=0
@@ -29,6 +31,7 @@ func sync(s,enabled,finish=0.):
 	now=s.time+finish
 	world_seed=s.seed
 	var front=Sound.Front.read(s)
+	breeze=front.wind
 	blanket=front.pack if enabled else 0.
 	storm=enabled and maxf(front.rain,front.snow)>.46
 	# The front of a gust travels across the map. Gusts peak in bad weather.
@@ -59,7 +62,7 @@ func grass(c,k,close_up=false):
 
 func tuft(map,s,c,k):
 	if k>2 or map.scars.has(c) or map.objects.has(c): return Vector2.ZERO
-	if s!=null and (s.builds.has(c) or s.plots.has(c) or s.loot.has(c)): return Vector2.ZERO
+	if s!=null and (Fire.charred(s,c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c)): return Vector2.ZERO
 	var n=hash(Vector3i(c.x,c.y,world_seed))
 	if posmod(n,10)>[3,5,2][k]: return Vector2.ZERO
 	return Vector2(posmod(n/13,13)-6,posmod(n/37,14)-6)

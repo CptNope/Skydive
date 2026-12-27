@@ -236,6 +236,13 @@ func refresh(g):
 	if enabled:
 		if flash>.015: offer(s.bolt.pos/32.,6.2,2.7,Color("aadfff"),flash*4.6,FLASH,15.)
 		bursts(s)
+		for c in s.get("fires",{}):
+			var b=s.fires[c]
+			var pos=Vector2(c)+Vector2(.5,.5)
+			var size=.67 if b[0]==1 else (1.36 if b[0]==3 else 1.)
+			var pulse=flicker(c.x*2.+c.y)
+			var energy=(.96+.61*night)*size*pulse*b[2]/24.
+			offer(pos,3.2*size*pulse,.86*size,Color("ff6b24"),energy,HEARTH,2.15)
 		carried(g,s)
 		fixed_lights()
 		for i in sources.size():

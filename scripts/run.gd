@@ -1,6 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Water=preload("res://scripts/water.gd")
+const Fire=preload("res://scripts/wildfire.gd")
 const Front=preload("res://scripts/front.gd")
 var sky=Front.read({"time":0.})
 var hydrology=Water.new()
@@ -263,6 +264,7 @@ func fight(p,melee):
 		p.delay=0.46
 		Action.mark(p,state.time,34,.42,p.aim)
 		p.swing=0.19
+		if Fire.douse(self,p.pos+p.aim*23.,33.)>0: message(p,"SMOTHERED")
 	else:
 		if g[3]!=4 or rng.randf()>0.2: p.clip-=1
 		p.delay=p.stats[1]*(0.68 if p.haste>0 else 1.)
@@ -287,6 +289,9 @@ func fight(p,melee):
 					reach=dist
 					hits=[[id,group]]
 		if not melee:
+			var contact=p.pos+dir*reach
+			if not hits.is_empty(): contact=state[hits[0][1]][hits[0][0]].pos
+			Fire.shot(self,p.pos,contact,g[2])
 			state.shots.append([p.pos,p.pos+dir*reach,state.time,Gear.TINT[g[2]]])
 		if hits.is_empty() and reach<max_range:
 			strike_cell(map.cell(impact),2. if melee else p.stats[0],false,null,p)
@@ -308,6 +313,7 @@ func fight(p,melee):
 							var a=state.mobs[other]
 							if a.pos.distance_to(z.pos)<(90 if g[2]==3 else 48):
 								state.shots.append([z.pos,a.pos,state.time,Gear.TINT[g[2]]])
+								Fire.shot(self,z.pos,a.pos,g[2])
 								zap(other,power*0.66,p)
 								if g[2]==3: break
 					4: p.hp=mini(100,p.hp+1)
@@ -649,13 +655,14 @@ func ranged_infected(id,z,victim,best):
 		z.rounds=0
 		z.mag=[state.time+.30,1.05]
 	state.shots.append([z.pos,victim.pos,state.time,Gear.TINT[gun[2]]])
+	Fire.shot(self,z.pos,victim.pos,gun[2])
 	cue("gun",z.pos,gun[0])
 	hurt(victim,4)
 
 func mob_tick(id,z,dt):
 	z.ice=maxf(0,z.ice-dt)
 	if z.burn>0:
-		z.burn-=dt
+		z.burn-=dt*(1.+sky.rain*4.)
 		z.hp-=dt*1.3
 		if z.hp<=0:
 			zap(id,1.,null)
@@ -755,6 +762,7 @@ func tick(dt):
 	sky=Front.read(state)
 	Front.lightning(self,sky)
 	hydrology.advance(state,map,dt)
+	Fire.advance(self,sky,dt)
 	Breaks.prune(state)
 	if state.has("falls"):
 		while not state.falls.is_empty() and state.time-state.falls[0].down_at>=Action.LINGER: state.falls.pop_front()

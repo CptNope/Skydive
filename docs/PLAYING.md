@@ -86,7 +86,7 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | --- | --- |
 | WASD, Shift | Move and sprint |
 | Mouse, left button | Aim and fire. Hold to keep firing. |
-| Right button or Space | Sweep nearby targets with a melee strike, including when out of ammunition |
+| Right button or Space | Sweep nearby targets or smother nearby flames without spending ammunition |
 | Ctrl or T | Dodge along movement input or, when stationary, in the aim direction. Use T in a browser |
 | R | Reload. An empty magazine also triggers reload if you have reserve rounds. |
 | Q | Spend a medkit for up to 55 HP |
@@ -193,6 +193,24 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 ![The large field kit with a gun selected and buttons to equip, keep or scrap it](images/large-kit.png)
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
+
+## Wildfire
+
+An orange dot on the minimap means a tile is burning. **WIND E** means fire travels more readily toward the right side of the north-up map. **WIND W** means the opposite. Look at the map when you rotate the camera. **BURN** means you are standing in fire. Move off the tile immediately.
+
+| Source | Effect |
+|---|---|
+| Ember and Blast | Ignite flammable ground or structures at impact. Even a missed shot can start a fire at the end of its path. |
+| Arc | Can ignite trees, cabins and wooden construction, including at a chained hit. |
+| Lightning | Some days bring dry lightning before the rain. A strike during a downpour can still light a tile briefly. |
+| Frost | Shoot toward the flames. Frost extinguishes a patch around the first fire in its path or around the impact. |
+| Melee | Face a small fire and swing to smother nearby flames. Use **right-click** or **Space** in play, **LT** on controller or **HIT** on touch. |
+
+The same elemental rules apply to ranged NPCs and armed infected. Fire hurts survivors, infected, wildlife and faction members. Torches and ordinary campfires stay contained.
+
+![Wind carrying fire along the grass beside a channel](images/fireline.png)
+
+Protect your settlement with [firebreaks](FIELDCRAFT.md#firebreaks). Rain cools burning tiles over time. Floodwater puts out fires on the ground, but wooden bridges can burn above it. A scorched patch of grass cannot reignite unless you add fresh fuel, such as a crop or a wooden floor. Turning down effects with **L** leaves static flames and map warnings visible.
 
 ## Weather and lightning
 
