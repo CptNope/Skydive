@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Close-up actors
+
+After import, run `godot --headless --path . --script res://tools/check_near.gd`. The [close-up check](../tools/check_near.gd) covers the nine resources, 2,040 poses, image boundaries, changed equipment, frame reuse, the cache limit and the regular sprites.
+
+In first person, approach from the front, side and rear. Watch a faction member harvest, fight and pick up a better item. Check the feet while backing away past eight tiles. On loopback, compare the same kit and action frame from the same direction. Verify the drops after the fall.
+
 ## First-person art
 
 Run `godot --headless --path . --script res://tools/check_first_person.gd` after import. The [first-person checks](../tools/check_first_person.gd) compare all 64 frame and mod pairings, sample crosshair clearance, step through 120 action cells, change equipment, switch the infected detail layer and check both grass grids.

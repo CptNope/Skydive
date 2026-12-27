@@ -6,6 +6,38 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Close encounters
+
+Press **V** until **FIRST PERSON** appears. Move within eight tiles of a character or animal to see the detailed poses. At greater distances the game uses the regular sheets. Foot placement, collision, attack timing, damage and loot stay the same.
+
+![Walker, Runner and Brute in first person](images/close-infected.png)
+
+The new sprites use 256 × 224 cells. Each character has a front view, a right-facing profile that can be mirrored, and a rear view. The game draws the near sprites at half the pixel scale of the regular 128 × 112 cells. The foot anchor is (128, 164) for characters and (128, 188) for wildlife.
+
+| Subjects | Cells per direction | Poses across all views |
+| --- | --- | --- |
+| Warden, Grower, Raider | 120 | 1,080 |
+| Walker, Runner, Brute, Cinderhorn | 48 | 576 |
+| Deer and boar | 64 | 384 |
+
+![Three factions using tools in first person](images/close-field.png)
+
+The [body](../scripts/near_body.gd) and [face](../scripts/near_faces.gd) painters use the same joints as the regular action sheets. A foreground layer lets arms overlap chest armor. The [equipment renderer](../scripts/near_cast.gd) reads the current kit, including anything an NPC has just scavenged. It caches up to 128 finished frames and 160 rotated weapon images. [Wildlife](../scripts/near_fauna.gd) has its own leg, ear, snout and tail motion.
+
+![A boar turns toward the player as the deer raises its head](images/close-wild.png)
+
+### Export all nine subjects
+
+Import the project with Godot 4.4.1. Run the [exporter](../tools/export_near.gd) from the project folder to make 27 transparent PNG sheets with sample equipment. Choose a folder by appending `-- "C:/path/to/folder"`. The default is `user://closeups`.
+
+```sh
+godot --headless --path . --script res://tools/export_near.gd
+```
+
+Slice each sheet into eight columns. Read left to right, then top to bottom, starting at zero. Characters use idle 0–3, walk 4–11, run 12–19, fire 20–25, reload 26–33, melee 34–39 and fall 40–47. NPCs continue with nine fieldwork clips, each eight frames, from 48 to 119. Infected firearm poses follow the armed infected rules. Animals have eight frames each for idle, forage, walk, flee, alert, rush, hurt and fall.
+
+After changing the drawing code, rebuild the nine [compressed resources](../art/near/) with `godot --headless --path . --script res://tools/bake_near.gd`. To rebuild just the animals, append `-- 7 8`. Each resource stores independently compressed RGBA frames so the game can read a single pose at a time.
+
 ## First-person sprites
 
 Press **V** until **FIRST PERSON** appears. Equip gear with **K**. Try changing a mod or element at the workbench. The barrels, sights, receiver, lit element symbol and rarity pips come from the equipped item. The armor cuff follows the chest slot. The glove uses your skin, fabric and accent palettes.

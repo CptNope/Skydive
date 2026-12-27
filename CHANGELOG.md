@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Close encounters
+
+- Wardens, Growers, Raiders, Walkers, Runners, Brutes, Cinderhorn, deer and boars have new close-up art in first person. All nine have front, profile and rear poses.
+- Live equipment follows the shoulders, hands and boots. Facial expressions, claws, jaws, scarves, ears and tails animate with the existing action clock.
+- The [close-up sprite guide](docs/SPRITES.md#close-encounters) explains how to rebuild the art and export all 2,040 poses.
+
 ## First-person sprites
 
 - All eight weapon families have new first-person pixel art. Your maker, mod, element and rarity change the hardware. The support glove and cuff reflect your character and chest piece.

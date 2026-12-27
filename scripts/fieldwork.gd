@@ -104,10 +104,10 @@ func part(dawn,key,n,w,h,scale):
 	return art[id]
 
 # The enlarged first-person pass uses the same contact points as the world rig.
-func paint(ink,p,view,f,dawn,first=false):
+func paint(ink,p,view,f,dawn,first=false,close_up=false):
 	var task=(f-FIRST)/8
 	var i=f%8
-	var scale=2 if first else 1
+	var scale=2 if first or close_up else 1
 	var offset=Vector2i(-17,19) if first else Vector2i.ZERO
 	var at=p.wrists[0]*scale+offset
 	var floor_at=Vector2i(34 if view==1 else 29,0)*scale+offset
@@ -166,7 +166,7 @@ func paint(ink,p,view,f,dawn,first=false):
 	else:
 		var load_at=(at+p.wrists[1]*scale+offset)/2
 		ink.stamp(part(dawn,"trade",7 if task==TIMBER else 8,33,23,scale),load_at,Vector2i(16,19)*scale,turn)
-	if not first:
+	if not first and not close_up:
 		ink.hand(at,false)
 		if task>=TIMBER or (view==1 and task in [CHOP,MINE]): ink.hand(p.wrists[1],true)
 	return at

@@ -440,8 +440,12 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	var forward=aim.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
 	var angle=Sprites.facing(forward)
 	var f=game.motion_frame(a,group,id)
-	var texture=game.motion.texture(a,group,angle,f,mode==2)
+	# Keep nearby sprites exactly the same size in world units. Skip
+	# decoding actors completely behind the first-person camera.
+	var close_up=mode==2 and group!="players" and pos.distance_squared_to(focus)<=256.*256.
+	if close_up and (pos-focus).dot(dir)< -64.: return
+	var texture=game.motion.texture(a,group,angle,f,close_up)
 	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
 	var pivot=game.Wildlife.PIVOT if group=="life" and a.kind in [3,4] else game.Poses.PIVOT
 	var lift=(pivot.y-game.Poses.HEIGHT*.5)/64.
-	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,.5*factor)
+	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,(.25 if close_up else .5)*factor)

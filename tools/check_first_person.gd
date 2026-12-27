@@ -54,7 +54,7 @@ func _initialize():
 			for f in [0,8,20,29,36,44]:
 				var world=m.texture(z,"mobs",view,f)
 				var close=m.texture(z,"mobs",view,f,true)
-				check((world==close)==(view==2 or f>=40),"Expression cache")
+				check(world!=close and close.get_size()==world.get_size()*2,"First-person grid")
 	var season=Season.new()
 	for n in 16:
 		season.wind=n
