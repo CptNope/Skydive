@@ -39,6 +39,7 @@ func _initialize():
 	g.set_physics_process(false)
 	g.guide.on=false
 	await screens()
+	fullscreen()
 	await keys()
 	wording()
 	files()
@@ -49,6 +50,23 @@ func _initialize():
 	DirAccess.remove_absolute(Vault.root)
 	print("Settings failures ",errors)
 	quit(1 if errors else 0)
+
+# F11 and Alt+Enter work on every screen and are remembered. Plain Enter is untouched.
+func fullscreen():
+	for name in ["menu","settings","pause"]:
+		g.page(name)
+		press(KEY_F11)
+		check(g.prefs.full and g.screen==name and Settings.new().full,"Full screen from "+name)
+		var e=InputEventKey.new()
+		e.keycode=KEY_ENTER
+		e.alt_pressed=true
+		e.pressed=true
+		g._input(e)
+		check(not g.prefs.full and g.screen==name and not Settings.new().full,"Window again from "+name)
+		e.echo=true
+		g._input(e)
+		check(not g.prefs.full,"Holding the key does nothing more")
+	g.page("menu")
 
 func screens():
 	g.page("menu")

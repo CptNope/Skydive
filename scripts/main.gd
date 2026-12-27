@@ -49,6 +49,7 @@ func _ready():
 	# Phones start with touch wording. Anything else switches at the first touch.
 	if ["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k)): pads.device=2
 	prefs.apply(self)
+	if prefs.full and not web: prefs.show_full()
 	player_token=read_token()
 	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
@@ -1160,6 +1161,11 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 	if run and ready_ids.has(id): run.build(id,cell,index,remove)
 
 func _input(event):
+	if not web and prefs.wants_full(event):
+		prefs.full=not prefs.full
+		prefs.show_full()
+		prefs.store()
+		return
 	if pads.handle(self,event): return
 	if screen in ["settings","keys","pads"]:
 		settings_input(event)

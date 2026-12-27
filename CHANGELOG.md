@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Windows, Linux and macOS downloads
+
+- [Downloads for all three systems](https://cptnope.itch.io/skydive) sit beside the browser version on itch.io. No Godot install is needed. Desktop and browser players can share online rooms.
+- Press **F11** or **Alt + Enter** for full screen. The game remembers your choice.
+- [One script](tools/build_desktop.sh) builds all three from Linux. [A workflow](.github/workflows/desktop.yml) starts each download on its own system before it ships. See [setup](docs/SETUP.md#download-and-play).
+
 ## Rivers and irrigation
 
 - Water travels between tiles, backs up at barriers, spreads over low ground and recedes after shutoff. The host saves and shares depth, flow, springs and the channels under dams.

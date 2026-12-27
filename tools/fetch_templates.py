@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch only the web export template from Godot's 1.2 GB template archive.
+"""Fetch single export templates from Godot's 1.2 GB template archive.
 
-Reads the ZIP directory with HTTP range requests, so about 10 MB is downloaded.
-Usage: fetch_templates.py <version> <destination folder>
+Reads the ZIP directory with HTTP range requests, so only the files asked for are downloaded.
+The default is the web template, about 10 MB.
+Usage: fetch_templates.py <version> <destination folder> [file ...]
 """
 import io
 import os
@@ -10,7 +11,7 @@ import sys
 import urllib.request
 import zipfile
 
-WANTED = ["web_nothreads_release.zip", "version.txt"]
+WANTED = ["web_nothreads_release.zip"]
 
 
 class Remote(io.RawIOBase):
@@ -54,7 +55,7 @@ base = "https://github.com/godotengine/godot/releases/download"
 url = f"{base}/{version}-stable/Godot_v{version}-stable_export_templates.tpz"
 os.makedirs(folder, exist_ok=True)
 with zipfile.ZipFile(io.BufferedReader(Remote(url), 4 << 20)) as archive:
-    for name in WANTED:
+    for name in (sys.argv[3:] or WANTED) + ["version.txt"]:
         with open(os.path.join(folder, name), "wb") as out:
             out.write(archive.read("templates/" + name))
 print("Templates ready in", folder)

@@ -1,0 +1,79 @@
+name: Desktop downloads
+
+on:
+  pull_request:
+    paths: [export_presets.cfg, project.godot, tools/build_desktop.sh, tools/fetch_templates.py, tools/skydive.ico, .github/workflows/desktop.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows, Linux and macOS
+        run: tools/build_desktop.sh > build.log 2>&1 || { tail -60 build.log; exit 1; }
+      - run: tail -3 build.log && (cd build/desktop && sha256sum *)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: build/desktop
+          compression-level: 0
+
+  # Start the real download on its own system, play for a few seconds and keep a picture.
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, system: windows, game: Skydive/Skydive.exe }
+          - { os: ubuntu-latest, system: linux, game: Skydive/Skydive.x86_64 }
+          - { os: macos-latest, system: macos, game: Skydive.app/Contents/MacOS/Skydive }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+      - name: Unpack
+        run: |
+          case ${{ matrix.system }} in
+            macos) ditto -x -k skydive-macos.zip . && codesign --verify --deep --strict --verbose=2 Skydive.app && lipo -archs Skydive.app/Contents/MacOS/Skydive ;;
+            windows) powershell -Command "Expand-Archive skydive-windows.zip ." ;;
+            linux) unzip -q skydive-linux.zip ;;
+          esac
+          ls -la "${{ matrix.game }}"
+      - name: Play without a screen
+        run: |
+          "./${{ matrix.game }}" --headless --fixed-fps 60 --quit-after 1800 --log-file "$PWD/headless.log" -- --solo --seed=47310
+          cat headless.log
+          ! grep -E "SCRIPT ERROR|Parse Error" headless.log
+      - name: Play with a screen
+        if: matrix.system != 'windows'
+        run: |
+          if [ ${{ matrix.system }} = linux ]; then
+            sudo apt-get update -qq && sudo apt-get install -yqq xvfb imagemagick x11-apps >/dev/null
+            Xvfb :7 -screen 0 1280x720x24 & export DISPLAY=:7
+            sleep 2
+          fi
+          "./${{ matrix.game }}" --log-file "$PWD/screen.log" -- --solo --seed=47310 &
+          game=$!
+          sleep 25
+          if [ ${{ matrix.system }} = linux ]; then import -window root screen.png; else screencapture -x screen.png; fi
+          kill -0 $game
+          kill $game || true
+          cat screen.log
+          ! grep -E "SCRIPT ERROR|Parse Error" screen.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: started-on-${{ matrix.system }}
+          path: |
+            *.log
+            screen.png
+          if-no-files-found: ignore
