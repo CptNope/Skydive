@@ -41,6 +41,7 @@ static func draw(g):
 		"settings": settings(g)
 		"keys","pads": keys(g)
 		"end": ending(g)
+		"board": board(g)
 		_: pause(g)
 
 static func title(g):
@@ -51,6 +52,34 @@ static func title(g):
 	else:
 		var past=g.daily_hint() if titles[clampi(g.selected,0,titles.size()-1)]=="DAILY CHALLENGE" else g.records.summary()
 		for i in past.size(): text(g,628-12*past[i].length(),318+i*19,past[i],g.GOLD if i else g.IVORY)
+
+static func board(g):
+	var b=g.board
+	sheet(g,"DAILY "+g.Daily.day(b.date))
+	var count="%d POSTED  %d ESCAPED"%[b.total,b.escaped] if b.total>0 else g.records.daily_note(b.date)
+	text(g,628-count.length()*12,14,count,g.DIM)
+	for i in b.rows.size(): board_row(g,b.rows[i],36+i*20)
+	if not b.mine.is_empty() and b.mine[0]>b.TOP: board_row(g,b.mine,238)
+	text(g,12,261,b.hint(),g.IVORY)
+	# The first buttons share a row. Your name and the way back sit below them.
+	var items=b.items()
+	var top=items.size()-2
+	var x=8
+	for i in top:
+		var w=632-x if i==top-1 else items[i].length()*12+26
+		button(g,x,280,w,39,items[i])
+		x+=w+4
+	button(g,8,319,440,39,items[top])
+	button(g,452,319,180,39,items[top+1])
+
+static func board_row(g,row,y):
+	g.box(8,y-2,624,19,Color("28413f") if row[5] else Color("1d2133"))
+	var c=g.MINT if row[5] else g.IVORY
+	text(g,12,y,str(row[0]),g.GOLD if row[0]<=3 else g.DIM)
+	text(g,12+maxi(36,12*str(row[0]).length()+12),y,g.Board.called(row[1]),c)
+	text(g,326,y,g.Board.HOW[row[2]],g.DIM if row[2]==0 else g.GOLD)
+	text(g,404,y,Vault.clock(row[3]),c)
+	text(g,628-12*str(row[4]).length(),y,str(row[4]),g.DIM)
 
 static func ending(g):
 	if g.ended.is_empty(): g.ended=g.records.report(g.state,g.state.players[g.local_id])

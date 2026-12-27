@@ -322,6 +322,46 @@ func another_night():
 	host.relay=relay
 	print("Opened a solo run to a friend and survived an unreachable service")
 
+# A real daily run, from its start stamp to a place on the board.
+func board():
+	var game=games[0]
+	var b=game.board
+	var day=b.Daily.today()
+	game.reset_net()
+	game.page("menu")
+	game.play_daily(day)
+	var first=game.state
+	check(await until(func():return first.has("ticket")),"No start stamp")
+	game.state.time=5.
+	game.state.players[1].kills=4
+	game.state.result="SIGNAL LOST"
+	check(await until(func():return game.screen=="end"),"The daily did not end")
+	game.open_board(day)
+	check(await until(func():return not b.waiting) and b.note=="" and b.open,"Reading: %s"%b.note)
+	check(b.can_post(),"Cannot post: %s"%[b.best])
+	b.press(1)
+	check(await until(func():return not b.waiting) and b.best.sent==b.name_id,"Posting: %s"%b.note)
+	check(not b.mine.is_empty() and b.mine.slice(1)==[b.name_id,0,5,4,1] and b.items()[1]=="POSTED","My place: %s"%[b.mine])
+	var had=b.total
+	b.rename(1)
+	b.press(1)
+	check(await until(func():return not b.waiting) and b.mine[1]==b.name_id and b.total==had,"A new name made a second entry: %s"%[b.mine])
+	b.press(2)
+	check(await until(func():return not b.waiting) and b.note=="" and b.total==0 and b.date==b.Daily.before(day),"Yesterday: %s"%b.note)
+	b.best={"date":day,"route":2,"time":46,"kills":0,"ticket":first.ticket,"sent":-1}
+	b.show_day(day)
+	check(await until(func():return not b.waiting),"Reading again")
+	b.post()
+	check(await until(func():return not b.waiting) and b.best.sent==-1 and b.note!="","An impossible escape was accepted")
+	game.relay="ws://127.0.0.1:1"
+	b.show_day(day)
+	check(await until(func():return not b.waiting,15.) and b.note==b.AWAY,"No service: %s"%b.note)
+	game.play_daily(day)
+	for i in 30: await physics_frame
+	check(game.screen=="play" and not game.state.has("ticket"),"The daily needs the service")
+	game.relay=relay
+	print("Posted a daily result and played on without a service")
+
 func _initialize():
 	relay=OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() else "ws://127.0.0.1:8787"
 	Vault.root="user://online-check-%d/"%OS.get_process_id()
@@ -329,6 +369,7 @@ func _initialize():
 	await process_frame
 	await play()
 	if not errors: await another_night()
+	if not errors: await board()
 	for game in games:
 		game.mixer.silence()
 		game.reset_net()
@@ -337,7 +378,7 @@ func _initialize():
 	for game in games: game.queue_free()
 	for i in 3: await process_frame
 	for i in 4: Vault.erase(Vault.path(i))
-	for name in ["guide.cfg","records.cfg"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root+name))
+	for name in ["guide.cfg","records.cfg","board.cfg"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root+name))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Vault.root))
 	print("Online failures ",errors)
 	quit(1 if errors else 0)

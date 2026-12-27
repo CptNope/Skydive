@@ -111,6 +111,9 @@ func trip():
 	g.selected=g.title_items().find("DAILY CHALLENGE")
 	check(g.daily_hint()[0]==Daily.day(today)+"  NOT PLAYED YET","Hint: %s"%[g.daily_hint()])
 	press(KEY_ENTER)
+	check(g.screen=="board" and g.board.items()[0]=="PLAY","The daily page did not open")
+	await draw()
+	press(KEY_ENTER)
 	check(g.screen=="play" and g.state.seed==Daily.seed_of(today) and g.state.daily==today and g.run_name=="DAILY "+Daily.day(today),"The daily did not start")
 	press(KEY_ESCAPE)
 	check(not "INVITE FRIENDS" in g.menu_items() and "SAVE RUN" in g.menu_items(),"Pause menu: %s"%[g.menu_items()])
@@ -123,7 +126,7 @@ func trip():
 	g._physics_process(.05)
 	g.elapsed+=1.
 	await draw()
-	check(g.screen=="end" and g.menu_items()==["TRY AGAIN","COPY RESULT","MAIN MENU"] and g.records.days[today][0]==1,"End of a daily")
+	check(g.screen=="end" and g.menu_items()==["TRY AGAIN","COPY RESULT","LEADERBOARD","MAIN MENU"] and g.records.days[today][0]==1,"End of a daily")
 	g.choose(1)
 	check(g.screen=="end" and g.copied in ["COPIED","COPY FAILED"] and g.ended.share.begins_with("Skydive daily, "),"Copy: %s"%g.copied)
 	g.choose(0)
@@ -156,6 +159,7 @@ func _initialize():
 	results()
 	sharing()
 	g=load("res://Main.tscn").instantiate()
+	g.board.off=true
 	root.add_child(g)
 	await process_frame
 	g.set_process(false)
@@ -165,7 +169,7 @@ func _initialize():
 	g.page("menu")
 	g.reset_net()
 	for i in 4: Vault.erase(Vault.path(i))
-	for name in ["settings.cfg","guide.cfg","records.cfg"]: DirAccess.remove_absolute(Vault.root+name)
+	for name in ["settings.cfg","guide.cfg","records.cfg","board.cfg"]: DirAccess.remove_absolute(Vault.root+name)
 	DirAccess.remove_absolute(Vault.root)
 	print("Daily failures ",errors)
 	quit(1 if errors else 0)

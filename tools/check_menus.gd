@@ -48,6 +48,7 @@ func _initialize():
 	Vault.root="user://menus-check/"
 	DirAccess.make_dir_recursive_absolute(Vault.root)
 	g=load("res://Main.tscn").instantiate()
+	g.board.off=true
 	root.add_child(g)
 	await process_frame
 	g.set_process(false)
@@ -67,7 +68,7 @@ func _initialize():
 	g.page("menu")
 	g.reset_net()
 	for i in 4: Vault.erase(Vault.path(i))
-	for name in ["settings.cfg","guide.cfg","records.cfg"]: DirAccess.remove_absolute(Vault.root+name)
+	for name in ["settings.cfg","guide.cfg","records.cfg","board.cfg"]: DirAccess.remove_absolute(Vault.root+name)
 	DirAccess.remove_absolute(Vault.root)
 	print("Checked %d large screens. Menu failures %d"%[seen,errors])
 	quit(1 if errors else 0)
@@ -90,6 +91,7 @@ func titles(who):
 		await draw()
 		inspect("daily hint, "+who)
 	g.records.days.clear()
+	await boards(who)
 	g.page("settings")
 	for i in 8:
 		g.selected=i
@@ -97,6 +99,35 @@ func titles(who):
 		inspect("settings row %d, %s"%[i,who])
 	g.open_saves()
 	await menu("empty saves, "+who)
+
+# Empty and full boards, the widest rows, every message and every button.
+func boards(who):
+	var b=g.board
+	var today=g.Daily.today()
+	var wide=b.FIRST.find("MIDNIGHT")*24+b.SECOND.find("LOOKOUT")
+	b.name_id=wide
+	for full in [false,true]:
+		g.open_board(today)
+		if full:
+			g.records.days[today]=[99,true,35999]
+			b.best={"date":today,"route":2,"time":80000,"kills":99999,"ticket":"t","sent":-1}
+			for i in 10: b.rows.append([i+1,wide,i%3,86400,86430,0])
+			b.mine=[1000,wide,2,86400,86430,1]
+			b.total=1000
+			b.escaped=1000
+		for sent in [-1,wide,5]:
+			if full: b.best.sent=sent
+			for i in b.items().size():
+				g.selected=i
+				await menu("board, "+who)
+		g.selected=0
+		for text in b.SAID.values()+[b.AWAY,"POSTED. YOU ARE NUMBER 1000 OF 1000."]:
+			b.note=text
+			await menu("board with a message, "+who)
+		b.open=false
+		await menu("finished day, "+who)
+	b.best={}
+	g.records.days.clear()
 
 func run_menus():
 	for device in 3:
@@ -121,6 +152,16 @@ func run_menus():
 				await menu("end, "+kind)
 			g.state.result=""
 		g.mode="SOLO"
+		g.state.daily="2026-12-25"
+		g.state.result="DROVE OUT"
+		g.page("end")
+		g.copied="COPY FAILED"
+		for shown in [0.,INF]:
+			g.copied_until=shown
+			await menu("end of a daily")
+		g.copied_until=0.
+		g.state.erase("daily")
+		g.state.result=""
 		g.room_code=""
 		for i in 3:
 			g.run_slot=i+1

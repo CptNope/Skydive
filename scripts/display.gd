@@ -79,6 +79,8 @@ var prefs=Settings.new()
 const Records=preload("res://scripts/records.gd")
 var records=Records.new()
 const Daily=preload("res://scripts/daily.gd")
+const Board=preload("res://scripts/board.gd")
+var board=Board.new()
 var daily=""           # The date of the daily district being played.
 var copied=""
 var copied_until=0.
@@ -674,7 +676,7 @@ func notes(p):
 
 func menu_items():
 	var today=Daily.of(state)!=""
-	if screen=="end": return ([] if mode=="CLIENT" else ["TRY AGAIN" if today else "NEW RUN"])+["COPY RESULT","MAIN MENU"]
+	if screen=="end": return ([] if mode=="CLIENT" else ["TRY AGAIN" if today else "NEW RUN"])+["COPY RESULT"]+(["LEADERBOARD"] if today else [])+["MAIN MENU"]
 	match mode:
 		"SOLO": return ["RESUME","SAVE RUN","SETTINGS","MAIN MENU"] if today else ["RESUME","SAVE RUN","INVITE FRIENDS","SETTINGS","MAIN MENU"]
 		"ONLINE": return ["RESUME","SAVE WORLD","COPY INVITE LINK","SETTINGS","MAIN MENU"]
@@ -745,12 +747,43 @@ func settings_page():
 		return
 	label(130,318,status if status!="" else ("ESC TO CANCEL" if binding>=0 else "ENTER THEN PRESS A KEY   /   A KEY IN USE SWAPS PLACES"),RED if status!="" else DIM)
 
+# The daily leaderboard. What you can do is on the left, the day's best on the right.
+func board_page():
+	box(0,0,640,360,Color("080a1680"))
+	box(18,22,222,316,Color("0e1220f0"))
+	box(18,22,222,2,GOLD)
+	label(32,36,"DAILY CHALLENGE",IVORY,2,1)
+	label(32,62,Daily.day(board.date)+"   "+records.daily_note(board.date),GOLD)
+	label(32,76,"NEXT MAP IN "+Daily.left(Time.get_unix_time_from_system()),DIM)
+	var items=board.items()
+	for i in items.size(): button(32,98+i*32,194,items[i],-1,27)
+	var lines=Settings.wrap(board.hint(),32)
+	for i in lines.size(): label(32,284+i*13,lines[i],IVORY)
+	label(32,322,"ENTER CHOOSE  /  ESC BACK",DIM)
+	box(250,22,372,316,Color("0e1220f0"))
+	box(250,22,372,2,MINT)
+	for head in [[262,"SURVIVOR"],[424,"HOW"],[486,"TIME"],[568,"KILLS"]]: label(head[0],36,head[1],DIM)
+	for i in board.rows.size(): board_row(board.rows[i],50+i*22)
+	if not board.mine.is_empty() and board.mine[0]>Board.TOP: board_row(board.mine,278)
+	if board.total>0: label(262,316,"%d POSTED   %d ESCAPED"%[board.total,board.escaped],DIM)
+
+func board_row(row,y):
+	box(256,y,360,20,Color("28413f") if row[5] else Color("1d2133"))
+	var c=MINT if row[5] else IVORY
+	label(262,y+7,str(row[0]),GOLD if row[0]<=3 else DIM)
+	label(262+maxi(20,6*str(row[0]).length()+6),y+7,Board.called(row[1]),c)
+	label(424,y+7,Board.HOW[row[2]],DIM if row[2]==0 else GOLD)
+	label(486,y+7,Vault.clock(row[3]),c)
+	label(568,y+7,str(row[4]),DIM)
+
 # The last screen. Buttons sit side by side below the results.
 func ending():
 	if ended.is_empty(): ended=records.report(state,state.players[local_id])
 	box(0,0,640,360,Color("080a16b8"))
-	box(138,34,364,292,PANEL)
-	box(138,34,364,2,MINT if ended.won else RED)
+	var items=menu_items()
+	var side=138 if items.size()<4 else 114
+	box(side,34,640-2*side,292,PANEL)
+	box(side,34,640-2*side,2,MINT if ended.won else RED)
 	center(320,48,state.result,GOLD if ended.won else RED,2)
 	center(320,72,ended.how,IVORY)
 	for i in ended.rows.size():
@@ -762,9 +795,8 @@ func ending():
 		label(478-6*row[2].length(),y+7,row[2],MINT if row[3] else DIM)
 	center(320,254,ended.career,GOLD)
 	center(320,268,"WAIT FOR HOST TO RESTART" if mode=="CLIENT" else world_name(),DIM)
-	var items=menu_items()
-	var wide=int((348-6*(items.size()-1))/items.size())
-	for i in items.size(): button(146+i*(wide+6),286,wide,copied if items[i]=="COPY RESULT" and elapsed<copied_until else items[i])
+	var wide=int((624-2*side-6*(items.size()-1))/items.size())
+	for i in items.size(): button(side+8+i*(wide+6),286,wide,copied if items[i]=="COPY RESULT" and elapsed<copied_until else items[i])
 
 func overlay():
 	box(0,0,640,360,Color("080a16b8"))
@@ -899,6 +931,11 @@ func _draw():
 	buttons.clear()
 	note_y=BigHud.NOTES
 	if ink!=null: ink.clear()
+	if screen=="board":
+		draw_texture(art.sunset,Vector2.ZERO)
+		if prefs.large: BigMenu.draw(self)
+		else: board_page()
+		return
 	if state.is_empty():
 		title_screen()
 	else:
