@@ -6,13 +6,43 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Survivors and scenery
+
+Press **V** during play to cycle cameras. **F4** switches overhead, isometric and third person between wide and close. This keyboard toggle is local to your session. The first-person camera keeps its original framing. Building uses the standard grid and the camp observer has its own **Z** zoom.
+
+![An equipped survivor walking beside a channel](images/vista-trail.png)
+
+The [survivor drawing code](../scripts/survivor_ink.gd) uses the same 256 × 224 grid as detailed residents and infected. Each facing has 48 movement and combat frames and 72 work frames. The game draws them on demand, keyed by facing, pose, wardrobe, equipment and carried supplies. The weapon follows the wrist in profile and rests across the pack from behind. Equipping a pack takes priority over the cosmetic one. The Wardrobe shows these poses. Existing F10 exports keep their original sheet sizes.
+
+The [overhead renderer](../scripts/canopy.gd) uses smaller optical sizes for foliage and props, full tree art at double zoom, and its own roof, wall and truck silhouettes. [Terrain and water](../scripts/overlook.gdshader) sit below the sorted sprites. Both renderers use [the same current and bank calculations](../scripts/current.gdshaderinc). Isometric and third person share the same textured buildings, foliage and river meshes as first person. Perspective cameras use compact actor sheets beyond eight cells.
+
+### Overhead sheets
+
+The 17 PNGs in [art/overlook](../art/overlook) ship with the game. After importing the project and rebuilding any modified Valley source art, regenerate this set in a working copy with the following commands.
+
+```sh
+godot --headless --path . --script res://tools/bake_overlook.gd
+godot --headless --path . --import
+godot --headless --path . --script res://tools/check_vista.gd
+```
+
+| Sheet | Cell size | Order |
+| --- | --- | --- |
+| camps | 160 × 256 | Workshop, depot, wall and watchtower across. Warden, Grower and Raider rows |
+| flags | 96 × 80 | Eight wind frames per faction, same row order as camps |
+| walls | 64 × 96 | Timber, stone, gate, dam, open gate |
+| pine0, pine1, pine2 | 72 × 96 | Four columns, twelve calm and twelve storm frames |
+| brush, stone | 40 × 20, 40 × 32 | Same order as the Valley sheets |
+| garden, hearth, finds | 36 × 36, 40 × 48, 24 × 24 | Same order as the Valley sheets |
+| banner0–2, cabin, pickup, mast | One image each | Faction crests, roof and front, truck and radio |
+
 ## First-person scenery
 
 Press **V** to cycle into first person. Look along a river to see the short streaks pointing downstream. Cyan rings mark a steady spring and amber rings mark a flood spring. A dry channel shows exposed mud. Press **L** to toggle environmental motion.
 
 ![Pine bark, mushrooms and boulders at eye level](images/valley-forest.png)
 
-The [first-person renderer](../scripts/valley.gd) reads the same terrain, buildings, time, weather, plot ages and water state as the other cameras. Cabins have textured faces and sloping roof panels. Trees, rocks, plants, fire and items use camera-facing sprites. Their visible edges do not change collisions.
+The [scenery renderer](../scripts/valley.gd) reads the same terrain, buildings, time, weather, plot ages and water state as the other cameras. Cabins have textured faces and sloping roof panels. Trees, rocks, plants, fire and items use camera-facing sprites. Their visible edges do not change collisions.
 
 ### Sheet layout
 
@@ -256,7 +286,7 @@ Outfits travel with the solo save. An older save without appearance data gets th
 
 In modular mode the nine rows offer 6 skin tones, 8 hairstyles, 8 hair dyes, 10 headwear settings, 6 outfits, 12 fabrics, 6 face or neck details, 8 accents and 6 pack settings. This gives **79,626,240 combinations of settings**. Some look alike. A helmet can hide hair, Auto can match a manually selected hat and the pack is easiest to see from behind.
 
-The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view draws the aimed weapon separately. [Equipped gear](ARMORY.md#equipped-gear) layers over clothing. The spatial views show a carried gun and the complete wearable set. The first-person view includes the equipped armor cuff. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
+The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view shows the equipped gun in the animation and draws aim markers separately. [Equipped gear](ARMORY.md#equipped-gear) layers over clothing. The spatial views show a carried gun and the complete wearable set. The first-person view includes the equipped armor cuff. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
 
 ## Export the Dawn collection
 

@@ -112,6 +112,14 @@ Press **V** until **FIRST PERSON** appears. Watch the pine tips bend as a storm 
 
 ![Campfire and a channel outside a timber cabin](docs/images/valley.png)
 
+Press **F4** during play for a closer overhead, isometric or third-person view. Press it again to return to the wide frame. The [camera and sprite guide](docs/SPRITES.md#survivors-and-scenery) explains how outfits, weapons and movement fit together.
+
+| Overhead | Isometric |
+| --- | --- |
+| ![Close overhead combat at a forest crossing](docs/images/vista-overhead.png) | ![Isometric view of the settlement](docs/images/vista-iso.png) |
+
+![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
+
 ## Come back to your settlement
 
 Each slot shows the run's name, seed, play time, level and objective before you load it. Every save is checked before it replaces the last one, and the previous copy stays beside it. [How saves and recovery work](docs/SETUP.md#saves-and-backups).

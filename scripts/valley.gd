@@ -1,6 +1,5 @@
 extends RefCounted
-# Detailed scenery lives only in the first-person viewport. Reuse image
-# regions, mesh surfaces and the water pool across successive simulation ticks.
+# Shared scenery for all cameras. Reuse regions across simulation ticks.
 const W=preload("res://scripts/water.gd")
 const Season=preload("res://scripts/season.gd")
 const Ground=preload("res://scripts/meadow.gdshader")
@@ -10,7 +9,9 @@ var frames={}
 var surfaces={}
 
 func tex(key):
-	if not sheets.has(key): sheets[key]=load("res://art/valley/"+key+".png")
+	if not sheets.has(key):
+		var folder="overlook" if key in ["camps","flags"] or key.begins_with("banner") else "valley"
+		sheets[key]=load("res://art/"+folder+"/"+key+".png")
 	return sheets[key]
 
 func part(key,w,h,col,row=0):
@@ -61,7 +62,7 @@ func face(parent,key,p,w,h,yaw=0.,tilt=0.,shade=1.):
 		m.albedo_texture=tex(key)
 		m.albedo_color=Color(shade,shade,shade)
 		m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		if key in ["gable","truck","bonnet","windscreen"]: m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		if key in ["gable","truck","bonnet","windscreen"] or key.begins_with("banner"): m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.cull_mode=BaseMaterial3D.CULL_DISABLED
 		surfaces[id]=m
 	var obj=MeshInstance3D.new()
@@ -118,3 +119,9 @@ func truck(parent,p):
 	for s in [-1,1]:
 		face(parent,"windscreen",p+Vector3(.2+.345*s,.65,0),1.25,1.32,PI*.5*s)
 	face(parent,"bonnet",p+Vector3(1.108,.65,0),.88,1.3,PI*.5)
+
+func camp(k,role):
+	return part("camps",160,256,role,k)
+
+func pennant(k,c,season):
+	return part("flags",96,80,season.phase(c)%8,k)

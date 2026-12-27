@@ -1,4 +1,6 @@
 extends Node2D
+var overlook=preload("res://scripts/overlook.gd").new()
+var canopy=preload("res://scripts/canopy.gd").new()
 var river=preload("res://scripts/river_art.gd").new()
 const Water=preload("res://scripts/water.gd")
 const Forest = preload("res://scripts/forest.gd")
@@ -44,6 +46,12 @@ var address = "127.0.0.1"
 var shown = {}
 var world3d=preload("res://scripts/perspective.gd").new()
 var view_mode=0
+var close_camera=false
+const CENTRE=Vector2(320,178)
+
+func overhead_scale():
+	return 2. if close_camera and screen=="play" and view_mode==0 else 1.
+
 var look=Vector2.UP
 var mixer=preload("res://scripts/sound.gd").new()
 var sound_notice=0.
@@ -310,7 +318,7 @@ func draw_motion(p,a,group,id,color=Color.WHITE):
 	var view=Sprites.facing(aim)
 	var frame=motion_frame(a,group,id)
 	var factor=1.55 if a.has("boss") else (1.2 if group=="mobs" and a.kind==2 else 1.)
-	var tex=motion.texture(a,group,view,frame)
+	var tex=motion.texture(a,group,view,frame,true)
 	var width=-64 if view==1 and aim.x<0 else 64
 	var pivot=Wildlife.PIVOT if group=="life" and a.kind in [3,4] else Poses.PIVOT
 	draw_texture_rect(tex,Rect2(p-Vector2(pivot)*.5*factor,Vector2(width,Poses.HEIGHT*.5)*factor),false,color)
@@ -346,7 +354,6 @@ func draw_actor(p,a,human,id):
 			box(p.x-10,p.y-42,20*a.hp/100.0,2,MINT)
 
 func ground():
-	box(0,0,640,360,Color("16232c"))
 	var items = []
 	var origin = map.cell(camera)
 	for y in range(origin.y-1,origin.y+15):
@@ -355,23 +362,18 @@ func ground():
 			if not map.terrain.has(cell): continue
 			var p = map.pos(cell)-camera
 			var k = map.terrain[cell]
-			draw_texture_rect_region(art["tile"+str(k)],Rect2(p-Vector2(16,16),Vector2(32,32)),Rect2(x%2*32,y%2*32,32,32))
 			if map.scars.has(cell):
-				box(p.x-14,p.y-10,28,20,Color("2e2a2baa"))
-				for i in 8: box(p.x-11+(i*13)%21,p.y-7+(i*7)%16,5,2,Color("69534c"))
+				draw_texture_rect(canopy.tex("rubble"),Rect2(p-Vector2(16,16),Vector2(32,32)),false)
 			var wet=river.present(state,cell)
 			if k<3 and not wet:
 				var tuft=season.tuft(map,state,cell,k)
-				if tuft!=Vector2.ZERO:
-					draw_texture(season.grass(cell,k),p+tuft-Vector2(18,17))
-			if wet:
-				draw_texture(river.tile(state,cell,season),p-Vector2(16,16),river.tint(state,cell))
+				if tuft!=Vector2.ZERO: canopy.plants(self,p+tuft,cell)
 			if state.builds.has(cell):
 				var structure=state.builds[cell]
 				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure,cell])
 				elif structure[0]!=6: draw_build(p,structure,cell)
 			if state.plots.has(cell):
-				draw_texture(season.crop(cell,state),p-Vector2(20,26))
+				draw_texture(canopy.crop(cell,state,season),p-Vector2(18,33))
 				var moisture=Water.moisture(state,cell)
 				if moisture!=0: draw_texture(river.drops[int(moisture<0)],p+Vector2(5,-18))
 			if k==4 and not wet:
@@ -379,7 +381,10 @@ func ground():
 				box(p.x-16,p.y-16,1,32,Color("464650"))
 				if x==24 and y!=24: box(p.x-1,p.y-8,2,16,Color("ca935c"))
 			if map.objects.has(cell):
-				items.append([p,map.objects[cell]])
+				var prop=map.objects[cell]
+				if prop.begins_with("fir"):
+					draw_texture_rect(canopy.tree(prop,cell,season),Rect2(p+Vector2(-19,-4),Vector2(58,-22)),false,Color(.05,.05,.14,.33))
+				items.append([p,prop])
 	for mark in state.blood:
 		var p = mark[0]-camera
 		box(p.x-6,p.y-3,13,6,Color("5e292f"))
@@ -421,7 +426,7 @@ func ground():
 				draw_motion(p,item[2],item[2].group,0,Color(1,1,1,alpha))
 			elif key=="fallen":
 				var tier=Salvage.highest(item[2][2])
-				draw_texture(wardrobe.bags[tier],p-Vector2(12,21))
+				draw_texture(canopy.item(10+tier),p-Vector2(12,21))
 				if id_nearest(item[3]):
 					box(p.x-10,p.y+3,20,1,Color(Gear.COLORS[tier]))
 			elif key=="construction": draw_build(p,item[2],item[3])
@@ -432,19 +437,10 @@ func ground():
 					if item[2].burn>0: box(p.x-3,p.y-33,7,4,RED)
 					if item[2].ice>0: box(p.x-5,p.y-32,10,3,Color("73daff"))
 		else:
-			var tex = art[key]
-			var tint = Color.WHITE
-			var above = Vector2(320,190)-p
-			if screen!="watch" and above.y<=0 and above.y> -tex.get_height() and absf(above.x)<tex.get_width()*0.53:
-				tint.a = 0.46
-			if key.begins_with("loot"):
-				p = p+Vector2(0,roundf(2*sin(elapsed*4)))
-			if key.begins_with("fir"):
-				draw_texture(season.pine(key,map.cell(p+camera)),p-Vector2(40,81),tint)
-			else: draw_texture(tex,p-Vector2(tex.get_width()/2,tex.get_height()-5),tint)
+			canopy.prop(self,key,p)
 			if key=="radio":
-				draw_circle(p-Vector2(0,85),4,GOLD if state.hold<0 else MINT)
-				draw_circle(p-Vector2(0,85),10+sin(elapsed*6)*4,Color(1,0.6,0.25,0.18))
+				draw_circle(p-Vector2(0,75),4,GOLD if state.hold<0 else MINT)
+				draw_circle(p-Vector2(0,75),10+sin(elapsed*6)*4,Color(1,0.6,0.25,0.18))
 			if key=="truck": truck_state(p,state.truck)
 			if key=="loot8": center(p.x,p.y-26,"FUEL",Truck.FUEL)
 			if key=="loot0":
@@ -543,6 +539,8 @@ func marker(point,color):
 	if spatial() and view_mode==1:
 		delta=delta.rotated(PI/4)
 		delta.y*=0.632
+		delta*=360./(32.*world3d.cam.size)
+	else: delta*=overhead_scale()
 	if absf(delta.x)<290 and absf(delta.y)<135: return
 	var t = minf(291/maxf(absf(delta.x),1),119/maxf(absf(delta.y),1))
 	var p = Vector2(320,180)+delta*t
@@ -607,6 +605,7 @@ func small_hud(p):
 	label(18,53,"L%d "%p.lv+Gear.JOBS[p.job]+" / ARM "+str(p.armor),GOLD)
 	box(10,64,155*p.xp/(25.+5*p.lv),1,GOLD)
 	var camera=(pads.say("V / ") if pads.device else prefs.label_of(KEY_V)+" / ")+["OVERHEAD","ISOMETRIC","FIRST PERSON","THIRD PERSON"][0 if screen=="build" else view_mode]
+	if close_camera and screen=="play" and view_mode!=2: camera+=" / CLOSE"
 	box(10,70,maxi(121,12+6*camera.length()),15,PANEL)
 	label(16,74,camera,GOLD)
 	if not touch:
@@ -949,7 +948,10 @@ func _draw():
 			draw_texture(world3d.get_texture(),Vector2.ZERO)
 			if view_mode==2: first_person_gun()
 		else:
+			var mag=overhead_scale()
+			draw_set_transform(CENTRE*(1.-mag),0,Vector2.ONE*mag)
 			ground()
+			draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 		fx.sky(self)
 		fx.action(self)
 		if screen=="play":
@@ -1003,7 +1005,7 @@ func creature(p,a,id):
 	elif k<5:
 		draw_motion(p,a,"life",id,Color(1.8,1.2,1.3) if a.hit>0 else Color.WHITE)
 	else:
-		draw_texture(art.sentry,p-Vector2(14,27))
+		draw_texture_rect(canopy.item(9),Rect2(p-Vector2(16,29),Vector2(32,32)),false)
 	if a.hit>0: box(p.x-7,p.y-29,15,2,RED)
 
 # Clearing out asks once. What it would scrap must not change in between.
@@ -1334,7 +1336,7 @@ func book():
 			# Recipe preview keeps playing while the solo simulation is paused.
 			var task=Field.SOW if selected in [10,11] else Field.FORGE
 			var frame=Field.FIRST+task*8+int(elapsed*Field.FPS[task])%8
-			var tex=motion.texture(p,"players",1,frame)
+			var tex=motion.texture(p,"players",1,frame,true)
 			draw_texture_rect(tex,Rect2(451,151,128,112),false)
 			var needs=Gear.cost(p,selected)
 			for i in 5:
@@ -1497,8 +1499,8 @@ func preview_pose(p,view,x,y,ratio):
 		var count=Poses.LENGTH[preview_action]
 		var exposure=int((elapsed-preview_since)*Poses.FPS[preview_action])
 		frame=Poses.START[preview_action]+mini(count-1,exposure%(count+(3 if preview_action>=3 else 0)))
-	var tex=motion.texture(p,"players",view,frame)
-	draw_texture_rect(tex,Rect2(Vector2(x,y)-Vector2(Poses.PIVOT)*ratio,Vector2(tex.get_size())*ratio),false)
+	var tex=motion.texture(p,"players",view,frame,true)
+	draw_texture_rect(tex,Rect2(Vector2(x,y)-Vector2(Poses.PIVOT)*ratio,Vector2(tex.get_size())*(ratio*.5)),false)
 
 func style_page(p):
 	var style=p.style
@@ -1544,17 +1546,19 @@ func draw_build(p,a,cell=null):
 	var y=p.y-16
 	var k=a[0]
 	var t=Forest.TOOLS[k]
+	if cell==null:
+		# The touch toolbar requests icons outside the world, including
+		# an empty channel which normally only draws a water surface.
+		draw_texture_rect(art["build"+str(k)],Rect2(p-Vector2(16,16),Vector2(32,32)),false)
+		return
 	if a.size()>2:
-		draw_texture(art["camp%d%d"%[a[2],a[3]]],p-Vector2(20,48))
+		draw_texture_rect(canopy.camp(a[2],a[3]),Rect2(p-Vector2(20,50),Vector2(40,64)),false)
+		if a[3]==3:
+			box(p.x-3,p.y-52,2,24,Color("703b36"))
+			draw_texture_rect(canopy.pennant(a[2],cell,season),Rect2(p-Vector2(3,55),Vector2(24,20)),false)
 		if a[1]<t[4]: box(x+3,y-34,26*a[1]/t[4],2,RED)
 		return
-	var raised=k in [0,1,7]
-	var height=43 if raised else 32
-	var top=y-11 if raised else (y-5 if k in [2,10] else y)
-	if k==4 and cell!=null:
-		draw_texture(season.flame(cell),p-Vector2(24,53))
-	else:
-		draw_texture_rect(art["build"+str(k)],Rect2(x,top,32,height),false)
+	canopy.construction(self,p,k,cell)
 	if a[1]<t[4]: box(x+3,y-16,26*a[1]/t[4],2,RED)
 
 func water_hint(c):

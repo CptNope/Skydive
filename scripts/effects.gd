@@ -77,7 +77,9 @@ func monster(art):
 		art["horn"+str(f)]=ImageTexture.create_from_image(image)
 
 func project(d,at,h=0.0):
-	if not d.spatial(): return at-d.camera-Vector2(0,h*32.)
+	if not d.spatial():
+		var pt=at-d.camera-Vector2(0,h*32.)
+		return d.CENTRE+(pt-d.CENTRE)*d.overhead_scale()
 	var world=d.world3d
 	var q=world.point(at,h)
 	if world.cam.is_position_behind(q): return FAR

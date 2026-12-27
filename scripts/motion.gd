@@ -171,7 +171,9 @@ func player_index(a):
 	return wardrobe.dawn.CLASS[a.job] if outfit==6 else (outfit-7 if outfit>6 else 16)
 
 func texture(a,group,view,f,close_up=false):
-	if close_up and group!="players": return nearby.texture(a,group,view,f)
+	if close_up:
+		if group=="players": return nearby.player(a,player_index(a),view,f)
+		return nearby.texture(a,group,view,f)
 	if group=="life" and a.kind in [3,4]: return wildlife.texture(a,view,f)
 	var human=group=="players"
 	var style=a.style if human else []

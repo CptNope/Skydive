@@ -103,6 +103,7 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | K | Inspect [equipped gear](ARMORY.md#equipped-gear), remove a piece or modify a selected slot |
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
+| F4 | Toggle close framing in overhead, isometric and third person |
 | L | Toggle weather, lighting, ambient movement and debris |
 | F11, Alt + Enter | Full screen in the desktop version |
 | F5, F9 | Save during solo play or pause, choose a run to load from the title screen |
@@ -193,7 +194,7 @@ By touch, tapping a gun, recipe or item only selects it, so you can see what it 
 
 ## Cameras and orientation
 
-**V** cycles overhead → isometric → first person → third person. Each player controls their own camera. In overhead and isometric views, aim at the cursor. In the two closer views, turn with horizontal mouse movement or left/right arrows. WASD then moves relative to your heading. The camera pitch is fixed and aim stays horizontal.
+**V** cycles overhead → isometric → first person → third person. Each player controls their own camera. **F4** toggles close framing on a keyboard in every view except first person. Build mode always returns to the regular grid. In overhead and isometric views, aim at the cursor. In the two closer views, turn with horizontal mouse movement or left/right arrows. WASD then moves relative to your heading. The camera pitch is fixed and aim stays horizontal.
 
 All four cameras use the same collision grid. Tall sprites and buildings can hide a target. Switch to overhead for a clear placement view. **B** temporarily does this during construction and restores the prior camera when you leave it.
 

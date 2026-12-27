@@ -6,7 +6,6 @@ const Action=preload("res://scripts/action_clock.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 const Life=preload("res://scripts/life.gd")
 var valley=preload("res://scripts/valley.gd").new()
-var detailed=false
 var cam=Camera3D.new()
 var static_root=Node3D.new()
 var structures=Node3D.new()
@@ -26,6 +25,7 @@ var materials={}
 var points={}
 var trees={}
 var flames={}
+var standards={}
 var ponds=[]
 var surface_step=-1
 var surface_cell=Vector2i(-1,-1)
@@ -125,41 +125,10 @@ func bake_ground(map):
 	ponds.clear()
 	surface_step=-1
 	cube(terrain,Vector3(24.5,-0.18,24.5),Vector3(120,0.25,120),"2b3937")
-	if detailed:
-		valley.ground(self,map,F.N)
-	else:
-		var img=Image.create(F.N*32,F.N*32,false,Image.FORMAT_RGBA8)
-		var tiles=[]
-		for i in 6:
-			var image=art["tile"+str(i)].get_image()
-			image.convert(Image.FORMAT_RGBA8)
-			tiles.append(image)
-		for c in map.terrain:
-			img.blit_rect(tiles[map.terrain[c]],Rect2i(c.x%2*32,c.y%2*32,32,32),c*32)
-		plane(terrain,Vector3(F.N*0.5,0,F.N*0.5),Vector2(F.N,F.N),ImageTexture.create_from_image(img))
+	valley.ground(self,map,F.N)
 	for i in 4:
 		var v=Vector2.from_angle(i*PI*0.5)
 		cube(terrain,Vector3(F.N*0.5+v.x*25,-0.72,F.N*0.5+v.y*25),Vector3(1 if i%2==0 else 51,1.5,51 if i%2==0 else 1),"272638")
-
-func cabin(p,parent):
-	p.z-=0.5
-	if detailed:
-		valley.lodge(self,parent,p)
-		return
-	cube(parent,p+Vector3(0,0.72,0),Vector3(3,1.44,2),"77473b")
-	for i in 6:
-		cube(parent,p+Vector3(0,0.2*i+0.1,0),Vector3(3.01,0.04,2.01),"4d3031")
-	for s in [-1,1]:
-		for j in [-1,1]:
-			cube(parent,p+Vector3(j*0.94,0.83,s*1.02),Vector3(0.64,0.6,0.05),"282331")
-			cube(parent,p+Vector3(j*0.94,0.83,s*1.05),Vector3(0.48,0.41,0.02),"eb9650")
-			cube(parent,p+Vector3(j*0.94,0.83,s*1.07),Vector3(0.07,0.5,0.02),"583b39")
-			cube(parent,p+Vector3(j*1.46,0.75,s*0.96),Vector3(0.14,1.5,0.14),"462c2b")
-		cube(parent,p+Vector3(0,0.49,s*1.02),Vector3(0.6,1,0.06),"342739")
-		cube(parent,p+Vector3(0,0.49,s*1.06),Vector3(0.46,0.89,0.04),"593534")
-	for i in 6:
-		cube(parent,p+Vector3(0,1.4+i*0.13,0),Vector3(3.26,0.15,2.37-i*0.39),"39404e" if i%2==0 else "46495a")
-	cube(parent,p+Vector3(1,1.95,0),Vector3(0.35,0.94,0.33),"6b3838")
 
 func scenery(map):
 	clear_node(static_root)
@@ -174,28 +143,20 @@ func scenery(map):
 			var frame=Node3D.new()
 			static_root.add_child(frame)
 			cabins[c]=frame
-			cabin(pos,frame)
+			valley.lodge(self,frame,pos-Vector3(0,0,.5))
 			continue
 		var sp=billboard(static_root)
-		sp.texture=art[key]
-		sp.position=pos+Vector3.UP*(sp.texture.get_height()/64.-0.07)
-		if key=="radio": sp.position.y+=0.1
-		if key.begins_with("fir"):
+		sp.pixel_size=1./128.
+		if key=="rock": sp.texture=valley.part("stone",160,128,posmod(hash(c),4))
+		elif key=="radio": sp.texture=valley.tex("mast")
+		else:
 			trees[c]=key
-			sp.position.y+=.125
-		if detailed:
-			sp.pixel_size=1./128.
-			if key=="rock": sp.texture=valley.part("stone",160,128,posmod(hash(c),4))
-			elif key=="radio": sp.texture=valley.tex("mast")
-			else: sp.texture=valley.tree(key,c)
-			sp.position.y=sp.texture.get_height()/256.-.058
+			sp.texture=valley.tree(key,c)
+		sp.position=pos+Vector3.UP*(sp.texture.get_height()/256.-.058)
 		points[c]=sp
 		plane(static_root,pos+Vector3.UP*0.012,Vector2(1.32,0.85),shadow_tex,true)
 	for c in map.scars:
-		if detailed:
-			plane(static_root,point(map.pos(c),.01),Vector2.ONE,valley.tex("rubble"),true)
-			continue
-		cube(static_root,point(map.pos(c),0.005),Vector3(0.94,0.01,0.94),"473435")
+		plane(static_root,point(map.pos(c),.01),Vector2.ONE,valley.tex("rubble"),true)
 
 # A pickup from boxes, two cells long and facing east like the flat drawing.
 func pickup(at):
@@ -207,16 +168,17 @@ func pickup(at):
 		[.78,.68,0,.58,.42,.84,"a8442f"],[.78,.9,0,.59,.05,.86,"cf6239"],[1.08,.7,.28,.03,.14,.16,"fff2cc"],[1.08,.7,-.28,.03,.14,.16,"fff2cc"],[1.08,.55,0,.04,.1,.7,"a9a3a3"],
 		[-.7,1.02,.1,.36,.22,.4,"5a5568"]]:
 		cube(vehicle,p+Vector3(part[0],part[1],part[2]),Vector3(part[3],part[4],part[5]),part[6])
-	if detailed: valley.truck(vehicle,p)
+	valley.truck(vehicle,p)
 	for x in [-.6,.72]:
 		for z in [-.4,.4]:
-			cube(vehicle,p+Vector3(x,.23,z),Vector3(.32,.32,.14) if detailed else Vector3(.46,.46,.14),"141326")
+			cube(vehicle,p+Vector3(x,.23,z),Vector3(.32,.32,.14),"141326")
 			cube(vehicle,p+Vector3(x,.23,z),Vector3(.2,.2,.17),"756d79")
 	plane(vehicle,p+Vector3.UP*.013,Vector2(2.5,1.3),shadow_tex,true)
 
 func homes(map,s):
 	clear_node(structures)
 	flames.clear()
+	standards.clear()
 	surface_step=-1
 	for c in s.builds:
 		var k=s.builds[c][0]
@@ -228,32 +190,31 @@ func homes(map,s):
 			if k==1:
 				for side in [-1,1]:
 					for z in [-1,1]:
-						cube(structures,p+Vector3(.37*side,1.18,.37*z),Vector3(.24,.29,.24),"9494a5")
+						valley.block(structures,p+Vector3(.37*side,1.145,.37*z),"panel1",.24,.29)
 				cube(structures,p+Vector3.UP*1.5,Vector3(.06,1.08,.06),"653c35")
-				cube(structures,p+Vector3(.26,1.86,0),Vector3(.5,.33,.05),trim)
+				var flag=billboard(structures)
+				flag.position=p+Vector3(.26,1.86,0)
+				flag.pixel_size=1./160.
+				standards[c]=flag
 		var tex=art["build"+str(k)]
-		if detailed and k in [0,1,2,7]:
+		if k in [0,1,2,7]:
 			valley.block(structures,p+Vector3.UP*.5,"panel"+str(k),.995,1.)
-		elif k in [0,1,2,7]:
-			var block=cube(structures,p+Vector3.UP*.5,Vector3(.995,1,.995),"ffffff")
-			var surface=StandardMaterial3D.new()
-			surface.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-			surface.albedo_texture=tex
-			surface.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			block.material_override=surface
+			if tile.size()>2 and k in [0,1]:
+				for side in 4:
+					var yaw=side*PI*.5
+					var front=p+Vector3(sin(yaw),0,cos(yaw))*.51
+					valley.face(structures,"banner"+str(tile[2]),front+Vector3.UP*.58,.46,.65,yaw)
 		elif k==10:
 			for side in [-1,1]:
 				cube(structures,p+Vector3(0.46*side,0.5,0),Vector3(0.08,1,0.08),"da9c59")
 		elif k==4:
 			var flame=billboard(structures)
 			flame.texture=tex
-			flame.position=p+Vector3.UP*.65
-			if detailed:
-				flame.pixel_size=1./128.
-				flame.position.y=.64
+			flame.position=p+Vector3.UP*.64
+			flame.pixel_size=1./128.
 			flames[c]=flame
 		elif k!=6:
-			if detailed and k in [3,5,9]: tex=valley.tex("panel"+str(k))
+			if k in [3,5,9]: tex=valley.tex("panel"+str(k))
 			plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex,true)
 
 func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rect2()):
@@ -277,21 +238,21 @@ func shade(p):
 	shadows[shade_count].position=point(p,0.062)
 	shade_count+=1
 
-func set_view(p,mode,dir,map):
+func set_view(p,mode,dir,map,close=false):
 	view=mode
 	heading=dir
 	focus=p
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL if mode==1 else Camera3D.PROJECTION_PERSPECTIVE
 	cam.environment.fog_density=0.003 if mode==1 else 0.024
 	if mode==1:
-		cam.size=11.6
+		cam.size=6.45 if close else 11.6
 		cam.position=point(p)+Vector3(13,15,13)
 		cam.look_at(point(p,0.3))
 	else:
-		cam.fov=72
+		cam.fov=54 if close and mode==3 else 72
 		var distance=0.
 		if mode==3: distance=clampf(map.trace(p,-dir,103.)-9.,0.,94.)
-		cam.position=point(p-dir*distance,0.67+distance/67.)
+		cam.position=point(p-dir*distance,0.67+distance/(95. if close else 67.))
 		cam.look_at(point(p+dir*(98. if mode==3 else 256.),0.46))
 	for c in cabins:
 		var v=map.pos(c)-p
@@ -326,22 +287,20 @@ func landscape(game,p):
 		var distance=cam.position.distance_to(point(blade[2],.4))
 		var scale=smoothstep(.6,1.6,distance)
 		if scale<=.2: continue
-		if view==2:
-			if posmod(hash(c),5)<3:
-				valley.brush(self,c,blade[2]+Vector2(6,2),season,scale)
-			show_sprite(season.grass(c,blade[1],true),blade[2],.14*scale,false,Color.WHITE,.25*scale)
-		else:
-			show_sprite(season.grass(c,blade[1]),blade[2],.235*scale,false,Color.WHITE,scale)
+		if posmod(hash(c),5)<3:
+			valley.brush(self,c,blade[2]+Vector2(6,2),season,scale)
+		show_sprite(season.grass(c,blade[1],true),blade[2],.14*scale,false,Color.WHITE,.25*scale)
 	if last_wind!=season.wind or last_storm!=season.storm:
 		last_wind=season.wind
 		last_storm=season.storm
-		for c in trees: points[c].texture=valley.tree(trees[c],c,season) if detailed else season.pine(trees[c],c)
+		for c in trees: points[c].texture=valley.tree(trees[c],c,season)
 	for c in flames:
-		flames[c].texture=valley.fire(c,season) if detailed else season.flame(c)
+		flames[c].texture=valley.fire(c,season)
+	for c in standards:
+		standards[c].texture=valley.pennant(s.builds[c][2],c,season)
 	water_planes(game,cell)
 	for c in s.plots:
-		if detailed: show_sprite(valley.crop(c,s,season),map.pos(c),.53,false,Color.WHITE,.25)
-		else: show_sprite(season.crop(c,s),map.pos(c),.46)
+		show_sprite(valley.crop(c,s,season),map.pos(c),.53,false,Color.WHITE,.25)
 		var wetness=game.Water.moisture(s,c)
 		if wetness!=0: show_sprite(game.river.drops[int(wetness<0)],map.pos(c),1.08,false,Color.WHITE,.72)
 	for burst in season.fragments(s):
@@ -366,31 +325,24 @@ func water_planes(game,cell):
 				var c=Vector2i(x,y)
 				if d[y*F.N+x]==0 and not s.builds.has(c): continue
 				if not game.river.present(s,c): continue
-				var tex=null if detailed else game.river.tile(s,c,season)
-				if used==ponds.size(): ponds.append(plane(terrain,Vector3.ZERO,Vector2.ONE,tex,true))
+				if used==ponds.size(): ponds.append(plane(terrain,Vector3.ZERO,Vector2.ONE,null,true))
 				var obj=ponds[used]
 				obj.visible=true
 				obj.position=point(game.map.pos(c),.019)
-				if detailed:
-					valley.water(obj,game,c)
-				else:
-					obj.material_override.albedo_texture=tex
-					obj.material_override.albedo_color=game.river.tint(s,c)
+				valley.water(obj,game,c)
 				used+=1
 	for n in range(used,ponds.size()): ponds[n].visible=false
 
 func supply(at,k,t):
 	var h=.38+sin(t*4)*.04
-	if detailed: show_sprite(valley.item(k),at,h,false,Color.WHITE,.235)
-	else: show_sprite("loot"+str(k),at,h)
+	show_sprite(valley.item(k),at,h,false,Color.WHITE,.235)
 
 func refresh(game,mode,dir):
 	var map=game.map
 	var s=game.state
 	var hero=s.players[game.local_id]
 	var p=game.shown[str(game.local_id)+"players"]
-	if current_map!=map or detailed!=(mode==2):
-		detailed=mode==2
+	if current_map!=map:
 		parked=null
 		clear_node(vehicle)
 		current_map=map
@@ -408,7 +360,7 @@ func refresh(game,mode,dir):
 	if truck.get("at",null)!=parked:
 		parked=truck.get("at",null)
 		pickup(parked)
-	set_view(p,mode,dir,map)
+	set_view(p,mode,dir,map,game.close_camera)
 	index=0
 	shade_count=0
 	landscape(game,p)
@@ -430,7 +382,7 @@ func refresh(game,mode,dir):
 		var tile=s.builds[c]
 		if tile.size()<=2 or tile[3]>=2: continue
 		var at=map.pos(c)
-		if at.distance_to(p)<=650: show_sprite("camp%d%d"%[tile[2],tile[3]],at,.82)
+		if at.distance_to(p)<=650: show_sprite(valley.camp(tile[2],tile[3]),at,.62,false,Color.WHITE,.25)
 	for id in game.visible_drops:
 		if not s.drops.has(id): continue
 		var bag=s.drops[id]
@@ -438,8 +390,7 @@ func refresh(game,mode,dir):
 		if at.distance_to(p)>650: continue
 		shade(at)
 		var tier=Salvage.highest(bag[2])
-		if detailed: show_sprite(valley.item(10+tier),at,.34,false,Color.WHITE,.25)
-		else: show_sprite(game.wardrobe.bags[tier],at,.34)
+		show_sprite(valley.item(10+tier),at,.34,false,Color.WHITE,.25)
 	for dead in s.get("falls",[]):
 		if dead.pos.distance_to(p)>650: continue
 		var fade=clampf((Action.LINGER-game.motion_time()+dead.down_at)*4.,0.,1.)
@@ -452,8 +403,7 @@ func refresh(game,mode,dir):
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
 			shade(pos)
 			if group=="life" and a.kind==5:
-				if detailed: show_sprite(valley.item(9),pos,.45,a.left,Color.WHITE,.34)
-				else: show_sprite("sentry",pos,.45,a.left)
+				show_sprite(valley.item(9),pos,.45,a.left,Color.WHITE,.34)
 				continue
 			var color=Color.WHITE
 			if group=="players" and a.shield>0: color=Color("87efeb")
@@ -481,12 +431,15 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	var forward=aim.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
 	var angle=Sprites.facing(forward)
 	var f=game.motion_frame(a,group,id)
-	# Keep nearby sprites exactly the same size in world units. Skip
-	# decoding actors completely behind the first-person camera.
-	var close_up=mode==2 and group!="players" and pos.distance_squared_to(focus)<=256.*256.
-	if close_up and (pos-focus).dot(dir)< -64.: return
+	# Cull before compositing layered poses. In isometric view the hero
+	# and all actors within the visible district use the same pixel density.
+	var at=point(pos,.48)
+	if cam.is_position_behind(at): return
+	if not Rect2(-96,-100,832,560).has_point(cam.unproject_position(at)): return
+	var close_up=mode==1 or pos.distance_squared_to(focus)<=256.*256.
 	var texture=game.motion.texture(a,group,angle,f,close_up)
 	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
 	var pivot=game.Wildlife.PIVOT if group=="life" and a.kind in [3,4] else game.Poses.PIVOT
 	var lift=(pivot.y-game.Poses.HEIGHT*.5)/64.
+	if mode==1: factor*=1.12
 	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,(.25 if close_up else .5)*factor)

@@ -1,11 +1,12 @@
 extends "res://scripts/near_pixels.gd"
-# Detailed first-person actors. Decode only the current exposure, then insert
+# Detailed world actors. Decode only the current exposure, then insert
 # the actual item records between the body and the animated foreground.
 const P=preload("res://scripts/poses.gd")
 const Field=preload("res://scripts/fieldwork.gd")
 const Salvage=preload("res://scripts/salvage.gd")
 const Ink=preload("res://scripts/motion_art.gd")
 const LIMIT=128
+var survivor=preload("res://scripts/survivor_ink.gd").new()
 var banks={}
 var tiles={}
 var weapons={}
@@ -13,12 +14,22 @@ var ink=Ink.new()
 var work=Field.new()
 var maker=Forge.new()
 
+func player(a,actor,angle,f):
+	var supplies=int(a.kits>0)+2*int(a.reserve>0)
+	var key=[actor,angle,f,a.style,a.job,a.gun,a.worn,supplies]
+	if tiles.has(key): return tiles[key]
+	var pose=Field.pose(actor,angle,f) if f>=48 else P.pose(actor,angle,f)
+	var layers=survivor.layers(a,actor,angle,f,pose,self)
+	return remember(key,equipped(layers,pose,0,angle,f,a.worn,a.gun,true))
+
 func texture(a,group,angle,f):
 	var id=(6 if a.has("boss") else a.kind+3) if group=="mobs" else (a.kind+4 if a.kind>=3 else a.kind)
 	var kit=a.kit if id<7 else null
 	var key=[id,angle,f,kit]
 	if tiles.has(key): return tiles[key]
-	var im=render(id,angle,f,kit)
+	return remember(key,render(id,angle,f,kit))
+
+func remember(key,im):
 	var tex=ImageTexture.create_from_image(im)
 	if tiles.size()>=LIMIT: tiles.erase(tiles.keys()[0])
 	tiles[key.duplicate(true)]=tex
@@ -28,13 +39,14 @@ func render(id,angle,f,kit):
 	if not banks.has(id): banks[id]=load("res://art/near/%d.res"%id)
 	var cells=banks[id].read(angle,f)
 	if id>=7: return cells[0]
+	var pose=Field.pose(id+9,angle,f) if f>=48 else P.pose(id+9,angle,f)
+	return equipped(cells,pose,id,angle,f,Salvage.worn(kit),Salvage.item(kit,0))
+
+func equipped(cells,pose,id,angle,f,worn,item,player_body=false):
 	begin(cells[0],BASE.x,BASE.y)
 	view=angle
 	side=angle==1
 	back=angle==2
-	var pose=Field.pose(id+9,angle,f) if f>=48 else P.pose(id+9,angle,f)
-	var worn=Salvage.worn(kit)
-	var item=Salvage.item(kit,0)
 	var rib=pose.rib*2
 	# Roll the armor and helmet with their own bones on the way down.
 	var falling=f>=40 and f<48
@@ -77,7 +89,7 @@ func render(id,angle,f,kit):
 		if f>=104 or (side and f<64): hand(pose.wrists[1]*2)
 	elif f>=34 and f<40:
 		if id<3: knife(pose,f)
-	elif f<46: firearm(item,pose,f)
+	elif f<46 and not item.is_empty(): firearm(item,pose,f,player_body)
 	return image
 
 func material(g):
@@ -194,7 +206,7 @@ func knife(p,f):
 			var at=p.rib*2+Vector2i(d.rotated(-.05*j)*76.)
 			bar(at.x,at.y,4,2,SUN)
 
-func firearm(g,p,f):
+func firearm(g,p,f,player_body=false):
 	var at=p.wrists[0]*2
 	var tilt=p.angle
 	var shooting=f>=20 and f<26
@@ -205,6 +217,11 @@ func firearm(g,p,f):
 	elif slung:
 		at=p.rib*2+Vector2i(21,6)
 		tilt=-71 if not loading else -48
+		if player_body:
+			# Carry the stock low on the pack. The reload dips the
+			# barrel to the side and exposes the magazine hand.
+			at=p.rib*2+Vector2i(2 if loading else 0,14)
+			tilt=[-56,-48,-39,-31,-26,-34,-46,-53][f-26] if loading else -46+[-3,0,2,0][f%4]
 	elif f<20:
 		if side: tilt=clampi(tilt+10,-20,38)
 		else:
@@ -216,7 +233,8 @@ func firearm(g,p,f):
 	# Use the actual maker image and fitting at high resolution. The item
 	# is cached so a burst doesn't repaint the same metalwork each frame.
 	held(g,at,tilt)
-	if f>=40 or slung: return
+	if f>=40: return
+	if slung and not (player_body and loading): return
 	hand(at)
 	var core=Color(Gear.TINT[g[2]])
 	if loading and f>=27 and f<=32:

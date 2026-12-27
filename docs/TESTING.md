@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## World cameras
+
+Run `godot --headless --path . --script res://tools/check_vista.gd` after import. It checks 360 survivor poses, wardrobe variations, live equipment changes, region sizes and the pose cache.
+
+In a graphical run press **V** to visit all four views and **F4** to compare wide and close shots. Check the aim point, feet and map markers. Open the Wardrobe and switch between work and combat. Open Build and the camp observer to check their own scales. Test a dry channel, flood, bridge and reduced effects in overhead view. On loopback, change one player's camera and verify the other player's framing stays put while gear changes appear on both.
+
 ## First-person scenery
 
 Run `godot --headless --path . --script res://tools/check_valley.gd` after import. The [scenery test](../tools/check_valley.gd) checks 459 sprite cells for empty frames, clipping and variation across rows. It also checks static materials, reduced motion, storm changes and the final sage stage.

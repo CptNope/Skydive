@@ -38,6 +38,7 @@ func _ready():
 	randomize()
 	load_art()
 	add_child(mixer)
+	add_child(overlook)
 	add_child(world3d)
 	world3d.setup(art)
 	world3d.render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -1200,6 +1201,9 @@ func _input(event):
 		if event is InputEventMouseButton and event.pressed and Rect2(580,0,60,37).has_point(event.position): page("play")
 		return
 	if screen=="play":
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F4 and not event.alt_pressed and view_mode!=2:
+			close_camera=not close_camera
+			return
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_V:
 			view_mode=(view_mode+1)%4
 			if view_mode==2: look=state.players[local_id].aim.normalized()
@@ -1314,6 +1318,7 @@ func _process(dt):
 		drop_markers()
 		if screen=="book" and book_tab==6 and (loot_id not in close_bags or state.players[local_id].hp<=0):
 			page("play")
+	overlook.refresh(self)
 	if spatial():
 		world3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 		world3d.refresh(self,view_mode,look)

@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Survivors and scenery
+
+- Overhead, isometric and third-person play now share the detailed actor art, weapon fittings, vegetation and water animation. Press **F4** to toggle close framing in these three cameras.
+- The playable survivor has front, profile and back poses for combat, movement and work. The Wardrobe and workbench use the same detailed poses.
+- Overhead cabins, towers, workshops and supplies have dedicated sprites. Faction flags move with the wind. The shared current shader reads the simulation in every view.
+
 ## First-person scenery
 
 - Pines, wildflowers, corn, sage and campfires respond to the existing weather and growth clocks. Look for mushrooms and moss near the roots.
