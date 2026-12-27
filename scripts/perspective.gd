@@ -6,6 +6,7 @@ const Action=preload("res://scripts/action_clock.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 const Life=preload("res://scripts/life.gd")
 var valley=preload("res://scripts/valley.gd").new()
+var lighting
 var cam=Camera3D.new()
 var static_root=Node3D.new()
 var structures=Node3D.new()
@@ -226,7 +227,7 @@ func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rec
 	sp.texture=tex if tex is Texture2D else art[tex]
 	sp.flip_h=flip
 	sp.position=point(p,h)
-	sp.modulate=color
+	sp.modulate=color*lighting.tint(p)
 	sp.pixel_size=scale_factor/32.
 	if region.size.x>Sprites.CELL: sp.pixel_size*=Sprites.CELL/region.size.x
 	index+=1
@@ -338,6 +339,7 @@ func supply(at,k,t):
 	show_sprite(valley.item(k),at,h,false,Color.WHITE,.235)
 
 func refresh(game,mode,dir):
+	lighting=game.lighting
 	var map=game.map
 	var s=game.state
 	var hero=s.players[game.local_id]
@@ -361,9 +363,20 @@ func refresh(game,mode,dir):
 		parked=truck.get("at",null)
 		pickup(parked)
 	set_view(p,mode,dir,map,game.close_camera)
+	cam.environment.fog_light_color=Color("d78166").lerp(Color("273555"),lighting.night)
+	cam.environment.fog_density=(.003 if mode==1 else .024)*(1.+lighting.rain*.7)
+	for c in points:
+		var at=map.pos(c)
+		points[c].modulate=lighting.tint(at) if at.distance_squared_to(p)<225000 else lighting.ambient
+	for c in standards: standards[c].modulate=lighting.tint(map.pos(c))
+	for key in materials:
+		materials[key].albedo_color=Color(key)*lighting.ambient
 	index=0
 	shade_count=0
 	landscape(game,p)
+	for c in lighting.torches:
+		var pos=map.pos(c)+Vector2(11,18)
+		if pos.distance_to(p)<530: torch(pos,1.1,c.x)
 	for c in s.loot:
 		var at=map.pos(c)
 		if at.distance_to(p)>650: continue
@@ -420,7 +433,9 @@ func refresh(game,mode,dir):
 		if tracers.size()<=i: tracers.append(cube(self,Vector3.ZERO,Vector3.ONE,"ffcc77"))
 		var obj=tracers[i]
 		obj.visible=true
-		obj.material_override=mat(shot[3] if shot.size()>3 else "ffcc77")
+		var tracer=shot[3] if shot.size()>3 else "ffcc77"
+		obj.material_override=mat(tracer)
+		obj.material_override.albedo_color=Color(tracer)
 		obj.position=(a+b)/2
 		obj.rotation.y=atan2(b.x-a.x,b.z-a.z)
 		obj.scale=Vector3(0.025,0.025,maxf(0.01,a.distance_to(b)))
@@ -443,3 +458,11 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	var lift=(pivot.y-game.Poses.HEIGHT*.5)/64.
 	if mode==1: factor*=1.12
 	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,(.25 if close_up else .5)*factor)
+	sprites[index-1].modulate=color*lighting.tint(pos,true)
+	if group=="players" and lighting.torch_on(a,game.state):
+		var side=Vector2(dir.y,-dir.x) if mode!=1 else Vector2(.707,-.707)
+		torch(pos+side*7.7,.92,id)
+
+func torch(at,h,offset):
+	show_sprite(lighting.flame(offset),at,h,false,Color.WHITE,.155)
+	sprites[index-1].modulate=Color.WHITE

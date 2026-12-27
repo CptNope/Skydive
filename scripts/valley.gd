@@ -4,6 +4,8 @@ const W=preload("res://scripts/water.gd")
 const Season=preload("res://scripts/season.gd")
 const Ground=preload("res://scripts/meadow.gdshader")
 const River=preload("res://scripts/stream.gdshader")
+const Surface=preload("res://scripts/lit_panel.gdshader")
+var radiance
 var sheets={}
 var frames={}
 var surfaces={}
@@ -35,6 +37,7 @@ func ground(world,map,n):
 	for c in map.terrain: grid.set_pixelv(c,Color(map.terrain[c]/255.,0,0))
 	var m=ShaderMaterial.new()
 	m.shader=Ground
+	m.set_shader_parameter("radiance",radiance)
 	m.set_shader_parameter("earth",tex("earth"))
 	m.set_shader_parameter("terrain",ImageTexture.create_from_image(grid))
 	m.set_shader_parameter("span",float(n))
@@ -48,6 +51,7 @@ func water(obj,game,c):
 	if not m is ShaderMaterial:
 		m=ShaderMaterial.new()
 		m.shader=River
+		m.set_shader_parameter("radiance",radiance)
 		m.set_shader_parameter("earth",tex("earth"))
 		obj.material_override=m
 	m.set_shader_parameter("state",Vector4(d,game.river.border(s,c,d==0),W.stream(s,c) if d>=W.WET else 0,W.source(s,c)))
@@ -57,13 +61,12 @@ func water(obj,game,c):
 func face(parent,key,p,w,h,yaw=0.,tilt=0.,shade=1.):
 	var id=key+str(shade)
 	if not surfaces.has(id):
-		var m=StandardMaterial3D.new()
-		m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_texture=tex(key)
-		m.albedo_color=Color(shade,shade,shade)
-		m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		if key in ["gable","truck","bonnet","windscreen"] or key.begins_with("banner"): m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		var m=ShaderMaterial.new()
+		m.shader=Surface
+		m.set_shader_parameter("pigment",tex(key))
+		m.set_shader_parameter("tint",Vector3.ONE*shade)
+		m.set_shader_parameter("radiance",radiance)
+		m.set_shader_parameter("windows",key in ["lodge","lodge_end","bonnet"])
 		surfaces[id]=m
 	var obj=MeshInstance3D.new()
 	var quad=QuadMesh.new()

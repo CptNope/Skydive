@@ -6,6 +6,14 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Light and shadow
+
+The four cameras share a light map in world coordinates. Each tile spans 16 light samples per axis. The field shader traces through a height mask for trees, rocks, cabins, walls, gates and the truck. Terrain and building revisions invalidate this mask. Animated characters cast silhouettes from their current sprite frames onto the ground. These are projected 2D shadows, so raised surfaces do not receive full 3D character shadows.
+
+The renderer ranks up to 12 nearby lights per view, giving short muzzle flashes and player torches priority over distant windows. The map normally updates at 30 Hz with extra updates for shots and map changes. Each peer computes the result locally from shared game time, equipment, torch choices and weather. Only the torch choice needs additional network input.
+
+To change flame shapes, edit `scripts/torch_ink.gd`. The painter caches 16 calm and 16 windblown frames on demand. To tune light reach and source priority, see `scripts/lighting.gd`. Keep ground sampling in `scripts/illumination.gdshaderinc` aligned with the projection in `scripts/light_field.gdshader`.
+
 ## Survivors and scenery
 
 Press **V** during play to cycle cameras. **F4** switches overhead, isometric and third person between wide and close. This keyboard toggle is local to your session. The first-person camera keeps its original framing. Building uses the standard grid and the camp observer has its own **Z** zoom.

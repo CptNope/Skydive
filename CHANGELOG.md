@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Light and shadow
+
+- Added moving sun and moon shadows, rain-softened contrast, warm windows and reflections on water across all four cameras.
+- Campfires, gate torches and carried flames light nearby ground, structures and characters. Shots briefly illuminate the muzzle and impact, matching the weapon element.
+- Added automatic shoulder torches with multiplayer controls. Use **H** to switch yours and **Shift+H** to restore automatic mode.
+
 ## Survivors and scenery
 
 - Overhead, isometric and third-person play now share the detailed actor art, weapon fittings, vegetation and water animation. Press **F4** to toggle close framing in these three cameras.

@@ -38,6 +38,9 @@ func _ready():
 	randomize()
 	load_art()
 	add_child(mixer)
+	add_child(lighting)
+	overlook.material.set_shader_parameter("radiance",lighting.get_texture())
+	world3d.valley.radiance=lighting.get_texture()
 	add_child(overlook)
 	add_child(world3d)
 	world3d.setup(art)
@@ -590,6 +593,19 @@ func steer(motion:Vector2,aim:Vector2,flags:int):
 		unread[id] = unread.get(id,0)|(flags&1023)
 		run.controls[id] = [motion.limit_length(),aim.normalized(),unread[id]]
 		last_input[id] = elapsed
+
+func toggle_torch(id,automatic=false):
+	if not run or not state.players.has(id): return
+	var p=state.players[id]
+	if p.hp<=0: return
+	if automatic: p.erase("torch")
+	else: p.torch=not lighting.torch_on(p,state)
+	lighting.last_sample=-1
+
+@rpc("any_peer","call_remote","reliable",3)
+func request_torch(automatic:bool):
+	var id=multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id): toggle_torch(id,automatic)
 
 func command():
 	if screen not in ["play","build"] or not DisplayServer.window_is_focused() and DisplayServer.get_name()!="headless":
@@ -1201,6 +1217,10 @@ func _input(event):
 		if event is InputEventMouseButton and event.pressed and Rect2(580,0,60,37).has_point(event.position): page("play")
 		return
 	if screen=="play":
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_H:
+			if run: toggle_torch(local_id,event.shift_pressed)
+			elif peer: request_torch.rpc_id(1,event.shift_pressed)
+			return
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F4 and not event.alt_pressed and view_mode!=2:
 			close_camera=not close_camera
 			return
@@ -1318,6 +1338,7 @@ func _process(dt):
 		drop_markers()
 		if screen=="book" and book_tab==6 and (loot_id not in close_bags or state.players[local_id].hp<=0):
 			page("play")
+	lighting.refresh(self)
 	overlook.refresh(self)
 	if spatial():
 		world3d.render_target_update_mode=SubViewport.UPDATE_ALWAYS

@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Find your way home after dark
+
+![Firelight on the riverbank in isometric view](docs/images/firelight.png)
+
+At sunset, watch the shadows stretch across the valley. In a storm, follow the pools of light from cabin windows and campfires. Your shoulder torch comes on at dusk in all four cameras. Press **H** to switch it yourself or **Shift+H** to return to automatic lighting. Use **L** for reduced effects.
+
 ## Come back to your settlement
 
 Each slot shows the run's name, seed, play time, level and objective before you load it. Every save is checked before it replaces the last one, and the previous copy stays beside it. [How saves and recovery work](docs/SETUP.md#saves-and-backups).

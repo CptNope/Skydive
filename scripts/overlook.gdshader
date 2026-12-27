@@ -9,6 +9,7 @@ uniform float frame;
 uniform bool tempest;
 #include "res://scripts/current.gdshaderinc"
 
+#include "res://scripts/illumination.gdshaderinc"
 void fragment(){
 	vec2 screen=UV*vec2(640.,360.);
 	vec2 world=(origin+(screen-vec2(320.,177.))/zoom+vec2(320.,177.))/32.;
@@ -31,6 +32,11 @@ void fragment(){
 		vec4 water=current_color(fract(world),vec4(info.g,mask,info.a,spring),vec4(cell,frame,cut),tempest);
 		color=mix(soil,water.rgb,water.a);
 	}
+	bool wet=info.b>=128. && info.g>0.;
+	vec2 shift=wet?vec2(.084*sin(floor(world.y*84.)*2.9+frame*.392699),0.):vec2(0.);
+	vec3 lit=illuminate(color,world+shift,wet?.85:0.);
+	if(info.b>=160. && length(fract(world)-.5)<.11) lit=max(lit,color);
+	color=lit;
 	if (min(cell.x,cell.y)<0. || max(cell.x,cell.y)>=span) color=vec3(.086,.137,.173);
 	COLOR=vec4(color,1.);
 }

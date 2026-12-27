@@ -98,21 +98,41 @@ func sky(d):
 	var night=cycle[1]
 	var storm=cycle[2]
 	if not effects: return
-	d.box(0,0,640,360,Color(.11,.1,.32,.38*night))
+	var lighting=d.lighting
 	d.draw_texture_rect(edge,Rect2(0,0,640,360),false,Color(.045,.03,.15,.47+night*.19))
 	var p=s.players[d.local_id]
 	var origin=project(d,p.pos,.45) if d.view_mode<2 or not d.spatial() else Vector2(320,210)
 	glow(d,origin,154,Color("ffe1ac"),.05+.065*night)
-	if night>0.1 and (not d.spatial() or d.view_mode==1):
-		var heading=project(d,p.pos+p.aim*100,.4)
-		for j in 5:
-			glow(d,origin.lerp(heading,0.45+j*0.26),30+j*13,Color("ffedc3"),.05*night)
-	for c in s.builds:
-		if s.builds[c][0]!=4 or d.map.pos(c).distance_to(p.pos)>580: continue
-		var q=project(d,d.map.pos(c),.28)
-		var flicker=sin(now*10.+c.x)+.6*sin(now*17.+c.y)
-		glow(d,q,97+7*flicker,FIRE,.26+night*.15+.04*flicker)
-		glow(d,q,32+3*flicker,Color("ffb654"),.19+.04*flicker)
+	for light in lighting.sources:
+		var kind=light[6]
+		var at=light[1]*32.
+		var distance=at.distance_to(p.pos)
+		if distance>540 and d.screen!="watch": continue
+		if distance>48. and d.screen!="watch" and not lighting.clear_ray(p.pos/32.,light[1]): continue
+		if distance<6. and kind==lighting.TORCH:
+			if d.spatial() and d.view_mode==2: continue
+			if not d.spatial(): at.x-=8.
+			elif d.view_mode==1: at+=Vector2(5.5,-5.5)
+			else: at+=Vector2(d.look.y,-d.look.x)*7.7
+		var h=light[3]
+		if kind==lighting.HEARTH: h=.47
+		var q=project(d,at,h)
+		if q==FAR: continue
+		var scale_factor=1.
+		if d.spatial():
+			var top=project(d,at,h+.4)
+			if top==FAR: continue
+			scale_factor=clampf(q.distance_to(top)/17.,.43,2.8)
+		else: scale_factor=d.overhead_scale()
+		var r=light[2]*16.*scale_factor
+		var energy=light[5]
+		glow(d,q,r,light[4],minf(.33,energy*.134))
+		glow(d,q,r*.35,light[4],minf(.3,energy*.111))
+		if kind in [lighting.HEARTH,lighting.TORCH]:
+			for j in 6:
+				var age=fposmod(j*.167+now*.69,1.)
+				var loc=q+Vector2(sin(age*7.+j*3.+now)*9.+age*storm*13.,-age*32.)*scale_factor
+				d.box(loc.x,loc.y,1+int(scale_factor),2,Color(d.GOLD,1.-age))
 	if not d.map.scars.has(F.CENTER) and p.pos.distance_to(F.BASE)<550:
 		var pos=project(d,F.BASE,2.66)
 		glow(d,pos,31,Color("ff893d"),.44+.24*sin(5*now))

@@ -103,6 +103,8 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | K | Inspect [equipped gear](ARMORY.md#equipped-gear), remove a piece or modify a selected slot |
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
+| H | Switch your torch on or off |
+| Shift+H | Restore automatic dusk and dawn switching |
 | F4 | Toggle close framing in overhead, isometric and third person |
 | L | Toggle weather, lighting, ambient movement and debris |
 | F11, Alt + Enter | Full screen in the desktop version |
@@ -191,6 +193,16 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 ![The large field kit with a gun selected and buttons to equip, keep or scrap it](images/large-kit.png)
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
+
+## Light and shadow
+
+Your torch switches on at dusk and off at dawn. **H** overrides that schedule until you press **Shift+H**. Other players see your choice. The torch leaves both hands free, uses no fuel and has no effect on enemy detection.
+
+In a storm, the light reaches a little less far. Look for windows, gates and campfires as landmarks. Move around a tree or a wall to see its shadow change. A destroyed campfire goes dark immediately.
+
+![A torch and a frost carbine in first person](images/torch.png)
+
+Look for ice blue on Frost weapons, orange on Ember, violet on Arc, green on Leech and red on Blast. The steady glow follows the weapon. Shots briefly light the shooter and the impact point. For brighter nights and fewer flashes, press **L** to reduce effects on your own screen.
 
 ## Cameras and orientation
 

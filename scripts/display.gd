@@ -1,4 +1,5 @@
 extends Node2D
+var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
 var canopy=preload("res://scripts/canopy.gd").new()
 var river=preload("res://scripts/river_art.gd").new()
@@ -318,6 +319,7 @@ func draw_motion(p,a,group,id,color=Color.WHITE):
 	var view=Sprites.facing(aim)
 	var frame=motion_frame(a,group,id)
 	var factor=1.55 if a.has("boss") else (1.2 if group=="mobs" and a.kind==2 else 1.)
+	color*=lighting.tint(p+camera,true)
 	var tex=motion.texture(a,group,view,frame,true)
 	var width=-64 if view==1 and aim.x<0 else 64
 	var pivot=Wildlife.PIVOT if group=="life" and a.kind in [3,4] else Poses.PIVOT
@@ -337,6 +339,7 @@ func draw_actor(p,a,human,id):
 		var sprite=a.slot
 		var start=p-Vector2(0,13)
 		draw_motion(p,a,"players",id,color)
+		if lighting.torch_on(a,state): draw_texture_rect(lighting.flame(id),Rect2(p-Vector2(15,42),Vector2(14,28)),false)
 		if id==local_id and screen=="play":
 			for distance in [24,30]:
 				var point=(start+a.aim*distance).round()
@@ -373,7 +376,7 @@ func ground():
 				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure,cell])
 				elif structure[0]!=6: draw_build(p,structure,cell)
 			if state.plots.has(cell):
-				draw_texture(canopy.crop(cell,state,season),p-Vector2(18,33))
+				draw_texture(canopy.crop(cell,state,season),p-Vector2(18,33),lighting.tint(map.pos(cell)))
 				var moisture=Water.moisture(state,cell)
 				if moisture!=0: draw_texture(river.drops[int(moisture<0)],p+Vector2(5,-18))
 			if k==4 and not wet:
@@ -382,8 +385,6 @@ func ground():
 				if x==24 and y!=24: box(p.x-1,p.y-8,2,16,Color("ca935c"))
 			if map.objects.has(cell):
 				var prop=map.objects[cell]
-				if prop.begins_with("fir"):
-					draw_texture_rect(canopy.tree(prop,cell,season),Rect2(p+Vector2(-19,-4),Vector2(58,-22)),false,Color(.05,.05,.14,.33))
 				items.append([p,prop])
 	for mark in state.blood:
 		var p = mark[0]-camera
@@ -944,7 +945,8 @@ func _draw():
 			camp_view()
 			return
 		if spatial():
-			draw_texture_rect(art.sky,Rect2(0,0,640,165),false)
+			draw_texture_rect(art.sky,Rect2(0,0,640,165),false,lighting.sky)
+			if lighting.night>.02: lighting.night_sky(self)
 			draw_texture(world3d.get_texture(),Vector2.ZERO)
 			if view_mode==2: first_person_gun()
 		else:
@@ -1552,13 +1554,15 @@ func draw_build(p,a,cell=null):
 		draw_texture_rect(art["build"+str(k)],Rect2(p-Vector2(16,16),Vector2(32,32)),false)
 		return
 	if a.size()>2:
-		draw_texture_rect(canopy.camp(a[2],a[3]),Rect2(p-Vector2(20,50),Vector2(40,64)),false)
+		draw_texture_rect(canopy.camp(a[2],a[3]),Rect2(p-Vector2(20,50),Vector2(40,64)),false,lighting.tint(p+camera))
 		if a[3]==3:
+			draw_texture_rect(lighting.flame(cell.x),Rect2(p+Vector2(5,-40),Vector2(14,28)),false)
 			box(p.x-3,p.y-52,2,24,Color("703b36"))
 			draw_texture_rect(canopy.pennant(a[2],cell,season),Rect2(p-Vector2(3,55),Vector2(24,20)),false)
 		if a[1]<t[4]: box(x+3,y-34,26*a[1]/t[4],2,RED)
 		return
 	canopy.construction(self,p,k,cell)
+	if k in [2,10]: draw_texture_rect(lighting.flame(cell.x),Rect2(p+Vector2(5,-40),Vector2(14,28)),false)
 	if a[1]<t[4]: box(x+3,y-16,26*a[1]/t[4],2,RED)
 
 func water_hint(c):
@@ -1622,4 +1626,10 @@ func first_person_gun():
 	var f=motion_frame(p,"players",local_id)
 	if f in [20,21,22] and fx.effects:
 		fx.glow(self,Vector2(hands.muzzle(p,f))*2.,66,Color(Gear.TINT[p.gun[2]]),.62)
-	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(0,0,640,360),false)
+	if lighting.torch_on(p,state):
+		var dy=roundi(sin(lighting.clock*(11. if p.moving else 3.))*3.)
+		if fx.effects: fx.glow(self,Vector2(166,232+dy),98,Color("ff7e2a"),.38)
+		draw_set_transform(Vector2(200,370+dy),-.25,Vector2.ONE)
+		draw_texture_rect(lighting.flame(local_id),Rect2(-51,-206,102,206),false)
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(0,0,640,360),false,lighting.tint(p.pos,true))

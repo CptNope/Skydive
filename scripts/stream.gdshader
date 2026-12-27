@@ -7,8 +7,14 @@ uniform bool storm;
 
 #include "res://scripts/current.gdshaderinc"
 
+#include "res://scripts/illumination.gdshaderinc"
 void fragment() {
 	vec4 sample_color=current_color(UV,state,cell,storm);
-	ALBEDO=sample_color.rgb;
+	vec2 pos=cell.xy+UV;
+	float ripple=sin(floor(pos.y*84.)*2.9+cell.z*.392699);
+	vec2 reflect_at=pos+vec2(.07*ripple,.12*sin(pos.x*48.+ripple));
+	vec3 wet=illuminate(sample_color.rgb,reflect_at,state.x>0.?.86:0.);
+	if(state.w>0. && length(UV-.5)<.11) wet=max(wet,sample_color.rgb);
+	ALBEDO=wet;
 	ALPHA=sample_color.a;
 }

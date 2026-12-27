@@ -4,6 +4,15 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Light and shadow
+
+Run `godot --headless --path . --script res://tools/check_lighting.gd` for the light budget, weather, terrain blockers, flame frames and shot decay. Use a graphical build to check the shaders.
+
+1. Stand between a cabin and a campfire at dusk. Cycle all four cameras with **V** and watch for the same warm pool on the ground. During rain, check the water and the softer shadows.
+2. Walk behind a wall, open a gate, then destroy and replace the fire. Confirm that light stops at the wall, passes through the opening and disappears with the fire.
+3. Equip an elemental weapon and fire. Check the color near your hands, the brief muzzle light and the fading impact. Use **L** twice to check reduced effects and recovery.
+4. On loopback, switch the guest torch twice with **H**. Check the host view, then use **Shift+H** on the guest and verify the automatic schedule resumes without changing the host torch.
+
 ## World cameras
 
 Run `godot --headless --path . --script res://tools/check_vista.gd` after import. It checks 360 survivor poses, wardrobe variations, live equipment changes, region sizes and the pose cache.

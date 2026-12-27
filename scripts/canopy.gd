@@ -18,7 +18,8 @@ func prop(g,key,p):
 	var pivot=Vector2(12,21)
 	var sprite
 	var large=null
-	var tint=Color.WHITE
+	var tint=g.lighting.tint(p+g.camera)
+	if key=="hut": tint=tint.lerp(Color.WHITE,g.lighting.night*.46)
 	if key.begins_with("loot"):
 		sprite=item(int(key.right(1)))
 		p.y+=roundf(2*sin(g.elapsed*4))
@@ -56,17 +57,17 @@ func plants(g,p,c):
 	var n=posmod(hash(c),10)
 	if n<6:
 		var sprite=part("brush",160,80,g.season.phase(c)*3/4,n+int(g.season.storm)*6)
-		g.draw_texture(sprite,p-Vector2(20,18))
+		g.draw_texture(sprite,p-Vector2(20,18),g.lighting.tint(p+g.camera))
 	else:
-		g.draw_texture(g.season.grass(c,g.map.terrain[c]),p-Vector2(18,17))
+		g.draw_texture(g.season.grass(c,g.map.terrain[c]),p-Vector2(18,17),g.lighting.tint(p+g.camera))
 
 func construction(g,p,k,cell):
 	var i=[0,1,2,7,10].find(k)
 	if i>=0:
-		g.draw_texture_rect(part("walls",64,96,i),Rect2(p-Vector2(16,32),Vector2(32,48)),false)
+		g.draw_texture_rect(part("walls",64,96,i),Rect2(p-Vector2(16,32),Vector2(32,48)),false,g.lighting.tint(p+g.camera))
 	elif k==4:
 		g.draw_texture(fire(cell,g.season),p-Vector2(20,41))
 	elif k in [3,5,9]:
-		g.draw_texture_rect(tex("panel"+str(k)),Rect2(p-Vector2(16,16),Vector2(32,32)),false)
+		g.draw_texture_rect(tex("panel"+str(k)),Rect2(p-Vector2(16,16),Vector2(32,32)),false,g.lighting.tint(p+g.camera))
 	elif k!=6:
-		g.draw_texture_rect(g.art["build"+str(k)],Rect2(p-Vector2(16,16),Vector2(32,32)),false)
+		g.draw_texture_rect(g.art["build"+str(k)],Rect2(p-Vector2(16,16),Vector2(32,32)),false,g.lighting.tint(p+g.camera))
