@@ -9,6 +9,7 @@ const FAR=Vector2(-8000,-8000)
 var halo=GradientTexture2D.new()
 var edge=GradientTexture2D.new()
 var effects=true
+var atmosphere=preload("res://scripts/atmosphere.gd").new()
 
 func setup(art):
 	for texture in [halo,edge]:
@@ -181,10 +182,7 @@ func sky(d):
 		var y=fposmod(89*j-now*(j%6+4)-d.camera.y*.25,360.)
 		var shine=sin(now*2+j)*.28+.4
 		d.box(x,y,1+j%2,1,Color(ASH.lerp(SEA,night),shine*(1.-storm)))
-	for j in int(storm*132):
-		var x=fposmod(j*163.-now*67.,640.)
-		var y=fposmod(j*79.+now*(310.+17*(j%7)),360.)
-		d.draw_line(Vector2(x,y),Vector2(x-1.7,y+6+j%7),Color(.76,.88,1.,.1+j%4*.035))
+	atmosphere.air(d,atmosphere.Front.read(s))
 
 func ring(d,at,radius,col):
 	var last=FAR
@@ -320,6 +318,7 @@ func status(d):
 	if phase>=32 and phase<67: season="DUSK"
 	if phase>=67 and phase<122: season="NIGHT"
 	if phase>=122 and phase<167: season="DAWN"
+	season=atmosphere.Front.label(atmosphere.Front.read(s),season)
 	if not e.is_empty(): season="SIEGE"
 	if d.prefs.large:
 		d.BigHud.status(d,s.players[d.local_id],season)

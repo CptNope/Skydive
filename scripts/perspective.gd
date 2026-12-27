@@ -295,6 +295,9 @@ func landscape(game,p):
 		last_wind=season.wind
 		last_storm=season.storm
 		for c in trees: points[c].texture=valley.tree(trees[c],c,season)
+		for c in points:
+			if map.objects.get(c)=="rock":
+				points[c].texture=valley.part(season.coat("stone",c),160,128,posmod(hash(c),4))
 	for c in flames:
 		flames[c].texture=valley.fire(c,season)
 	for c in standards:
@@ -363,8 +366,11 @@ func refresh(game,mode,dir):
 		parked=truck.get("at",null)
 		pickup(parked)
 	set_view(p,mode,dir,map,game.close_camera)
-	cam.environment.fog_light_color=Color("d78166").lerp(Color("273555"),lighting.night)
-	cam.environment.fog_density=(.003 if mode==1 else .024)*(1.+lighting.rain*.7)
+	valley.climate(lighting.surface)
+	var depth=maxf(lighting.haze,lighting.snow*.52)
+	var mist=lighting.mist.lerp(Color("d9ebff"),lighting.snow*.38)
+	cam.environment.fog_light_color=Color("d78166").lerp(Color("273555"),lighting.night).lerp(mist,maxf(lighting.haze,lighting.snow))
+	cam.environment.fog_density=(.003 if mode==1 else .024)*(1.+lighting.rain*.7)+depth*(.008 if mode==1 else .143)
 	for c in points:
 		var at=map.pos(c)
 		points[c].modulate=lighting.tint(at) if at.distance_squared_to(p)<225000 else lighting.ambient

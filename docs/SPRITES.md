@@ -6,6 +6,12 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Winter scenery
+
+The offline Godot painter in `tools/bake_frost.gd` follows the highlights and exposed edges in each original branch and rock frame. Rebuild with `godot --headless --path . --script res://tools/bake_frost.gd`, then reimport the PNG files. Frost atlases in `art/valley` and `art/overlook` share the original cell dimensions and pivots. Trees change at different snow depths.
+
+The ground, water and roof shaders use `scripts/deposition.gdshaderinc` for wet soil, drop rings and snow cover in world coordinates. The light map holds up to 160 temporary boot prints. These are local visual details and disappear on load. `scripts/atmosphere.gd` draws the fog banks, falling particles and lightning. The host owns strike positions, impact timing and damage. Each camera computes the remaining weather from the world clock, seed and siege state.
+
 ## Light and shadow
 
 The four cameras share a light map in world coordinates. Each tile spans 16 light samples per axis. The field shader traces through a height mask for trees, rocks, cabins, walls, gates and the truck. Terrain and building revisions invalidate this mask. Animated characters cast silhouettes from their current sprite frames onto the ground. These are projected 2D shadows, so raised surfaces do not receive full 3D character shadows.

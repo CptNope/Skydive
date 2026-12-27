@@ -4,6 +4,14 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Weather and lightning
+
+Run `godot --headless --path . --script res://tools/check_weather.gd` to exercise weather timing, snow traction, fog range, precipitation, saved warnings, network snapshots and single-hit damage.
+
+1. In each camera, watch the minimap label and look for drifting fog, rain rings on water, a warning circle before lightning and a snowy landscape at dawn.
+2. Walk across snow, switch cameras and check that the prints stay on the ground and fade. Compare speed on planks. Watch a channel collect water during thaw.
+3. On loopback, compare the host and guest strike center. Leave one survivor inside the ring and move the other clear. Check the damaged survivor on both screens. Repeat with reduced effects and verify the countdown stays visible without a flash.
+
 ## Light and shadow
 
 Run `godot --headless --path . --script res://tools/check_lighting.gd` for the light budget, weather, terrain blockers, flame frames and shot decay. Use a graphical build to check the shaders.

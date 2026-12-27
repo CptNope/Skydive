@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Survive the storm
+
+![Winter settling over the riverside camp](docs/images/winter.png)
+
+Use fog to slip past infected, catch rain in dug channels and lay plank floors to cross deep snow. When lightning marks the ground, move out of the ring before the countdown ends. See the [weather guide](docs/PLAYING.md#weather-and-lightning).
+
 ## Find your way home after dark
 
 ![Firelight on the riverbank in isometric view](docs/images/firelight.png)

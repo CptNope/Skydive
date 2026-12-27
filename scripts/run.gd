@@ -1,6 +1,8 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Water=preload("res://scripts/water.gd")
+const Front=preload("res://scripts/front.gd")
+var sky=Front.read({"time":0.})
 var hydrology=Water.new()
 const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
@@ -592,7 +594,7 @@ func player_tick(p,cmd,dt):
 	var motion=cmd[0]*(145 if sprint else 92)*(1.15 if p.job==0 else 1.0)*(1.35 if p.haste>0 else 1.)
 	if p.dash>0: motion=p.roll*360.
 	if p.dash<=0: motion*=1.+Gear.bonus(p.worn[3])*.01
-	p.pos=map.slide(p.pos,motion*dt*Water.pace(state,map.cell(p.pos)))
+	p.pos=map.slide(p.pos,motion*dt*Water.pace(state,map.cell(p.pos))*Front.traction(sky,state,map.cell(p.pos)))
 	p.moving = cmd[0]!=Vector2.ZERO or p.dash>0
 	p.running=bool(sprint) or p.dash>0
 	p.reverse=cmd[0].dot(cmd[1])<-.4
@@ -676,6 +678,12 @@ func mob_tick(id,z,dt):
 			best=dist
 			victim=a
 	if not victim: return
+	# A running engine and a beacon still give the horde a bearing.
+	if sky.fog>.04 and best>Front.sight(sky) and not z.has("boss") and state.event.is_empty() and state.hold<0 and not Truck.running(state):
+		var drift=Vector2.from_angle(id*2.4+sin(state.time*.39+id))
+		z.pos=map.slide(z.pos,drift*dt*10.)
+		z.left=drift.x<0.
+		return
 	if state.get("armed_infected",false) and not prey and best>54 and best<138 and z.hit<=0 and not z.has("boss"):
 		ranged_infected(id,z,victim,best)
 	var siege=z.has("assault") and not state.event.is_empty()
@@ -738,12 +746,14 @@ func mob_tick(id,z,dt):
 			direction += diff.normalized()*(1.0-diff.length()/16.0)*1.3
 	if z.hit<=0:
 		z.left = direction.x<0
-		z.pos = map.slide(z.pos,direction.limit_length()*(45 if z.has("boss") else [38,76,27][z.kind])*dt*(0.32 if z.ice>0 else 1.)*Water.pace(state,map.cell(z.pos)))
+		z.pos = map.slide(z.pos,direction.limit_length()*(45 if z.has("boss") else [38,76,27][z.kind])*dt*(0.32 if z.ice>0 else 1.)*Water.pace(state,map.cell(z.pos))*Front.traction(sky,state,map.cell(z.pos)))
 
 func tick(dt):
 	if state.result!="":
 		return
 	state.time += dt
+	sky=Front.read(state)
+	Front.lightning(self,sky)
 	hydrology.advance(state,map,dt)
 	Breaks.prune(state)
 	if state.has("falls"):

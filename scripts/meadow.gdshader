@@ -4,6 +4,7 @@ uniform sampler2D terrain : filter_nearest, repeat_disable;
 uniform sampler2D earth : source_color, filter_nearest_mipmap, repeat_disable;
 uniform float span;
 #include "res://scripts/illumination.gdshaderinc"
+#include "res://scripts/deposition.gdshaderinc"
 
 void fragment() {
 	vec2 world = UV * span;
@@ -15,5 +16,5 @@ void fragment() {
 	vec2 grid = vec2(3.0,2.0);
 	vec2 uv = (tile+fract(st))/grid;
 	vec3 soil = textureGrad(earth,uv,dFdx(st/grid),dFdy(st/grid)).rgb;
-	ALBEDO=illuminate(soil,world,0.);
+	ALBEDO=illuminate(deposit(soil,world,false),world,0.);
 }

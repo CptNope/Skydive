@@ -5,6 +5,7 @@ const Season=preload("res://scripts/season.gd")
 const Ground=preload("res://scripts/meadow.gdshader")
 const River=preload("res://scripts/stream.gdshader")
 const Surface=preload("res://scripts/lit_panel.gdshader")
+var floor_material
 var radiance
 var sheets={}
 var frames={}
@@ -30,13 +31,15 @@ func part(key,w,h,col,row=0):
 
 func tree(key,c,season=null):
 	var frame=0 if season==null else (season.phase(c)*3/4+12*int(season.storm))
-	return part("pine"+key.right(1),288,384,frame%4,frame/4)
+	var pine="pine"+key.right(1)
+	return part(pine if season==null else season.coat(pine,c),288,384,frame%4,frame/4)
 
 func ground(world,map,n):
 	var grid=Image.create(n,n,false,Image.FORMAT_R8)
 	for c in map.terrain: grid.set_pixelv(c,Color(map.terrain[c]/255.,0,0))
 	var m=ShaderMaterial.new()
 	m.shader=Ground
+	floor_material=m
 	m.set_shader_parameter("radiance",radiance)
 	m.set_shader_parameter("earth",tex("earth"))
 	m.set_shader_parameter("terrain",ImageTexture.create_from_image(grid))
@@ -57,6 +60,7 @@ func water(obj,game,c):
 	m.set_shader_parameter("state",Vector4(d,game.river.border(s,c,d==0),W.stream(s,c) if d>=W.WET else 0,W.source(s,c)))
 	m.set_shader_parameter("cell",Vector4(c.x,c.y,game.season.flow,int(W.cut(s,c))))
 	m.set_shader_parameter("storm",game.season.storm)
+	m.set_shader_parameter("front",game.lighting.surface)
 
 func face(parent,key,p,w,h,yaw=0.,tilt=0.,shade=1.):
 	var id=key+str(shade)
@@ -103,7 +107,7 @@ func lodge(world,parent,p):
 func brush(world,c,pos,season,scale):
 	var f=season.phase(c)*3/4
 	var row=posmod(hash(c),6)+6*int(season.storm)
-	world.show_sprite(part("brush",160,80,f,row),pos,.26*scale,false,Color.WHITE,.23*scale)
+	world.show_sprite(part(season.coat("brush",c),160,80,f,row),pos,.26*scale,false,Color.WHITE,.23*scale)
 
 func fire(c,season):
 	var i=posmod(int(season.now*14.)+c.x*5+c.y*3,16) if season.moving else 0
@@ -128,3 +132,7 @@ func camp(k,role):
 
 func pennant(k,c,season):
 	return part("flags",96,80,season.phase(c)%8,k)
+
+func climate(surface):
+	if floor_material: floor_material.set_shader_parameter("front",surface)
+	for m in surfaces.values(): m.set_shader_parameter("front",surface)

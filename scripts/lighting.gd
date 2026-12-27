@@ -26,6 +26,14 @@ var sources=[]
 var silhouettes=[]
 var night=0.
 var rain=0.
+var haze=0.
+var snow=0.
+var flash=0.
+var mist=Color.WHITE
+var surface=Vector4.ZERO
+var steps={}
+var prints=[]
+const Water=preload("res://scripts/water.gd")
 var gold=0.
 var clock=0.
 var ambient=Color.WHITE
@@ -75,6 +83,11 @@ func flame(offset=0):
 
 func weather(s,on):
 	enabled=on
+	var front=Sound.Front.read(s)
+	haze=front.fog if on else 0.
+	snow=front.snow if on else 0.
+	flash=Sound.Front.flash(s) if on else 0.
+	surface=Vector4(front.rain,front.pack,front.melt,fmod(s.time,1024.)) if on else Vector4.ZERO
 	var sky_time=Sound.weather(s)
 	var phase=sky_time[0]
 	night=sky_time[1] if on else 0.
@@ -85,10 +98,15 @@ func weather(s,on):
 	ambient=ambient.lerp(Color("364c75"),rain*.42)
 	sky=Color.WHITE.lerp(Color("334681"),night).lerp(Color("ffa983"),gold*.55)
 	sky=sky.lerp(Color("405476"),rain*.56)
+	mist=Color("c2dace").lerp(Color("526981"),night)
+	ambient=ambient.lerp(Color("bfd8ed"),.49*snow).lerp(mist,haze*.26)
+	sky=sky.lerp(Color("aec8df"),.51*snow).lerp(mist,.52*haze)
+	ambient+=Color(.73,.89,1.07,0)*flash
+	sky+=Color(.88,.98,1.18,0)*flash
 	var turn=TAU*phase/190.
 	direction=Vector2.from_angle(turn+.7)
 	reach=.54+gold*.92+.35*night
-	shade=(.79-.34*night)*(1.-rain*.68) if on else 0.
+	shade=(.79-.34*night)*(1.-rain*.68)*(1.-.78*haze)*(1.-.6*snow) if on else 0.
 
 func mark(c,code):
 	if c.x>=0 and c.y>=0 and c.x<F.N and c.y<F.N:
@@ -191,6 +209,9 @@ func refresh(g):
 	if s.is_empty():
 		render_target_update_mode=SubViewport.UPDATE_DISABLED
 		return
+	if loaded!=g.map or clock>s.time:
+		steps.clear()
+		prints.clear()
 	var was_on=enabled
 	weather(s,g.fx.effects)
 	render_target_update_mode=SubViewport.UPDATE_ALWAYS if enabled else (SubViewport.UPDATE_ONCE if was_on else SubViewport.UPDATE_DISABLED)
@@ -207,7 +228,13 @@ func refresh(g):
 	obstacles(g.map,s)
 	sources.clear()
 	silhouettes.clear()
+	if surface.y<.22:
+		steps.clear()
+		prints.clear()
+	else:
+		tracks(g)
 	if enabled:
+		if flash>.015: offer(s.bolt.pos/32.,6.2,2.7,Color("aadfff"),flash*4.6,FLASH,15.)
 		bursts(s)
 		carried(g,s)
 		fixed_lights()
@@ -285,7 +312,33 @@ func casters(g):
 			if strength>.09: silhouettes.append([pos,tex,pivot,mirror,factor,vector,minf(.65,strength*.57)])
 			silhouettes.append([pos,tex,pivot,mirror,factor,direction*reach,shade*.67/(1.+strength)])
 
+# Local impressions in the shared ground light map. Never serialize a
+# footprint, and never leave tracks across open water or raised decking.
+func tracks(g):
+	var s=g.state
+	while not prints.is_empty() and clock-prints[0][0]>8.: prints.pop_front()
+	for id in s.players:
+		var p=s.players[id]
+		var pos=g.shown.get(str(id)+"players",p.pos)
+		var foot=steps.get(id,[pos,1.])
+		steps[id]=foot
+		var stride=pos-foot[0]
+		if stride.length_squared()<121.: continue
+		foot[0]=pos
+		var c=g.map.cell(pos)
+		if p.hp==0 or stride.length_squared()>2500. or Water.wet(s,c) or Water.kind(s,c) in [3,9]: continue
+		var forward=stride.normalized()
+		var point=pos+forward.orthogonal()*foot[1]*3.6
+		foot[1]*=-1.
+		prints.append([clock,point*(RES/32.),forward])
+		if prints.size()>160: prints.pop_front()
+
 func draw_shadows():
+	for mark in prints:
+		var weight=.48*surface.y*(1.-smoothstep(1.,8.,clock-mark[0]))
+		shapes.draw_line(mark[1]-mark[2]*1.6,mark[1]+mark[2]*1.6,Color(.04,.075,.13,weight),2.)
+		shapes.draw_line(mark[1]+mark[2]*1.6,mark[1]+mark[2]*2.4,Color(.5,.59,.75,weight),2.)
+
 	for s in silhouettes:
 		var axis=s[5]
 		var across=Vector2(-axis.y,axis.x).normalized()*s[3]
@@ -295,7 +348,7 @@ func draw_shadows():
 	shapes.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func night_sky(g):
-	var stars=night*(1.-rain*.88)
+	var stars=night*(1.-rain*.88)*(1.-snow)
 	for i in 90:
 		var x=posmod(i*101+i*i*7,640)
 		var y=posmod(i*i*17+i*31,93)

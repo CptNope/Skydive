@@ -71,9 +71,11 @@ In the district map, channels are bright blue, flooded land is darker blue and s
 
 | Marker | Condition | Growth rate |
 | --- | --- | --- |
-| No drop | Dry roots with no nearby water | Normal |
+| No drop | Dry roots with no nearby water | Normal in clear weather, up to 33% faster in rain or 22% faster during thaw |
 | Blue drop | Shallow water or enough water on an adjacent tile | 1.5× |
 | Orange drop | Deep water over the roots | 0.5× |
+
+Rain and snowmelt refill open channels and the trenches under bridges up to 26 depth units. A closed sluice or dam keeps its tile dry. This extra water can flow downhill, even with the spring switched off. Rain and thaw bonuses apply only to dry roots and never stack with irrigation.
 
 A bed still halves the initial planting interval. Corn takes about 8.3 seconds on a continuously irrigated bed, compared with 12.5 seconds on a dry bed. The nearby countdown estimates the time left at the current rate. A change in moisture affects remaining growth without undoing progress. Ripe crops stay ripe. Grower plots follow the same rule.
 

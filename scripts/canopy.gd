@@ -4,12 +4,12 @@ extends "res://scripts/valley.gd"
 const LOCAL=["cabin","pickup","walls","pine0","pine1","pine2","brush","stone","hearth","garden","finds","mast"]
 
 func tex(key):
-	if key not in LOCAL: return super.tex(key)
+	if key.trim_prefix("frost_") not in LOCAL: return super.tex(key)
 	if not sheets.has(key): sheets[key]=load("res://art/overlook/"+key+".png")
 	return sheets[key]
 
 func part(key,w,h,col,row=0):
-	if key in LOCAL and key!="walls":
+	if key.trim_prefix("frost_") in LOCAL and key!="walls":
 		return super.part(key,w/4,h/4,col,row)
 	return super.part(key,w,h,col,row)
 
@@ -28,14 +28,14 @@ func prop(g,key,p):
 		if g.overhead_scale()>1.: large=g.world3d.valley.tree(key,c,g.season)
 		pivot=Vector2(36,93)
 	elif key=="rock":
-		sprite=part("stone",160,128,posmod(hash(c),4))
-		if g.overhead_scale()>1.: large=g.world3d.valley.part("stone",160,128,posmod(hash(c),4))
+		sprite=part(g.season.coat("stone",c),160,128,posmod(hash(c),4))
+		if g.overhead_scale()>1.: large=g.world3d.valley.part(g.season.coat("stone",c),160,128,posmod(hash(c),4))
 		pivot=Vector2(20,29)
 	elif key=="radio":
 		sprite=tex("mast")
 		pivot=Vector2(20,78)
 	elif key=="hut":
-		sprite=tex("cabin")
+		sprite=tex(g.season.coat("cabin",c))
 		pivot=Vector2(60,92)
 	elif key=="truck":
 		sprite=tex("pickup")
@@ -56,7 +56,7 @@ func prop(g,key,p):
 func plants(g,p,c):
 	var n=posmod(hash(c),10)
 	if n<6:
-		var sprite=part("brush",160,80,g.season.phase(c)*3/4,n+int(g.season.storm)*6)
+		var sprite=part(g.season.coat("brush",c),160,80,g.season.phase(c)*3/4,n+int(g.season.storm)*6)
 		g.draw_texture(sprite,p-Vector2(20,18),g.lighting.tint(p+g.camera))
 	else:
 		g.draw_texture(g.season.grass(c,g.map.terrain[c]),p-Vector2(18,17),g.lighting.tint(p+g.camera))

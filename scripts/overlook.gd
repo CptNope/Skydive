@@ -54,3 +54,4 @@ func refresh(g):
 	material.set_shader_parameter("zoom",1.5 if g.screen=="watch" and g.watch_zoom else g.overhead_scale())
 	material.set_shader_parameter("frame",float(g.season.flow))
 	material.set_shader_parameter("tempest",g.season.storm)
+	material.set_shader_parameter("front",g.lighting.surface)

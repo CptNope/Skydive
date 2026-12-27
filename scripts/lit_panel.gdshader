@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 #include "res://scripts/illumination.gdshaderinc"
+#include "res://scripts/deposition.gdshaderinc"
 uniform sampler2D pigment : source_color, filter_nearest, repeat_disable;
 uniform vec3 tint=vec3(1.);
 uniform bool windows=false;
@@ -15,6 +16,7 @@ void fragment(){
 	if(ink.a<.5) discard;
 	vec2 edge=spot.xz+outward.xz*.17;
 	vec3 paint=ink.rgb*tint;
+	if(outward.y>.4) paint=deposit(paint,spot.xz,false);
 	vec3 lit=illuminate(paint,edge,0.);
 	// The top-left texel is open sky. High roofs catch moonlight
 	// without picking up a fire on the ground underneath the eaves.

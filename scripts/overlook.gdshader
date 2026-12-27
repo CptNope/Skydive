@@ -10,6 +10,7 @@ uniform bool tempest;
 #include "res://scripts/current.gdshaderinc"
 
 #include "res://scripts/illumination.gdshaderinc"
+#include "res://scripts/deposition.gdshaderinc"
 void fragment(){
 	vec2 screen=UV*vec2(640.,360.);
 	vec2 world=(origin+(screen-vec2(320.,177.))/zoom+vec2(320.,177.))/32.;
@@ -34,7 +35,7 @@ void fragment(){
 	}
 	bool wet=info.b>=128. && info.g>0.;
 	vec2 shift=wet?vec2(.084*sin(floor(world.y*84.)*2.9+frame*.392699),0.):vec2(0.);
-	vec3 lit=illuminate(color,world+shift,wet?.85:0.);
+	vec3 lit=illuminate(deposit(color,world,wet),world+shift,wet?.85:0.);
 	if(info.b>=160. && length(fract(world)-.5)<.11) lit=max(lit,color);
 	color=lit;
 	if (min(cell.x,cell.y)<0. || max(cell.x,cell.y)>=span) color=vec3(.086,.137,.173);

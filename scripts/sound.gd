@@ -21,20 +21,15 @@ var cooldown={}
 var next_z=2.
 var next_animal=3.
 var thunder=0.
-var storming=false
+const Front=preload("res://scripts/front.gd")
 var was_live=false
 var mix_scale=1.
 var total_played=0
 var event_count=0
 
 static func weather(s):
-	var phase=fmod(s.time,190.)
-	var night=smoothstep(32.,77.,phase)*(1.-smoothstep(122.,167.,phase))
-	var rain=smoothstep(66.,73.,phase)*(1.-smoothstep(111.,121.,phase))
-	if not s.event.is_empty():
-		night=maxf(night,0.7)
-		rain=maxf(rain,0.8)
-	return [phase,night,rain]
+	var w=Front.read(s)
+	return [w.phase,w.night,w.rain]
 
 func _ready():
 	rng.randomize()
@@ -70,7 +65,7 @@ func reset(latest=0):
 		v.gain=0.
 	next_z=clock+1.
 	next_animal=clock+2.5
-	storming=false
+	thunder=-1.
 	was_live=false
 
 func adjust(key):
@@ -172,10 +167,10 @@ func update(game,dt):
 		right=Vector2.RIGHT
 		if game.spatial():
 			right=Vector2(1,-1).normalized() if game.view_mode==1 else game.look.orthogonal()
-		var cycle=weather(s)
-		var phase=cycle[0]
-		var night=cycle[1]
-		var rain=cycle[2]
+		var w=Front.read(s)
+		var phase=w.phase
+		var night=w.night
+		var rain=w.rain
 		var dawn=smoothstep(124.,158.,phase)*(1.-smoothstep(168.,189.,phase))
 		var dusk=smoothstep(24.,49.,phase)*(1.-smoothstep(52.,76.,phase))
 		var fire=0.
@@ -184,6 +179,9 @@ func update(game,dt):
 				fire=maxf(fire,1.-smoothstep(20.,208.,listener.distance_to(game.map.pos(c))))
 		targets={"day":.090*(1.-night)*(1.-rain),"birds":(.14+.16*dawn)*(1.-night)*(1.-.76*dusk)*(1.-rain),
 			"wind":.042+.10*dusk+.05*rain,"night":.13*night*(1.-.45*rain),"rain":.29*rain,"fire":.36*fire}
+		targets.wind+=.16*w.snow+.13*w.storm+.035*absf(w.wind)
+		targets.birds*=1.-.84*maxf(w.snow,w.fog)
+		targets.day*=1.-.66*w.snow
 		var quiet=game.screen in ["pause","book"]
 		mix_scale=move_toward(mix_scale,.34 if quiet else 1.,dt*3.)
 		for a in s.get("sounds",[]):
@@ -192,10 +190,12 @@ func update(game,dt):
 				if s.time-a[1]<.46: event(a)
 		if active and not (quiet and game.mode=="SOLO"):
 			calls(s)
-			if rain>.6 and (not storming or s.time>thunder):
-				emit("thunder",listener,.95,.23,true)
-				thunder=s.time+rng.randf_range(15.,25.)
-			storming=rain>.6
+			if s.has("bolt") and s.bolt.at!=thunder:
+				var dist=s.bolt.pos.distance_to(listener)
+				var delay=.14+minf(1.8,dist/550.)
+				if s.time-s.bolt.at>=delay:
+					thunder=s.bolt.at
+					emit("thunder",s.bolt.pos.lerp(listener,.66),.98-minf(.24,dist/1700.),.52,dist>780.)
 	for k in beds:
 		var goal=targets.get(k,0.)*LEVELS[ambience]*mix_scale if active else 0.
 		levels[k]=lerpf(levels[k],goal,1.-exp(-dt*3.8))
@@ -211,4 +211,3 @@ func silence():
 
 func _exit_tree():
 	silence()
-

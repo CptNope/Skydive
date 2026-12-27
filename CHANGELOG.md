@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Weather and lightning
+
+- Added drifting fog, showers, thunderstorms, snow accumulation and thaw to all four cameras. Trees, rocks, brush, roofs and ground now change with the weather. Footprints fade in fresh snow.
+- Rain and meltwater replenish dug channels and help dry crops grow. Dense fog limits ordinary infected pursuit. Deep snow slows players and infected on exposed terrain.
+- The host marks lightning strikes before impact. Thunder follows the flash, with a longer delay farther away. Reduced effects keep the danger ring and countdown visible.
+
 ## Light and shadow
 
 - Added moving sun and moon shadows, rain-softened contrast, warm windows and reflections on water across all four cameras.

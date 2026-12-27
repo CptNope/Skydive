@@ -1,6 +1,7 @@
 extends RefCounted
 # Only the host integrates water. One depth unit is 1/40 of a trench.
 # Clients get two byte grids and the few cells with a spring or a dam.
+const Front=preload("res://scripts/front.gd")
 const F=preload("res://scripts/forest.gd")
 const SIDE=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
 const N=F.N
@@ -63,7 +64,8 @@ static func moisture(s,c):
 	return 0
 
 static func eta(s,c):
-	var rate=1.+.5*moisture(s,c)
+	var w=Front.read(s)
+	var rate=1.+.5*moisture(s,c)+growth(s,c,w)
 	return ceili(maxf(0.,s.plots[c][1]-s.time)/rate)
 
 static func ensure(s):
@@ -187,8 +189,31 @@ func step(s,map,tick):
 		var wetness=moisture(s,c)
 		if wetness!=0: crop[1]=maxf(s.time,crop[1]-wetness*.5/HZ)
 
+# Rain and melt help dry plots only. Flooded roots still suffer, and
+# irrigated plots never get a second bonus from precipitation.
+static func growth(s,c,w):
+	if moisture(s,c)!=0: return 0.
+	return maxf(w.rain*.33,w.melt*.22)
+
+func precipitation(s,w,tick):
+	if w.rain<.01 and w.melt<.01: return
+	for c in s.plots:
+		var crop=s.plots[c]
+		if crop[1]>s.time: crop[1]=maxf(s.time,crop[1]-growth(s,c,w)/HZ)
+	if not s.has("water") or tick%HZ!=0: return
+	var amount=2 if w.storm>.55 else 1
+	if maxf(w.rain,w.melt)<.35: return
+	for c in s.builds:
+		if not cut(s,c) or kind(s,c) in [2,7]: continue
+		var n=index(c)
+		if s.water.depth[n]<26: s.water.depth[n]=mini(26,s.water.depth[n]+amount)
+
 func advance(s,map,delta):
-	if not s.has("water"): return
+	if not s.has("water") and s.plots.is_empty(): return
 	var before=floori((s.time-delta)*HZ+0.000001)
 	var after=floori(s.time*HZ+0.000001)
-	for tick in range(before+1,after+1): step(s,map,tick)
+	if before==after: return
+	var front=Front.read(s)
+	for tick in range(before+1,after+1):
+		precipitation(s,front,tick)
+		if s.has("water"): step(s,map,tick)

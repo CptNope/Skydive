@@ -106,7 +106,7 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | H | Switch your torch on or off |
 | Shift+H | Restore automatic dusk and dawn switching |
 | F4 | Toggle close framing in overhead, isometric and third person |
-| L | Toggle weather, lighting, ambient movement and debris |
+| L | Toggle weather visuals, lighting, ambient movement and debris |
 | F11, Alt + Enter | Full screen in the desktop version |
 | F5, F9 | Save during solo play or pause, choose a run to load from the title screen |
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
@@ -193,6 +193,24 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 ![The large field kit with a gun selected and buttons to equip, keep or scrap it](images/large-kit.png)
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
+
+## Weather and lightning
+
+The label below the minimap reports the current weather. Each 190-second day brings a spell of fog, a rainy evening, nighttime thunderstorms, snow near dawn and a thaw. The district seed and day change the timing and wind. A beacon siege can bring a storm early.
+
+| Weather | What to do |
+|---|---|
+| Fog | Pass at a distance. In thick fog ordinary infected wander when their nearest target is more than about three tiles away. A siege, extraction hold or running truck can still draw them in. |
+| Rain | Dig channels beside your crops. Rain tops up trenches and speeds growth on dry ground. Flooded roots still grow slowly. |
+| Storm | Step outside the gold circle. It turns red when you are inside. The smaller ring contracts toward the strike point over **2.25 seconds**. |
+| Snow | Follow bridges and plank floors. At maximum depth, players and infected move 21% slower on exposed ground. Footprints fade in about eight seconds. |
+| Thaw | Check the [water level](FIELDCRAFT.md#rivers-dams-and-irrigation) before opening a sluice. Melting snow feeds the channels. |
+
+![A strike beside the river](images/strike.png)
+
+A strike reaches a little over one tile from its center. It deals up to 12 damage to a survivor before protection and hits infected for 5 before gear reduction. Surviving infected briefly stagger. Move clear before the flash. Thunder arrives after impact.
+
+Press **L** to hide weather animation and lightning flashes locally. The warning circle, danger countdown and gameplay effects remain active.
 
 ## Light and shadow
 

@@ -947,6 +947,7 @@ func _draw():
 		if spatial():
 			draw_texture_rect(art.sky,Rect2(0,0,640,165),false,lighting.sky)
 			if lighting.night>.02: lighting.night_sky(self)
+			fx.atmosphere.horizon(self)
 			draw_texture(world3d.get_texture(),Vector2.ZERO)
 			if view_mode==2: first_person_gun()
 		else:
@@ -956,6 +957,7 @@ func _draw():
 			draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 		fx.sky(self)
 		fx.action(self)
+		fx.atmosphere.hazard(self)
 		if screen=="play":
 			scavenging()
 			clue_marks()

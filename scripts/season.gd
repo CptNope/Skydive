@@ -19,6 +19,7 @@ var frames={}
 var moving=true
 var now=0.
 var storm=false
+var blanket=0.
 var wind=0
 var flow=0
 var world_seed=0
@@ -27,7 +28,9 @@ func sync(s,enabled,finish=0.):
 	moving=enabled
 	now=s.time+finish
 	world_seed=s.seed
-	storm=enabled and Sound.weather(s)[2]>.46
+	var front=Sound.Front.read(s)
+	blanket=front.pack if enabled else 0.
+	storm=enabled and maxf(front.rain,front.snow)>.46
 	# The front of a gust travels across the map. Gusts peak in bad weather.
 	wind=int(now*7.+1.5*sin(now*1.37))+posmod(world_seed,16) if enabled else 0
 	flow=int(now*11.)%16 if enabled else 0
@@ -99,3 +102,8 @@ func fragments(s):
 			k=B.SMALL.find(event[2])
 			if k>=0: result.append([event[1],tile("debris",k,f),B.FOOT])
 	return result
+
+func coat(key,c):
+	# Stagger the change so the whole forest doesn't switch at once.
+	if blanket>.18+posmod(hash(c),63)*.01: return "frost_"+key
+	return key
