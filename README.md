@@ -62,6 +62,14 @@ Press **V** inside the Wardrobe to preview walking, running, shooting, reloading
 
 ![Six examples from the action sheets](docs/images/motion.png)
 
+### Wildlife and fieldwork
+
+Watch for a raised hoof before a deer bolts. A boar can turn and charge. Crews swing axes and picks, carry supplies and hammer out upgrades. Growers water their plots and lift the harvest. The tools follow your hands in first person, too.
+
+Press **P** then **V** to cycle through combat and work. **Ctrl + F10** exports your outfit in all nine [work animations](docs/SPRITES.md#wildlife-and-fieldwork), including both crew hauling poses.
+
+![Deer and boar alongside nine crew activities](docs/images/fieldwork.png)
+
 ![Dawn lineup with nine survivor costumes, three factions, three infected and Cinderhorn](docs/images/dawn.png)
 
 ## Four views of one district

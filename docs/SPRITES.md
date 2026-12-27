@@ -6,9 +6,46 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Wildlife and fieldwork
+
+![Three wildlife poses and all nine work sequences](images/fieldwork.png)
+
+Press **P** and cycle with **V**. **Ctrl + F10** saves the current outfit and armor as `field-*.png` in Godot’s user data folder. Tools replace the weapon during work. The carrying poses are available to preview and export for any outfit. In play, faction crews carry the supplies.
+
+| Sheet row per view | Player and crew | Deer and boar |
+|---|---|---|
+| 0 | Chop wood | Idle |
+| 1 | Mine stone | Graze or root |
+| 2 | Forge at an anvil | Walk |
+| 3 | Water a new planting | Flee |
+| 4 | Gather crops | Alert |
+| 5 | Hammer at a bench | Bound or charge |
+| 6 | Search and lift loot | Flinch |
+| 7 | Carry logs | Fall |
+| 8 | Carry a stone basket | |
+
+Each row runs left to right in eight frames. Use 128 × 112 cells, three bands in front, right, back order and horizontal mirroring for left. The foot anchor is (64, 82) for people and (64, 94) for wildlife. Each human band contains nine rows, each animal band eight. The human work sheet is separate from the 144-frame action sheet.
+
+The host marks accepted work with the start time, duration and direction. The [work poses](../scripts/fieldwork.gd) also follow the existing camp labor timer, bag search and cargo. The Workbench previews either forging or planting while solo time is paused. The world action plays when time resumes. Rejected requests give no new work cue. Rewards and construction still apply at the existing game events.
+
+The [wildlife renderer](../scripts/wildlife.gd) selects frames from the animal’s gait and the host’s alarm, injury and death times. The [baker](../tools/bake_wildlife.gd) articulates the head, legs and body from the fauna and turns atlases. Trade contains work props. To regenerate the animal sheets after changing the art, run the baker on a working copy, then import the results again.
+
+```sh
+godot --headless --path . --script res://tools/bake_wildlife.gd
+godot --headless --path . --import
+```
+
+Run [the fieldwork exporter](../tools/export_fieldwork.gd) on an imported project. Use a dedicated destination because matching files are replaced.
+
+```sh
+godot --headless --path . --script res://tools/export_fieldwork.gd -- ../Field-Sheets
+```
+
+The output includes 26 transparent PNGs and `field.json`. Each actor record gives the anchor, sample gear, view stride and clip ranges. The exporter checks every frame for empty artwork, edge contact and duplicates within each clip.
+
 ## Action sheets
 
-Press **P** and use **V** to cycle the current outfit through seven actions. The preview shows the front, right and back together. Press **Shift + F10** to save a transparent `motion-*.png` with the current weapon and armor to `user://`. In the Godot editor choose **Project → Open User Data Folder**. The original **F10** saves the compact 24-cell format.
+Press **P** and use **V** to cycle the current outfit through seven combat and movement clips plus nine work clips. The preview shows the front, right and back together. Press **Shift + F10** to save a transparent `motion-*.png` with the current weapon and armor to `user://`. In the Godot editor choose **Project → Open User Data Folder**. The original **F10** saves the compact 24-cell format.
 
 ![A survivor walking, a scout running, a medic firing, a duelist reloading, a vanguard striking and a fallen walker](images/motion.png)
 

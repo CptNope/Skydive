@@ -13,6 +13,7 @@ const CLOTH=[
 	"2d5451 589a85 293749 625041","782033 cc4248 342a45 b22638","745578 b790ad 553847 654030",
 	"362941 735777 582138 493443","434359 9d7790 393448 694436"]
 const HEAD_END=[33,30,33,28,29,26,29,31,30,30,30,27,37,32,32,29,36]
+var origin=P.PIVOT
 var canvas:Image
 var colors=[]
 var parts={}
@@ -29,7 +30,7 @@ func _init():
 		colors.append(row)
 
 func box(p,w,h,col):
-	canvas.fill_rect(Rect2i(P.PIVOT+p,Vector2i(w,h)).intersection(Rect2i(Vector2i.ZERO,canvas.get_size())),col)
+	canvas.fill_rect(Rect2i(origin+p,Vector2i(w,h)).intersection(Rect2i(Vector2i.ZERO,canvas.get_size())),col)
 
 func stroke(a,b,width,col):
 	var v=b-a
@@ -54,7 +55,7 @@ func segment(a,b,w,c,d):
 # Place a small part by its pivot. Rotated stamps are sampled on integer pixel
 # centers, so artwork stays sharp even for the intermediate fall poses.
 func stamp(im,center,pivot,degrees=0):
-	var at=P.PIVOT+center
+	var at=origin+center
 	if degrees==0:
 		canvas.blend_rect(im,Rect2i(Vector2i.ZERO,im.get_size()),at-pivot)
 		return

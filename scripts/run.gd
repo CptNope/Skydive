@@ -1,4 +1,5 @@
 extends RefCounted
+const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
 const Looks=preload("res://scripts/looks.gd")
 const Forest = preload("res://scripts/forest.gd")
@@ -196,6 +197,7 @@ func zap(id,power,p):
 func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
 	if not map.terrain.has(c) or Truck.occupies(state,c): return
 	if state.builds.has(c):
+		if tool and worker!=null: Field.start(worker,state.time,Field.BUILD,map.pos(c),.32)
 		hit_build(c,amount,worker,culprit)
 		return
 	if tool:
@@ -217,6 +219,9 @@ func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
 	c=map.owners.get(c,c)
 	if map.scars.has(c) or (not tool and not map.objects.has(c)): return
 	var key=map.objects.get(c,"soil")
+	if tool and worker!=null:
+		var task=Field.CHOP if key.begins_with("fir") else (Field.MINE if key in ["rock","soil"] else Field.BUILD)
+		Field.start(worker,state.time,task,map.pos(c),.34)
 	var hp={"rock":8,"hut":18,"radio":25,"soil":2}.get(key,5)
 	damage[c]=damage.get(c,0.)+amount
 	if damage[c]<hp: return
@@ -345,6 +350,7 @@ func craft(p,i,target=0):
 		bags[p.slot].refresh(p)
 	Gear.update(p)
 	Gear.xp(p,2)
+	Field.start(p,state.time,Field.SOW if i in [10,11] else Field.FORGE,p.pos)
 
 func dress(id,style):
 	if not state.players.has(id) or state.result!="" or not Looks.valid(style): return
@@ -455,6 +461,7 @@ func interact(p,dt):
 				message(p,"+"+str(qty)+" "+Gear.MATERIALS[item])
 		Gear.xp(p,3)
 		state.loot.erase(c)
+		Field.start(p,state.time,Field.LOOT,map.pos(c))
 		return
 	if Truck.use(self,p): return
 	var clue=Cases.near(self,p)
@@ -471,6 +478,7 @@ func interact(p,dt):
 				Standing.change(self,1,-4)
 				Contracts.stole(self)
 			state.plots.erase(c)
+			Field.start(p,state.time,Field.REAP,map.pos(c))
 			p.bag[3 if plot[0]==0 else 1]+=6 if p.job==5 else 3
 			p.bag[4]+=2
 			Gear.xp(p,5)
@@ -496,11 +504,13 @@ func interact(p,dt):
 		map.restore()
 		state.version=map.revision
 		state.broken[Forest.CENTER.y*Forest.N+Forest.CENTER.x]=0
+		Field.start(p,state.time,Field.BUILD,Forest.BASE)
 		message(p,"RADIO REBUILT")
 		return
 	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65:
 		state.lost-=1
 		state.cells+=1
+		Field.start(p,state.time,Field.FORGE,Forest.BASE)
 		message(p,"FUSE REBUILT")
 		return
 	for a in state.life.values():
@@ -889,6 +899,7 @@ func build(id,c,i,remove):
 	p.bag[6]-=t[2]
 	p.bag[0]-=t[3]
 	structure(c,i)
+	Field.start(p,state.time,Field.BUILD,map.pos(c))
 	cue("metal",map.pos(c),.62)
 	message(p,t[0])
 	if i==4: ecology.news(self,"NEW CAMPFIRE / HEAL NEARBY")

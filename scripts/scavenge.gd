@@ -114,6 +114,8 @@ static func act(r,a,b,id,speed,step):
 				stop(a,b)
 				return false
 			a.searching=s.time+SEARCH
+			a.search_at=s.time
+			a.work_aim=a.pos.direction_to(bag[0])
 			a.left=bag[0].x<a.pos.x
 		elif s.time>=a.searching:
 			a.erase("searching")

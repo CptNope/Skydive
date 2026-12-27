@@ -26,6 +26,8 @@ const Action=preload("res://scripts/action_clock.gd")
 var motion=preload("res://scripts/motion.gd").new(wardrobe)
 var finish_time=0.
 var hands=preload("res://scripts/action_hands.gd").new()
+const Field=preload("res://scripts/fieldwork.gd")
+const Wildlife=preload("res://scripts/wildlife.gd")
 var preview_action=1
 var preview_since=0.
 const Poses=preload("res://scripts/poses.gd")
@@ -285,12 +287,16 @@ func motion_time():
 	return state.time+finish_time
 
 func motion_aim(a,group,id):
-	if group=="players": return a.aim
+	if group=="players":
+		return Action.facing(a,state.time,a.aim) if a.has("act") and a.act[1]>=Field.FIRST else a.aim
+	if group=="life" and a.has("heading"): return a.heading
 	var aim=facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
 	if a.has("boss") and not state.event.get("rush",{}).is_empty(): return state.event.aim
+	if a.has("labor") or a.has("searching"): aim=a.get("work_aim",aim)
 	return Action.facing(a,state.time,aim)
 
 func motion_frame(a,group,id):
+	if group=="life" and a.kind in [3,4]: return Wildlife.frame(a,motion_time(),id)
 	var moving=a.moving if group=="players" else walking_until.get(str(id)+group,0.)>state.time
 	return Action.frame(a,group,motion_time(),moving,id)
 
@@ -301,7 +307,8 @@ func draw_motion(p,a,group,id,color=Color.WHITE):
 	var factor=1.55 if a.has("boss") else (1.2 if group=="mobs" and a.kind==2 else 1.)
 	var tex=motion.texture(a,group,view,frame)
 	var width=-64 if view==1 and aim.x<0 else 64
-	draw_texture_rect(tex,Rect2(p-Vector2(Poses.PIVOT)*.5*factor,Vector2(width,Poses.HEIGHT*.5)*factor),false,color)
+	var pivot=Wildlife.PIVOT if group=="life" and a.kind in [3,4] else Poses.PIVOT
+	draw_texture_rect(tex,Rect2(p-Vector2(pivot)*.5*factor,Vector2(width,Poses.HEIGHT*.5)*factor),false,color)
 
 func draw_actor(p,a,human,id):
 	var flash=a.hurt>.6 if human else a.hit>0 and a.hit<=.12
@@ -925,7 +932,6 @@ func weapon(at,g,dir,sz):
 func creature(p,a,id):
 	var k=a.kind
 	var col=Color(Life.COLORS[k])
-	var rect=Rect2(p-Vector2(12,28),Vector2(-24 if a.left else 24,30))
 	if k<3:
 		draw_motion(p,a,"life",id)
 		if screen=="watch":
@@ -935,9 +941,7 @@ func creature(p,a,id):
 			center(p.x,p.y-46,Life.NAMES[k],RED if k<2 and Standing.hostile(state,k) else col)
 			if Standing.of(state,k)>=Standing.ALLIED: box(p.x-25,p.y-38,50,1,MINT)
 	elif k<5:
-		rect.position.x-=7
-		rect.size.x=-38 if a.left else 38
-		draw_texture_rect(art.deer if k==3 else art.boar,rect,false,Color(1.8,1.2,1.3) if a.hit>0 else Color.WHITE)
+		draw_motion(p,a,"life",id,Color(1.8,1.2,1.3) if a.hit>0 else Color.WHITE)
 	else:
 		draw_texture(art.sentry,p-Vector2(14,27))
 	if a.hit>0: box(p.x-7,p.y-29,15,2,RED)
@@ -1263,6 +1267,11 @@ func book():
 			label(281,91,recipe[0],IVORY,2)
 			label(281,117,recipe[2],DIM)
 			label(281,141,"MATERIAL	  NEED	   OWNED",GOLD)
+			# Recipe preview keeps playing while the solo simulation is paused.
+			var task=Field.SOW if selected in [10,11] else Field.FORGE
+			var frame=Field.FIRST+task*8+int(elapsed*Field.FPS[task])%8
+			var tex=motion.texture(p,"players",1,frame)
+			draw_texture_rect(tex,Rect2(451,151,128,112),false)
 			var needs=Gear.cost(p,selected)
 			for i in 5:
 				label(281,157+15*i,Gear.MATERIALS[i])
@@ -1285,7 +1294,7 @@ func book():
 			hint="T TUNE   Y REFIT   U UPGRADE   X REMOVE   /   ENTER ARMORY   K CLOSE"
 		4:
 			style_page(p)
-			hint="R PRESETS   /   V ACTION   /   F10 LOOK   /   SHIFT + F10 MOTION   /   P CLOSE"
+			hint="R PRESETS / V ACTION / F10 LOOK / SHIFT+F10 MOTION / CTRL+F10 WORK / P CLOSE"
 		3:
 			atlas(p)
 			hint="V OR CLICK A FACTION TO WATCH LIVE   /   GOLD FUSES   /   BLUE TRUCK"
@@ -1413,12 +1422,17 @@ func loadout(p):
 			label(x+3,284,price,GOLD if affordable else DIM)
 
 func preview_name():
-	return "V / "+Poses.LABELS[preview_action].to_upper()
+	return "V / "+(Poses.LABELS+Field.LABELS)[preview_action].to_upper()
 
 func preview_pose(p,view,x,y,ratio):
-	var count=Poses.LENGTH[preview_action]
-	var exposure=int((elapsed-preview_since)*Poses.FPS[preview_action])
-	var frame=Poses.START[preview_action]+mini(count-1,exposure%(count+(3 if preview_action>=3 else 0)))
+	var clip=preview_action-Poses.LABELS.size()
+	var frame
+	if clip>=0:
+		frame=Field.FIRST+clip*8+int((elapsed-preview_since)*Field.FPS[clip])%8
+	else:
+		var count=Poses.LENGTH[preview_action]
+		var exposure=int((elapsed-preview_since)*Poses.FPS[preview_action])
+		frame=Poses.START[preview_action]+mini(count-1,exposure%(count+(3 if preview_action>=3 else 0)))
 	var tex=motion.texture(p,"players",view,frame)
 	draw_texture_rect(tex,Rect2(Vector2(x,y)-Vector2(Poses.PIVOT)*ratio,Vector2(tex.get_size())*ratio),false)
 

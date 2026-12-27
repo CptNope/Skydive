@@ -1,4 +1,5 @@
 extends RefCounted
+const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
 const Settlement=preload("res://scripts/settlement.gd")
 const Scavenge=preload("res://scripts/scavenge.gd")
@@ -52,13 +53,15 @@ func hit(r,id,damage,p=null):
 	if not r.state.life.has(id): return
 	var a = r.state.life[id]
 	a.hp-=damage*r.Salvage.reduction(a,a.kind<3)
-	if a.kind in [3,4]: r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
+	if a.kind in [3,4]:
+		a.hit_at=r.state.time
+		r.cue("deer" if a.kind==3 else "grunt",a.pos,.85)
 	a.hit=0.17
 	if p!=null and r.state.time<TRUCE: provoke(r.state,id)
 	if p!=null and a.kind<3: Standing.struck(r,a.kind,a.hp<=0)
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
-	if a.kind<3: Action.drop(r.state,a,"life")
+	if a.kind<5: Action.drop(r.state,a,"life")
 	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
 	if p!=null:
 		r.Gear.xp(p,6)
@@ -167,17 +170,24 @@ func update(r,dt):
 					break
 			if s.plots.has(c) and s.plots[c][2] and s.time>=s.plots[c][1]:
 				s.plots.erase(c)
+				Field.start(a,s.time,Field.REAP,r.map.pos(c))
 				s.food+=1
 				news(r,"GROWERS STORED A HARVEST")
 			elif not s.loot.has(c) and not s.builds.has(c) and not s.plots.has(c) and s.plots.size()<45 and not (c-s.camps[1].at in s.camps[1].layout):
 				s.plots[c]=[0,s.time+16,true]
+				Field.start(a,s.time,Field.SOW,r.map.pos(c))
+		if k in [3,4]: a.gait=0
 		if target!=null and k in [3,4] and best<112:
+			if not b.get("alarmed",false): a.alert_at=s.time
+			b.alarmed=true
+			a.gait=2
 			if b.fire<=0:
 				r.cue("flee" if k==3 else "boar",a.pos)
 				b.fire=5.5
 			dir=target.pos.direction_to(a.pos)
 			if k==4 and best<68 and not (group=="player" and patient(s,k,b)):
 				dir=-dir
+				a.gait=3
 				if best<18 and group=="player": r.hurt(target,8)
 			speed=78
 		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
@@ -212,6 +222,13 @@ func update(r,dt):
 				if group=="player": r.hurt(target,roundi(8*power))
 			if best<54: dir=target.pos.direction_to(a.pos)
 		elif k!=5:
+			if k in [3,4]:
+				b.alarmed=false
+				# Briefly stop and forage between routes.
+				if b.route.is_empty() and not b.has("graze_until"):
+					b.graze_until=s.time+1.6+float(id%4)*.35
+				if s.time<b.get("graze_until",0.): continue
+				b.erase("graze_until")
 			if k<3:
 				if s.time<b.get("pause_until",0.): continue
 				var call=Standing.rally(r,k)
@@ -257,6 +274,7 @@ func update(r,dt):
 				var cell=r.map.cell(a.pos)
 				if s.loot.get(cell,-1) in [1,3,4]:
 					s.loot.erase(cell)
+					Field.start(a,s.time,Field.LOOT,r.map.pos(cell))
 					s.stolen+=1
 					a.hp+=2
 					news(r,"RAIDERS SEIZED A CACHE")
@@ -265,5 +283,8 @@ func update(r,dt):
 				dir=a.pos.direction_to(b.route[0])
 				if a.pos.distance_to(b.route[0])<6: b.route.pop_front()
 		if dir!=Vector2.ZERO:
+			if k in [3,4]:
+				a.heading=dir
+				if a.gait==0: a.gait=1
 			a.left=dir.x<0
 			a.pos=r.map.slide(a.pos,dir*speed*step)

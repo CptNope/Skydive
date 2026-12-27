@@ -260,6 +260,7 @@ static func work(r,a,b,speed,step):
 		return false
 	elif not a.has("labor"):
 		a.labor=[j.kind,s.time,DELAY[j.kind]]
+		a.work_aim=a.pos.direction_to(at)
 		a.left=at.x<a.pos.x
 	elif s.time>=a.labor[1]+a.labor[2]:
 		finish(r,a,b)

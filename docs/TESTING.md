@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Wildlife and fieldwork
+
+Run `godot --headless --path . --script res://tools/check_fieldwork.gd`. The [suite](../tools/check_fieldwork.gd) checks accepted and rejected actions, crew jobs and hauling, animal reactions, death without equipment bags, all 384 animal frames and the equipped and first-person rendering paths. Use the [sheet exporter](SPRITES.md#wildlife-and-fieldwork) to check all 26 looks.
+
+On loopback compare the visible action, frame and facing at the same host timestamp. Include a crew search, loaded return trip, deer escape and boar charge. In solo, open the Workbench, preview a seed recipe, plant, close the menu and check that the world animation completes. Inspect tool contact at each camera angle.
+
 ## Character motion
 
 [The motion checks](../tools/check_motion.gd) verify the 16 body atlases, all eight weapons with all eight attachments, player actions, revival, loot timing and the bounded fall queue. Run the [full exporter](SPRITES.md#export-all-28-looks) to check every equipped action sheet for empty cells, repeated poses within a clip and art touching the edge.

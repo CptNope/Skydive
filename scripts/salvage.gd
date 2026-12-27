@@ -1,4 +1,5 @@
 extends RefCounted
+const Field=preload("res://scripts/fieldwork.gd")
 # Both a living actor and a recoverable kit use the same sequence of six-byte
 # item records. Missing slots use no space. No random draws occur on transfer.
 const Gear=preload("res://scripts/gear.gd")
@@ -128,6 +129,7 @@ static func collect(run,player_id,id,index,expected):
 	p.recent_time=3.
 	Gear.update(p)
 	store.refresh(p)
+	Field.start(p,s.time,Field.LOOT,bag[0])
 	run.cue("click",p.pos)
 	run.message(p,"%d EQUIPPED / %d STORED"%[equipped,gained.size()-equipped])
 	return true

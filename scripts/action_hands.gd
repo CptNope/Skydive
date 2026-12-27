@@ -11,6 +11,8 @@ const LOAD_Y=[3,6,12,15,13,10,5,1]
 const HAND_X=[-27,-11,4,9,4,-3,-11,-20]
 const HAND_Y=[52,39,31,44,53,38,29,38]
 const SWIPE=[[58,49,-16],[64,32,-51],[32,24,-112],[-12,22,-156],[-38,35,-195],[-44,51,-211]]
+const Field=preload("res://scripts/fieldwork.gd")
+var work=Field.new()
 var tiles={}
 var source
 var item_key=[]
@@ -39,7 +41,11 @@ func frame(p,f,forge):
 	var center=Vector2i(96,60)-P.PIVOT
 	var coat=Looks.dye(Looks.COAT[p.style[5]],1)
 	var accent=Color(Gear.TINT[p.gun[2]])
-	if f>=34 and f<40:
+	if f>=Field.FIRST:
+		var pose=Field.pose(0,1,f)
+		var grip=work.paint(self,pose,1,f,forge.dawn,true)
+		mitt(grip,coat,accent)
+	elif f>=34 and f<40:
 		var k=SWIPE[f-34]
 		var at=center+Vector2i(k[0],k[1])
 		var d=Vector2.from_angle(deg_to_rad(k[2]))

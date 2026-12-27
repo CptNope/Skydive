@@ -3,6 +3,9 @@ extends "res://scripts/motion_art.gd"
 # is used by the game, the PNG exporter and the animation regression test.
 const Gear=preload("res://scripts/gear.gd")
 const Salvage=preload("res://scripts/salvage.gd")
+const Field=preload("res://scripts/fieldwork.gd")
+var work=Field.new()
+var wildlife=preload("res://scripts/wildlife.gd").new()
 var sheets={}
 var frames={}
 var clothes={}
@@ -16,6 +19,9 @@ func _init(sprites):
 
 func body(actor,view,f,p,style,job):
 	if actor<16:
+		if f>=Field.FIRST:
+			prepare(actor,view,wardrobe.dawn.actor(actor,view,0,2))
+			return draw_body(0,p)
 		if not sheets.has(actor):
 			var image=load("res://art/motion/%02d.png"%actor).get_image()
 			image.convert(Image.FORMAT_RGBA8)
@@ -29,7 +35,7 @@ func body(actor,view,f,p,style,job):
 		base.resize(240,80,Image.INTERPOLATE_NEAREST)
 		custom[key.duplicate(true)]=base
 	prepare(16,view,custom[key].get_region(Rect2i(80*view,0,80,80)))
-	return draw_body(f,p)
+	return draw_body(0 if f>=Field.FIRST else f,p)
 
 func hardware(gun,worn,supplies):
 	var key=[gun,worn,supplies]
@@ -136,19 +142,22 @@ func firearm(kit,p,f,view):
 			box(shell+Vector2i.ONE,3,1,GOLD)
 
 func render(actor,view,f,gun,worn,supplies=0,style=[],job=0):
-	var p=P.pose(actor,view,f)
+	var p=Field.pose(actor,view,f) if f>=Field.FIRST else P.pose(actor,view,f)
 	canvas=body(actor,view,f,p,style,job)
 	index=actor
 	infected=actor>=12 and actor<16
 	broad=actor in [14,15]
-	parts={"ink":colors[actor]}
+	if f<Field.FIRST: parts={"ink":colors[actor]}
 	var kit=hardware(gun,worn,supplies)
 	if not kit.boots.is_empty():
 		for i in 2:
-			stamp(kit.boots[i],p.feet[i],Vector2i(9,13),-64 if f>=45 else 0)
+			stamp(kit.boots[i],p.feet[i],Vector2i(9,13),-64 if f in [45,46,47] else 0)
 	if not kit.jacket.is_empty(): stamp(kit.jacket[view],p.rib,Vector2i(40,42),p.roll)
 	if not kit.hat.is_empty(): stamp(kit.hat[view],p.head,Vector2i(40,21),p.pitch)
-	if f>=34 and f<40:
+	if f>=Field.FIRST:
+		if view!=2: arm(p,0,0)
+		work.paint(self,p,view,f,wardrobe.dawn)
+	elif f>=34 and f<40:
 		melee(p,f,infected)
 	elif not gun.is_empty() and f<40:
 		firearm(kit,p,f,view)
@@ -161,6 +170,7 @@ func player_index(a):
 	return wardrobe.dawn.CLASS[a.job] if outfit==6 else (outfit-7 if outfit>6 else 16)
 
 func texture(a,group,view,f):
+	if group=="life" and a.kind in [3,4]: return wildlife.texture(a,view,f)
 	var human=group=="players"
 	var style=a.style if human else []
 	var job=a.job if human else 0
@@ -186,4 +196,12 @@ func sheet(actor,gun,worn,supplies=0,style=[],job=0):
 		for f in 48:
 			var cel=render(actor,view,f,gun,worn,supplies,style,job)
 			out.blit_rect(cel,Rect2i(0,0,P.WIDTH,P.HEIGHT),P.rect(view,f).position)
+	return out
+
+func work_sheet(actor,worn,supplies=0,style=[],job=0):
+	var out=Image.create(1024,P.HEIGHT*Field.LABELS.size()*3,false,Image.FORMAT_RGBA8)
+	for view in 3:
+		for f in Field.COUNT:
+			var cel=render(actor,view,f+Field.FIRST,[],worn,supplies,style,job)
+			out.blit_rect(cel,Rect2i(0,0,P.WIDTH,P.HEIGHT),Field.rect(view,f).position)
 	return out

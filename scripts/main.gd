@@ -812,7 +812,7 @@ func style_key(event):
 	var p=state.players[local_id]
 	if event.echo: return
 	if k==KEY_V:
-		preview_action=(preview_action+1)%Poses.LABELS.size()
+		preview_action=(preview_action+1)%(Poses.LABELS.size()+Field.LABELS.size())
 		preview_since=elapsed
 		return
 	if k==KEY_R:
@@ -832,7 +832,10 @@ func style_key(event):
 	elif k==KEY_F10:
 		var filename="look-%d-%d.png"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()]
 		var image
-		if event.shift_pressed:
+		if event.ctrl_pressed:
+			filename=filename.replace("look-","field-")
+			image=motion.work_sheet(motion.player_index(p),p.worn,int(p.kits>0)+2*int(p.reserve>0),p.style,p.job)
+		elif event.shift_pressed:
 			filename=filename.replace("look-","motion-")
 			var actor=motion.player_index(p)
 			image=motion.sheet(actor,p.gun,p.worn,int(p.kits>0)+2*int(p.reserve>0),p.style,p.job)

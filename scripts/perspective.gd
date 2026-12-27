@@ -321,8 +321,8 @@ func refresh(game,mode,dir):
 			if pos.distance_to(p)>650: continue
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
 			shade(pos)
-			if group=="life" and a.kind>=3:
-				show_sprite(["deer","boar","sentry"][a.kind-3],pos,.45,a.left)
+			if group=="life" and a.kind==5:
+				show_sprite("sentry",pos,.45,a.left)
 				continue
 			var color=Color.WHITE
 			if group=="players" and a.shield>0: color=Color("87efeb")
@@ -352,5 +352,6 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	var f=game.motion_frame(a,group,id)
 	var texture=game.motion.texture(a,group,angle,f)
 	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
-	var lift=(game.Poses.PIVOT.y-game.Poses.HEIGHT*.5)/64.
+	var pivot=game.Wildlife.PIVOT if group=="life" and a.kind in [3,4] else game.Poses.PIVOT
+	var lift=(pivot.y-game.Poses.HEIGHT*.5)/64.
 	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,.5*factor)

@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Wildlife and fieldwork
+
+- Deer and boar forage between routes, react to danger and fall when killed. Wildlife drops and rewards still resolve immediately.
+- Players and faction members use animated tools to gather materials, plant, harvest, build, craft and search. Crews carry logs and stone back to camp.
+- The Workbench previews the selected recipe's action during a solo pause. The Wardrobe previews nine new clips and exports them with **Ctrl + F10**.
+- The [fieldwork exporter](docs/SPRITES.md#wildlife-and-fieldwork) checks 5,568 frames across 24 human outfits and both animals.
+
 ## Character animation
 
 - [Action sheets](docs/SPRITES.md#action-sheets) add seven clips for every survivor outfit, faction member, infected type and Cinderhorn. Equipment follows the poses in all views.

@@ -1,4 +1,5 @@
 extends RefCounted
+const Field=preload("res://scripts/fieldwork.gd")
 # All gameplay cues are timestamped by the host in simulation seconds. Clients
 # pick the same frame from the snapshot, including when updates skip a frame.
 const P=preload("res://scripts/poses.gd")
@@ -15,12 +16,12 @@ static func facing(a,now,default_aim):
 	return default_aim
 
 static func drop(s,a,group):
-	if not a.has("kit"): return
+	if not a.has("kit") and not (group=="life" and a.kind in [3,4]): return
 	if not s.has("falls"): s.falls=[]
 	if s.falls.size()>=MAX_FALLS: s.falls.pop_front()
-	var dead={"kind":a.kind,"kit":a.kit.duplicate(),"pos":a.pos,"group":group,"down_at":s.time,"hp":0}
+	var dead={"kind":a.kind,"kit":a.get("kit",PackedByteArray()).duplicate(),"pos":a.pos,"group":group,"down_at":s.time,"hp":0}
 	if a.has("boss"): dead.boss=true
-	dead.aim=facing(a,s.time,Vector2.LEFT if a.left else Vector2.RIGHT)
+	dead.aim=facing(a,s.time,a.get("heading",Vector2.LEFT if a.left else Vector2.RIGHT))
 	s.falls.append(dead)
 
 static func frame(a,group,now,moving,id):
@@ -29,15 +30,17 @@ static func frame(a,group,now,moving,id):
 		var act=a.act
 		var age=now-act[0]
 		if age>=0 and age<act[2]:
-			return act[1]+mini(5,floori(age*6./act[2]))
+			var count=8 if act[1]>=Field.FIRST else 6
+			return act[1]+mini(count-1,floori(age*count/act[2]))
 	if group=="players" and a.reload>0.:
 		var span=maxf(.01,a.get("load_span",1.15))
 		return 26+clampi(floori((1.-a.reload/span)*8.),0,7)
 	if a.has("mag"):
 		var elapsed=now-a.mag[0]
 		if elapsed>=0 and elapsed<a.mag[1]: return 26+mini(7,floori(8*elapsed/a.mag[1]))
-	if group=="life" and a.has("labor") and a.labor[0] in [0,1]:
-		return 34+int((now-a.labor[1])*13.)%6
+	if group=="life":
+		var task=Field.job(a,now,moving)
+		if task>=0: return task
 	if moving:
 		var fast=a.get("running",false) or (group=="mobs" and a.kind==1)
 		var rate=16. if fast else 11.
