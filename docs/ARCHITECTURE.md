@@ -33,6 +33,7 @@ Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The ma
 | [truck.gd](../scripts/truck.gd) | The second escape: placement, fuel, repairs, warming up and leaving | `init`, `use`, `prompt`, `tick`, `words` |
 | [records.gd](../scripts/records.gd) | The last screen and personal bests, kept on each player's device | `report`, `finish`, `summary` |
 | [daily.gd](../scripts/daily.gd) | The daily district: date, seed, time left and the text to share | `today`, `seed_of`, `of`, `share` |
+| [board.gd](../scripts/board.gd) | The daily leaderboard page: start times, the result that can be posted, preset names and answers from [the service](ONLINE.md#the-daily-leaderboard) | `start`, `finished`, `items`, `press`, `post`, `take` |
 | [looks.gd](../scripts/looks.gd) and [sprites.gd](../scripts/sprites.gd) | Cosmetic choices, dye ramps and the [sprite compositor](SPRITES.md) | `valid`, `change`, `compose`, `fetch` |
 | [display.gd](../scripts/display.gd) | World sprites, field kit, menus, HUD and placement | `_draw`, `ground`, `hud`, `book`, `build_mode` |
 | [perspective.gd](../scripts/perspective.gd) | Spatial cameras, terrain mesh and sprite pools | `setup`, `set_view`, `refresh` |

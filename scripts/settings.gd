@@ -23,6 +23,7 @@ var muted=false
 var scenery=true
 var assist=true
 var large=false
+var full=false
 var binds={}
 var buttons={}
 
@@ -36,7 +37,7 @@ func _init():
 	for k in ["effects","ambience"]:
 		var v=config.get_value("play",k,3)
 		if v is int and v>=0 and v<=4: set(k,v)
-	for k in ["muted","scenery","assist","large"]:
+	for k in ["muted","scenery","assist","large","full"]:
 		var v=config.get_value("play",k,get(k))
 		if v is bool: set(k,v)
 	binds=layout(config.get_value("play","keys",{}),binds,func(k):return not k in FIXED and name_of(k)!="")
@@ -55,7 +56,7 @@ static func layout(saved,standard,allowed):
 
 func store():
 	var config=ConfigFile.new()
-	for k in ["effects","ambience","muted","scenery","assist","large"]: config.set_value("play",k,get(k))
+	for k in ["effects","ambience","muted","scenery","assist","large","full"]: config.set_value("play",k,get(k))
 	config.set_value("play","keys",binds)
 	config.set_value("play","buttons",buttons)
 	return config.save(Vault.root+"settings.cfg")==OK
@@ -67,6 +68,14 @@ func apply(g):
 	g.fx.effects=scenery
 	g.pads.assist=assist
 	g.pads.buttons=buttons
+
+# Browsers have their own full screen, so only the downloads use this.
+static func wants_full(event):
+	if not event is InputEventKey or not event.pressed or event.echo: return false
+	return event.keycode==KEY_F11 or (event.keycode==KEY_ENTER and event.alt_pressed)
+
+func show_full():
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
 
 # F6, F7, F8 and L change the same things during play.
 func keep(g):

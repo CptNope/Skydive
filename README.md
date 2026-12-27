@@ -6,6 +6,16 @@ A pixel-art zombie survival game for **1–4 players** in **Godot 4.4.1**. Searc
 
 ![Skydive’s radio lookout at sunset, with the solo and co-op menus](docs/images/title.png)
 
+## Beat today's map
+
+The [daily challenge](docs/PLAYING.md#daily-challenge) gives everyone the same district until midnight UTC. Escape faster than the others and post your time under a preset name.
+
+![The daily challenge page with the day's ten best results](docs/images/daily.png)
+
+## Download it
+
+**[Get Skydive for Windows, Linux or macOS on itch.io](https://cptnope.itch.io/skydive)**. Unzip it and run it. Nothing to install. The downloads are not signed, so [Windows and macOS ask you to confirm the first time](docs/SETUP.md#download-and-play). Play with friends in the browser version through the same room codes.
+
 ## Play from source
 
 1. [Get the source ZIP](https://github.com/CptNope/Skydive/archive/refs/heads/main.zip) and extract it, or clone [CptNope/Skydive](https://github.com/CptNope/Skydive).

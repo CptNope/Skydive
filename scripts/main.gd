@@ -49,7 +49,10 @@ func _ready():
 	# Phones start with touch wording. Anything else switches at the first touch.
 	if ["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k)): pads.device=2
 	prefs.apply(self)
+	if prefs.full and not web: prefs.show_full()
 	player_token=read_token()
+	add_child(board)
+	board.setup(self)
 	if web: read_page()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
@@ -134,6 +137,10 @@ func play_daily(date):
 	daily=date
 	new_world()
 
+func open_board(date):
+	page("board")
+	board.show_day(date)
+
 func shutdown():
 	if closing: return
 	closing=true
@@ -157,7 +164,7 @@ func page(name):
 	confirm_slot=-1
 	binding=-1
 	screen = name
-	if name!="end": ended={}
+	if not name in ["end","board"]: ended={}
 	selected = 0
 	status = ""
 	buttons.clear()
@@ -252,6 +259,7 @@ func new_world():
 	walking_until.clear()
 	run.join(1)
 	run_room = room_code
+	if daily!="": board.start(state)
 	bind_run(0,"DAILY "+Daily.day(daily) if daily!="" else "",new_id())
 	run.owners=owners
 	for id in ready_ids:
@@ -636,8 +644,9 @@ func _physics_process(dt):
 		steer.rpc_id(1,cmd[0],cmd[1],cmd[2])
 		net_time = ONLINE_STEP if peer is Room else 0.032
 	if screen=="watch" and (state.players[local_id].hurt>0 or state.players[local_id].hp<=0): page("play")
-	if state.result!="" and screen!="end":
+	if state.result!="" and not screen in ["end","board"]:
 		ended=records.finish(state,state.players[local_id],run_id if run and run_id!="" else "%d %s"%[state.seed,room_code])
+		if run: board.finished(state,state.players[1])
 		page("end")
 		ended_at=elapsed
 	elif run and state.time>=next_autosave: autosave()
@@ -662,6 +671,9 @@ func back():
 		"end":
 			reset_net()
 			page("menu")
+		"board":
+			page("menu" if state.is_empty() else "end")
+			selected=(title_items() if state.is_empty() else menu_items()).find("DAILY CHALLENGE" if state.is_empty() else "LEADERBOARD")
 		_: page("menu")
 
 # Someone still firing when the run ends must not press a button by accident.
@@ -674,7 +686,7 @@ func choose(i):
 		"menu":
 			match title_items()[i]:
 				"PLAY SOLO": start_run("SOLO")
-				"DAILY CHALLENGE": play_daily(Daily.today())
+				"DAILY CHALLENGE": open_board(Daily.today())
 				"LOAD RUN": open_saves()
 				"HOST CO-OP": page("host")
 				"JOIN CO-OP": page("join")
@@ -689,6 +701,7 @@ func choose(i):
 		"join":
 			if i==0: connect_to_game()
 			else: back()
+		"board": board.press(i)
 		"help":
 			if i==1: guide.toggle()
 			else: back()
@@ -700,6 +713,7 @@ func choose(i):
 					new_world()
 				"TRY AGAIN": play_daily(state.daily)
 				"COPY RESULT": copy_result()
+				"LEADERBOARD": open_board(state.daily)
 				"SAVE RUN","SAVE WORLD": open_saves()
 				"INVITE FRIENDS": go_online()
 				"SETTINGS": open_settings()
@@ -1160,6 +1174,11 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 	if run and ready_ids.has(id): run.build(id,cell,index,remove)
 
 func _input(event):
+	if not web and prefs.wants_full(event):
+		prefs.full=not prefs.full
+		prefs.show_full()
+		prefs.store()
+		return
 	if pads.handle(self,event): return
 	if screen in ["settings","keys","pads"]:
 		settings_input(event)
@@ -1262,6 +1281,8 @@ func _input(event):
 			var typing=screen=="join"
 			if event.keycode==KEY_UP or (event.keycode==KEY_W and not typing): selected = posmod(selected-1,buttons.size())
 			if event.keycode==KEY_DOWN or (event.keycode==KEY_S and not typing): selected = (selected+1)%buttons.size()
+			if screen=="board" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+				if board.items()[selected].begins_with("NAME"): board.rename(1 if event.keycode in [KEY_RIGHT,KEY_D] else -1)
 			if screen=="end" and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]: selected = posmod(selected+(1 if event.keycode in [KEY_RIGHT,KEY_D] else -1),buttons.size())
 			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not event.echo: choose(selected)
 	if screen=="play":

@@ -11,6 +11,19 @@ Entries describe the public source tree. The project has no numbered release ass
 - Infected have sharper eyes and attack expressions in first person. Wind bends finer grass below the sightline. The compact control hint moves clear of the receiver.
 - See [first-person sprites](docs/SPRITES.md#first-person-sprites) for the exporter and frame layout.
 
+## Daily leaderboard
+
+- **Daily challenge** now opens a page with the day's top ten, your place and yesterday's board. The last screen of a daily leads there too.
+- Results are only posted when you choose **Post My Result**. You appear under a preset name such as Frosty Owl. Nobody can type one.
+- The board refuses results that could not have happened, but it trusts players' own games and cannot catch every cheat. See [how it works](docs/ONLINE.md#the-daily-leaderboard).
+- The daily still works offline. A run that starts offline cannot be posted.
+
+## Windows, Linux and macOS downloads
+
+- [Downloads for all three systems](https://cptnope.itch.io/skydive) sit beside the browser version on itch.io. No Godot install is needed. Desktop and browser players can share online rooms.
+- Press **F11** or **Alt + Enter** for full screen. The game remembers your choice.
+- [One script](tools/build_desktop.sh) builds all three from Linux. [A workflow](.github/workflows/desktop.yml) starts each download on its own system before it ships. See [setup](docs/SETUP.md#download-and-play).
+
 ## Rivers and irrigation
 
 - Water travels between tiles, backs up at barriers, spreads over low ground and recedes after shutoff. The host saves and shares depth, flow, springs and the channels under dams.

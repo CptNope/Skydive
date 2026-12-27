@@ -173,6 +173,14 @@ godot --headless --path . --script res://tools/check_daily.gd
 
 [The daily checks](../tools/check_daily.gd) build 420 days of maps and confirm that each can be finished and none repeats. They compare two players' starting worlds, results within a day, streaks, damaged files and the text to share, then play a daily through the menus. After changing `skydiveCopy` in `online/head.html`, try **Copy result** in a browser as well.
 
+## Leaderboard regression
+
+```sh
+godot --headless --path . --script res://tools/check_board.gd
+```
+
+[The leaderboard checks](../tools/check_board.gd) build every preset name, keep the right try, feed the page damaged and late answers and press every button. They use no network. [The board checks](../online/check_board.mjs) and [the online checks](../tools/check_online.gd) cover [the service](ONLINE.md#test-it-locally).
+
 ## Opening regression
 
 ```sh

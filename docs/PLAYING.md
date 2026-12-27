@@ -62,9 +62,13 @@ If you destroy a fuse with the harvesting tool, return to the central foundation
 
 ### Daily challenge
 
-Choose **Daily challenge** on the title screen. Everyone who plays that day gets the same map, truck, fuel and starting gear. What happens after that depends on you, so no two runs are the same. A new map arrives at midnight UTC, and the title screen shows how long that is.
+Choose **Daily challenge** on the title screen, then **Play**. Everyone who plays that day gets the same map, truck, fuel and starting gear. What happens after that depends on you, so no two runs are the same. A new map arrives at midnight UTC, and the title screen shows how long that is.
 
-You can try again as often as you like. Your best result of the day is kept: an escape beats any loss, a faster escape beats a slower one, and otherwise the longer run counts. Playing on days in a row builds a streak. The daily is for one player and works offline. There is no online leaderboard.
+You can try again as often as you like. Your best result of the day is kept: an escape beats any loss, a faster escape beats a slower one, and otherwise the longer run counts. Playing on days in a row builds a streak. The daily is for one player and works offline.
+
+The same page shows the [leaderboard](ONLINE.md#the-daily-leaderboard): the ten best results of the day, and your own place if it is lower. To join, finish a daily and choose **Leaderboard → Post My Result**. Everyone then sees your name, how you got out, your time and your kills. Nothing is posted until you press it.
+
+You do not type a name. Pick one of 576 presets with **Left** and **Right**, or press **Enter** on it to shuffle. On a touch screen, tap it. You can change it after posting with **Update My Name**. A better try later the same day can be posted over the old one. Each board closes two hours after midnight UTC, so a run that started late still counts.
 
 **Copy result** on the last screen copies a line such as *Skydive daily, 25 Dec: Escaped by truck in 12:21, 64 kills, 3 jobs* and a link to the game. It works for ordinary runs too.
 
@@ -100,6 +104,7 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
 | L | Toggle weather, lighting, ambient movement and debris |
+| F11, Alt + Enter | Full screen in the desktop version |
 | F5, F9 | Save during solo play or pause, choose a run to load from the title screen |
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |

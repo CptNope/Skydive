@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Online
 
-Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 11 MB. You need a browser with WebGL 2, and a keyboard and mouse, [a controller](PLAYING.md#controller) or [a touch screen](PLAYING.md#phones-and-tablets).
+Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 24 MB. You need a browser with WebGL 2, and a keyboard and mouse, [a controller](PLAYING.md#controller) or [a touch screen](PLAYING.md#phones-and-tablets).
 
 ## Invite a squad
 
@@ -10,7 +10,7 @@ Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016
 2. Press **Esc** and choose **Copy Invite Link**, or read out the five letters.
 3. A friend opens the link and presses **Connect**, or chooses **Join Co-op** and types the code. Up to three can join.
 
-Browser and desktop players can share a room when both run the same revision. Room codes are not listed anywhere, but anyone who has the code can join.
+Browser and [desktop](SETUP.md#download-and-play) players can share a room when both run the same version. Room codes are not listed anywhere, but anyone who has the code can join.
 
 - **Keep the host's window in view.** The host's game runs the world. Browsers pause hidden tabs, so everyone freezes while the host's tab is hidden. After about 40 seconds the room closes.
 - **Losing the room keeps the run.** If the connection drops, the host carries on solo and can save. Guests return to the join screen.
@@ -39,14 +39,33 @@ If a guest loses the connection, the host sets their survivor aside with everyth
 
 ## How it is hosted
 
-One Cloudflare Worker, described by [wrangler.jsonc](../wrangler.jsonc), does two jobs.
+One Cloudflare Worker, described by [wrangler.jsonc](../wrangler.jsonc), does three jobs.
 
 | Part | What it does | Free allowance |
 | --- | --- | --- |
 | Static files | Serve the browser build | Free and unlimited |
 | [Rooms](../online/worker.js) | Pass messages between a host and guests with one Durable Object per code | 100,000 requests a day for the account. Twenty incoming messages count as one |
+| [Boards](../online/board.js) | Keep each day's [leaderboard](#the-daily-leaderboard) in its own Durable Object | The same 100,000 requests, plus 100,000 stored rows a day |
 
 A full room sends about 60 messages a second, which is roughly nine hours of four-player play a day, or eighteen hours for pairs. Other Workers in the same account share the allowance. When it runs out, new rooms fail until midnight UTC and solo play keeps working. The relay stores nothing. It limits rooms to four players, refuses other websites, caps message size and rate, and never lets guests contact each other directly.
+
+## The daily leaderboard
+
+The [daily challenge](PLAYING.md#daily-challenge) has a board for each day. An escape beats any loss, then the faster escape or the longer survival wins, and the first to post wins a tie. A board keeps its best 1,000 results.
+
+**What is sent.** Opening the page sends an ID made from the date and a random number on your device. It changes every day, so results cannot be linked from one day to the next. Starting a daily asks for a signed start time and sends nothing about you. Choosing **Post My Result** sends the ID, a preset name's number, how the run ended, its time and its kills. The board stores those and never shows the ID to anyone. It uses network addresses in memory to slow down floods and does not store them. A board can be read for a week, then it erases itself.
+
+**What is checked.** A result needs the signed start time from the beginning of its run, and it cannot be longer than the time that has really passed since. Escapes faster than anyone could walk the map are refused, and so are impossible kill counts, names outside the list and other websites.
+
+**What is not.** The game runs on the player's own device, so a determined cheat can still post a believable result. Treat the board as friendly competition.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/daily/2026-12-27?me=ID` | The top ten, totals and your row |
+| `POST /api/daily/2026-12-27/start` | A signed start time |
+| `POST /api/daily/2026-12-27` | Stores a result and answers like the first |
+
+Names travel as numbers. The words are in [board.gd](../scripts/board.gd). Changing how many there are also means changing `NAMES` in [board.js](../online/board.js).
 
 ## Deploy
 
@@ -69,7 +88,8 @@ bash tools/build_web.sh
 npx wrangler dev --port 8787
 node online/check_loader.mjs
 node online/check_relay.mjs
+node online/check_board.mjs
 godot --headless --path . --script res://tools/check_online.gd
 ```
 
-Open `http://127.0.0.1:8787` to play. [The relay checks](../online/check_relay.mjs) cover room limits, delivery order, bad data and flooding. [The online checks](../tools/check_online.gd) run four complete games through the relay.
+Open `http://127.0.0.1:8787` to play. [The relay checks](../online/check_relay.mjs) cover room limits, delivery order, bad data and flooding. [The board checks](../online/check_board.mjs) take about a minute, because an escape has to wait for its start time to be old enough. [The online checks](../tools/check_online.gd) run four complete games through the relay, then post a daily result.
