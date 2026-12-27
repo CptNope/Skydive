@@ -39,12 +39,13 @@ For first-person grass, run `godot --headless --path . --script res://tools/bake
 
 The [scenery renderer](../scripts/season.gd) uses the same storm clock as the soundscape. Wind travels between cells. Rain introduces ripples and changes how the flames lean. **L** or **Settings → Screen effects** freezes the decorative loops locally and hides fragments. The state of the world keeps advancing.
 
-The [eight PNG atlases](../art/weather/) contain 1,436 frames. Read frames left to right and start row numbers at zero. Use nearest filtering.
+The [nine PNG atlases](../art/weather/) contain 1,724 frames. Read frames left to right and start row numbers at zero. Use nearest filtering.
 
 | Sheet | Frame size | Layout |
 |---|---|---|
 | pines | 80 × 92 | Three fir varieties in calm weather, then the same three in wind. 16 frames each |
 | grass | 36 × 20 | Three palettes across three heights, then nine storm rows. 16 frames each |
+| meadow | 96 × 48 | First-person grass. Three palettes and three plant types in calm and storm conditions. 16 frames each |
 | water | 64 × 64 | 16 clear frames, 16 rainy frames. Use cell parity to select a 32 × 32 quadrant |
 | banks | 32 × 32 | Four foam frames per shoreline. Add north 1, east 2, south 4 and west 8 for exposed edges and subtract one for the row. Omit the overlay for no edges |
 | fire | 48 × 64 | 16 frames each for calm and wind. The stone ring stays fixed |
@@ -56,7 +57,7 @@ Growth follows the actual planting interval. A garden bed halves the time. Growe
 
 The [break event list](../scripts/breaks.gd) defines both destruction row orders. The baker cuts the object's art into irregular pieces and calculates spin, gravity, rebound and material particles. These 16-frame effects last one second. Removing a bridge exposes the water below. Connecting water tiles removes internal banks. The [water simulation](FIELDCRAFT.md#rivers-dams-and-irrigation) controls depth and flow. The renderer adds directional foam, spring markers and wet edges. Items stay in place.
 
-To regenerate the sheets from the game art, run the following in a working copy of the imported project. This replaces the eight atlas PNGs.
+To regenerate the sheets from the game art, run the following in a working copy of the imported project. This replaces the eight shared atlas PNGs. Use the first-person grass command above to regenerate the ninth.
 
 ```sh
 godot --headless --path . --script res://tools/bake_environment.gd

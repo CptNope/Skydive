@@ -14,7 +14,7 @@ func sheets():
 	for key in Season.SHEETS:
 		var im=Season.SHEETS[key].get_image()
 		var size=Season.CELLS[key]
-		var rows={"grass":18,"pines":6,"water":4,"banks":15,"fire":2,"crops":24,"collapse":B.TALL.size(),"debris":B.SMALL.size()}[key]
+		var rows={"meadow":18,"grass":18,"pines":6,"water":4,"banks":15,"fire":2,"crops":24,"collapse":B.TALL.size(),"debris":B.SMALL.size()}[key]
 		var cols={"water":32,"banks":4,"crops":8}.get(key,16)
 		check(im.get_size()==size*Vector2i(cols,rows),key+" dimensions")
 		for j in rows:
