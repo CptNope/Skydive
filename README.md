@@ -108,6 +108,10 @@ Press **V** to change your camera without affecting teammates. All views share t
 | **First person** | **Third person** |
 | ![First-person view of the infected at sunrise](docs/images/first-person.png) | ![Third-person view facing a group of armed infected](docs/images/third-person.png) |
 
+Press **V** until **FIRST PERSON** appears. Watch the pine tips bend as a storm arrives, follow the current around your dam or walk up to a cabin to inspect the shutters and shingle work. The [scenery guide](docs/SPRITES.md#first-person-scenery) covers the art and animation.
+
+![Campfire and a channel outside a timber cabin](docs/images/valley.png)
+
 ## Come back to your settlement
 
 Each slot shows the run's name, seed, play time, level and objective before you load it. Every save is checked before it replaces the last one, and the previous copy stays beside it. [How saves and recovery work](docs/SETUP.md#saves-and-backups).

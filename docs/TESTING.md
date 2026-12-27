@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## First-person scenery
+
+Run `godot --headless --path . --script res://tools/check_valley.gd` after import. The [scenery test](../tools/check_valley.gd) checks 459 sprite cells for empty frames, clipping and variation across rows. It also checks static materials, reduced motion, storm changes and the final sage stage.
+
+Use a graphical build to check the shaders. Walk around a cabin, switch between cameras, remove a wall and revisit its footprint. Dig a channel, toggle a spring, place a bridge, dam the channel and drain it. Watch the exposed banks, flow direction and plot growth. Check **L** during a storm. On loopback, compare tree, crop and fire frames at the same simulation time and check that both machines agree on current direction.
+
 ## Close-up actors
 
 After import, run `godot --headless --path . --script res://tools/check_near.gd`. The [close-up check](../tools/check_near.gd) covers the nine resources, 2,040 poses, image boundaries, changed equipment, frame reuse, the cache limit and the regular sprites.

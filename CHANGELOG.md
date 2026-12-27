@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## First-person scenery
+
+- Pines, wildflowers, corn, sage and campfires respond to the existing weather and growth clocks. Look for mushrooms and moss near the roots.
+- Cabins have pitched roofs and textured walls. The lookout, truck, construction pieces, rubble, supply pickups and dropped packs have new art.
+- Ground tiles use 128 pixels per map cell in first person. Foam, moving streaks and spring rings follow the water simulation. Camera changes preserve the map, saved games and network state.
+
 ## Close encounters
 
 - Wardens, Growers, Raiders, Walkers, Runners, Brutes, Cinderhorn, deer and boars have new close-up art in first person. All nine have front, profile and rear poses.

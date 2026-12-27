@@ -6,6 +6,42 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## First-person scenery
+
+Press **V** to cycle into first person. Look along a river to see the short streaks pointing downstream. Cyan rings mark a steady spring and amber rings mark a flood spring. A dry channel shows exposed mud. Press **L** to toggle environmental motion.
+
+![Pine bark, mushrooms and boulders at eye level](images/valley-forest.png)
+
+The [first-person renderer](../scripts/valley.gd) reads the same terrain, buildings, time, weather, plot ages and water state as the other cameras. Cabins have textured faces and sloping roof panels. Trees, rocks, plants, fire and items use camera-facing sprites. Their visible edges do not change collisions.
+
+### Sheet layout
+
+Read each sheet left to right, then top to bottom. Each entry gives the size of a single cell in pixels. The PNGs are in [art/valley](../art/valley).
+
+| Sheet | Cell | Layout |
+| --- | --- | --- |
+| pine0, pine1, pine2 | 288 × 384 | Four columns. Twelve regular poses followed by twelve storm poses per tree |
+| brush | 160 × 80 | Twelve frames across. Six plant varieties, then the same six in strong wind |
+| stone | 160 × 128 | Four boulder groups selected by map position |
+| garden | 144 × 144 | Eight sway frames per row. Twelve growth stages of corn, then twelve of sage |
+| hearth | 160 × 192 | Eight columns. Sixteen frames per fire, calm then storm |
+| finds | 96 × 96 | Five columns. Fuse, ammo, medkit, cache, salvage, herbs, meat, seeds, fuel, sentry and five pack tiers |
+| earth | 256 × 256 | Three columns and two rows of ground samples. Each covers two by two map cells |
+
+The [ground shader](../scripts/meadow.gdshader) reads a one-byte terrain index per cell and roughens the boundaries. The [water shader](../scripts/stream.gdshader) uses the four exposed banks, depth, flow, spring setting and shared animation clock. Neither shader changes the simulation.
+
+### Rebuild the scenery
+
+The artwork ships with the project. To redraw it, run these commands from the imported project in a working copy. The first command replaces all 26 scenery PNGs. To draw a subset, append `-- trees`, `-- village`, `-- field` or `-- extra` to that command.
+
+```sh
+godot --headless --path . --script res://tools/bake_valley.gd
+godot --headless --path . --import
+godot --headless --path . --script res://tools/check_valley.gd
+```
+
+The [baker](../tools/bake_valley.gd) uses the same pixel drawing routines as the first-person hands and character sheets. Each sheet has its own drawing seed, independent of the district seed.
+
 ## Close encounters
 
 Press **V** until **FIRST PERSON** appears. Move within eight tiles of a character or animal to see the detailed poses. At greater distances the game uses the regular sheets. Foot placement, collision, attack timing, damage and loot stay the same.
