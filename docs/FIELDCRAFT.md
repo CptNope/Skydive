@@ -47,6 +47,28 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Faction irrigation
+
+![Workers digging a dry channel toward the river before connecting the last tiles](images/canal-dig.png)
+
+At **Outpost** or **Fort**, a crew looks for five clear tiles in a cross near home. It keeps its starter supplies and adds a second pair beside the farm. A worker can leave to answer a fire, fight, repair damage or collect materials. Construction resumes when someone is available.
+
+| Job | Payment from the camp | Result |
+| --- | --- | --- |
+| Sink well | 3 wood, 5 stone, 2 scrap | Starts empty. One bucket every 12 seconds, up to 6. |
+| Build rain barrel | 3 wood, 1 scrap | Starts empty. Collects up to 5 buckets in rain. |
+| Dig basin or canal | 1 stone per tile | A lined cut loses one unit every 12 seconds. |
+| Bridge a cut | 2 extra wood | Keeps roads and narrow crossings open. |
+| Plant and harvest | Worker time | A crop takes 24 seconds at the base rate and adds one food to the shared supply. |
+
+The crew extends its channel from the farm toward the closest reachable river, lake or water-filled channel. The search allows 24 new tiles beyond the basin. Workers avoid occupied building sites, other plots, supplies and dams. A blocked next tile prompts a new search. A dam across an existing cut can stop the flow until someone opens it again.
+
+![The finished canal under a road bridge in the same district](images/canals.png)
+
+If the basin holds less than one bucket, a worker can stand at an adjacent store and pour three depth units into the basin. The crew tries rainwater first and leaves two buckets in each store for emergencies. A fire crew can draw those last buckets or scoop from the canal. Both jobs spend actual water. Rain, evaporation and changes upstream still matter.
+
+**M** then **V** opens the live camp view. **WET** means enough moisture for faster growth. **FLOOD** means water is slowing growth. **WATER** counts buckets in the field pair, **CANAL** counts extensions dug and **YIELD** counts completed harvests.
+
 ## Water supplies
 
 ![A Warden drawing from a stocked well](images/well.png)

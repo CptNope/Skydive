@@ -1,6 +1,7 @@
 extends RefCounted
 # Jobs live in the host's saved ecology minds. Shared stores, buildings,
 # carried supplies and the visible work step travel in the world snapshot.
+const Irrigation=preload("res://scripts/irrigation.gd")
 const Recovery=preload("res://scripts/restoration.gd")
 const F=preload("res://scripts/forest.gd")
 const Gear=preload("res://scripts/gear.gd")
@@ -14,8 +15,8 @@ const SPARES=[Vector2i(-2,-2),Vector2i(2,-2),Vector2i(-2,1),Vector2i(2,1),Vector
 const COST=[Vector3i(4,0,1),Vector3i(3,0,1),Vector3i(3,0,0),Vector3i(0,3,1)]
 const RECIPES=[Vector3i(1,1,2),Vector3i(1,2,1),Vector3i(0,1,1),Vector3i(2,0,1),Vector3i(1,0,1)]
 const ORDER=[[0,1,2,3,4],[3,4,1,0,2],[0,4,1,2,3]]
-const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING"]
-const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4]
+const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING","SINKING WELL","COOPERING","DIGGING CANAL","PLANTING","HARVESTING","IRRIGATING"]
+const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4,3.,2.,1.65,1.4,1.4,.85]
 const SIDES=[Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP]
 
 static func setup(r):
@@ -168,11 +169,12 @@ static func assign(r,a,b,kind,c,data=null):
 	sides.sort_custom(func(x,y): return from.distance_squared_to(c+x)<from.distance_squared_to(c+y))
 	for side in sides:
 		var at=c+side
-		if kind>=Recovery.REBUILD and data==Recovery.CABIN and r.map.owners.get(at)==c: continue
+		if kind==Irrigation.POUR and at!=data: continue
+		if kind>=Recovery.REBUILD and kind<Irrigation.WELL and data==Recovery.CABIN and r.map.owners.get(at)==c: continue
 		if r.map.blocked.has(at) or not r.map.terrain.has(at): continue
 		var path=Array(r.map.graph.get_point_path(from,at))
 		if path.is_empty(): continue
-		b.job={"kind":kind,"cell":c,"data":data,"path":path,"deadline":r.state.time+40.}
+		b.job={"kind":kind,"cell":c,"data":data,"path":path,"deadline":r.state.time+(maxf(40.,path.size()*2.5) if kind==Irrigation.DIG else 40.)}
 		b.plan=0.
 		b.route.clear()
 		return true
@@ -186,6 +188,7 @@ static func choose(r,a,b):
 	var claimed={}
 	var builder=false
 	var smith=false
+	var farming=false
 	var pending=Vector3i.ZERO
 	for other in r.ecology.minds.values():
 		if not other.has("job"): continue
@@ -194,6 +197,7 @@ static func choose(r,a,b):
 		if other.home.distance_to(r.map.pos(camp.at))>84.: continue
 		if j.kind in [3,4,7,8,9]: builder=true
 		if j.kind==5: smith=true
+		if j.kind>=Irrigation.WELL: farming=true
 		if j.kind==0: pending.x+=5
 		if j.kind==1: pending.y+=5
 	var restoring=false
@@ -208,6 +212,7 @@ static func choose(r,a,b):
 		var role=target[1]
 		if enough(camp.stock,COST[role]) and not claimed.has(c):
 			if assign(r,a,b,4 if role==3 else 3,c,role): return true
+	if not farming and camp.stage>=2 and Irrigation.choose(r,a,b,claimed): return true
 	var bench=camp.at+camp.layout[0]
 	if not smith and (not restoring or (camp.stock.x>9 and camp.stock.z>3)) and camp.stage>0 and s.time>=camp.craft_at and not claimed.has(bench):
 		var g=product(s,a)
@@ -253,6 +258,7 @@ static func finish(r,a,b):
 			a.erase("cargo")
 		3,4: place(r,a,c,j.data)
 		7,8,9: Recovery.finish(r,a,j)
+		10,11,12,13,14,15: Irrigation.finish(r,a,j)
 		5:
 			if craft(r,a,c,j.data): b.pause_until=r.state.time+AI.SHOW
 

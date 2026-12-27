@@ -170,11 +170,13 @@ func update(r,dt):
 			b.work=8.
 			var c=r.map.cell(a.pos)
 			for plant in s.plots:
+				if Settlement.Irrigation.reserved(s.camps[1],plant): continue
 				var crop=s.plots[plant]
 				if crop[2] and s.time>=crop[1] and r.map.pos(plant).distance_to(a.pos)<110:
 					c=plant
 					break
-			if s.plots.has(c) and s.plots[c][2] and s.time>=s.plots[c][1]:
+			if Settlement.Irrigation.reserved(s.camps[1],c): pass
+			elif s.plots.has(c) and s.plots[c][2] and s.time>=s.plots[c][1]:
 				s.plots.erase(c)
 				Field.start(a,s.time,Field.REAP,r.map.pos(c))
 				s.food+=1

@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Faction canals
+
+Run `godot --headless --path . --script res://tools/check_irrigation.gd` after import. The [irrigation regression](../tools/check_irrigation.gd) runs workers in a river district and a dry one. It checks stock use, a road crossing, a protected plot and dam, save recovery, malformed routes, harvests, reserve policy and firefighting. The flow check empties the grid and runs only the hydraulic solver so rain and buckets cannot hide a broken connection.
+
+For loopback, compare the host and guest water grids, well and barrel levels, worker actions, route length and harvest count while the camp develops.
+
 ## Water relay
 
 Run `godot --headless --path . --script res://tools/check_relay.gd` after import. The [relay checks](../tools/check_relay.gd) cover finite draws, a solo trip, a three-person pass, two simultaneous buckets, a mid-transfer reload, worker loss, destroyed supplies, rain capture, construction costs and natural water. The channel tests use a dry district to isolate their water budget.

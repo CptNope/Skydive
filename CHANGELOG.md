@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Faction irrigation
+
+- Wardens, Growers and Raiders can spend their stores on a field well, rain barrel, stone-lined basin and canal. Workers travel to each job, bridge roads and harvest their crop.
+- Camps without a waterway can draw surplus buckets for crops. They reserve the last two in each field store for fires.
+- The live camp view reports moisture, water, canal length and harvests. Saves keep the unfinished route. Older camps can survey a field after loading.
+
 ## Water for the fire line
 
 - Added finite water supplies, spring-fed streams and pools in new districts, and two destructible construction tools.

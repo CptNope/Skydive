@@ -947,8 +947,14 @@ func camp_view():
 	label(594,14,"[X]",IVORY)
 	box(0,313,640,47,DARK)
 	box(0,313,640,1,color)
-	label(14,322,"WOOD %d    STONE %d    SCRAP %d    DELIVERIES %d    CRAFTED %d"%[camp.stock.x,camp.stock.y,camp.stock.z,camp.hauls,camp.made],IVORY)
+	label(14,322,"WOOD %d  STONE %d  SCRAP %d  DELIVERIES %d  CRAFTED %d"%[camp.stock.x,camp.stock.y,camp.stock.z,camp.hauls,camp.made],IVORY)
 	label(14,342,"< > SWITCH CAMP    Z ZOOM    M MAP    ESC RETURN",color)
+	if camp.has("works"):
+		var f=camp.works
+		var water=state.cisterns.get(f.well,0)+state.cisterns.get(f.barrel,0)
+		var moisture=Water.moisture(state,f.plot)
+		var status="FLOOD" if moisture<0 else ("WET" if moisture>0 else "DRY")
+		label(391,322,"%s  WATER %d/11  CANAL %d  YIELD %d"%[status,water,f.steps,f.harvests],Color("67d6de") if moisture>0 else GOLD)
 	label(460,342,"YOUR SURVIVOR IS EXPOSED",GOLD)
 
 func _draw():

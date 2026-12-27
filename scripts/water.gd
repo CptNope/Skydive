@@ -82,6 +82,9 @@ static func valid(w):
 	if not w is Dictionary or not w.get("springs") is Dictionary or not w.get("cuts") is Dictionary: return false
 	for name in ["depth","flow"]:
 		if not w.get(name) is PackedByteArray or w[name].size()!=SIZE: return false
+	if not w.get("lined",{}) is Dictionary: return false
+	for c in w.get("lined",{}):
+		if not c is Vector2i or not inside(c) or w.lined[c] not in [0,1,2]: return false
 	if not w.get("beds",{}) is Dictionary: return false
 	for c in w.get("beds",{}):
 		if not c is Vector2i or not inside(c): return false
@@ -105,6 +108,7 @@ static func change(s,map,c,k):
 	var w=s.water
 	var channel=cut(s,c)
 	if w.has("beds"): w.beds.erase(c)
+	if w.has("lined") and k not in [6,9,7,2,10]: w.lined.erase(c)
 	if k in [2,7,10] and channel: w.cuts[c]=true
 	else: w.cuts.erase(c)
 	if k not in [6,9]: w.springs.erase(c)
@@ -185,7 +189,9 @@ func step(s,map,tick):
 				flow[n]=dir+1
 			if left==0: break
 		# Exposed ground drains faster than a dug channel.
-		if next[n]>0 and (tick+n)%(HZ*3 if ground[n]==0 else HZ)==0: next[n]-=1
+		if next[n]>0 and (tick+n)%(HZ*3 if ground[n]==0 else HZ)==0:
+			# Stone-lined channels lose one unit every twelve seconds.
+			if (tick+n)%(HZ*12)==0 or not w.has("lined") or not w.lined.has(Vector2i(x,n/N)): next[n]-=1
 	w.depth=next
 	for c in s.plots:
 		var crop=s.plots[c]

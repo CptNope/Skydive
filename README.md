@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## From river to field
+
+![A Warden canal bends around a dam, runs under a road bridge and reaches the farm](docs/images/canals.png)
+
+Press **M**, then **V** to watch a faction work. At an outpost, crews can build a well and rain barrel, plant a field and [dig a canal](docs/FIELDCRAFT.md#faction-irrigation) to a river or lake. The same water that speeds up crops can fill buckets in a fire. Try closing a sluice and watch the field supply change.
+
 ## Water for the fire line
 
 ![Wardens passing water from a well to the fire](docs/images/waterline.png)

@@ -194,6 +194,10 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## Watching a farm
+
+Press **M** then **V** and switch camps with the arrow keys. Look for **SINKING WELL**, **DIGGING CANAL** and **IRRIGATING**. A dry district can still grow food from well water and rain. [Fieldcraft](FIELDCRAFT.md#faction-irrigation) explains the costs, route limits and firefighting reserves. Your survivor remains exposed while you watch.
+
 ## The bucket brigade
 
 ![A Warden dousing a burning timber wall](images/brigade.png)
