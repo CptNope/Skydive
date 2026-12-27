@@ -28,7 +28,19 @@ out = pathlib.Path("build/web")
 page = out / "index.html"
 text = page.read_text()
 assert "<head>" in text
-page.write_text(text.replace("<head>", "<head>\n" + pathlib.Path("online/head.html").read_text(), 1))
+# Keep the intact pack outside the public directory for check_loader.mjs.
+pck = out / "index.pck"
+sizes = []
+with pck.open("rb") as src:
+    while block := src.read(12 * 1048576):
+        (out / f"index.pck.{len(sizes)}").write_bytes(block)
+        sizes.append(len(block))
+assert sizes
+pck.replace(out.parent / "index.pck")
+header = pathlib.Path("online/head.html").read_text()
+assert "/*SKYDIVE_PARTS*/[]" in header
+header = header.replace("/*SKYDIVE_PARTS*/[]", str(sizes))
+page.write_text(text.replace("<head>", "<head>\n" + header, 1))
 wasm = out / "index.wasm"
 (out / "index.wasm.pack").write_bytes(gzip.compress(wasm.read_bytes(), 9, mtime=0))
 wasm.unlink()

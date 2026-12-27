@@ -77,7 +77,7 @@ Cloudflare builds and deploys each push to `main` using these settings.
 | Deploy command | `npx wrangler deploy` |
 | Root directory | `/` |
 
-[The build script](../tools/build_web.sh) downloads Godot 4.4.1 and only the web part of its export templates. The engine file is over Cloudflare's 25 MiB limit, so it is shipped compressed and unpacked by [a small script in the page](../online/head.html). The same build works on itch.io, which unpacks that file itself. Zip the contents of `build/web` for an upload.
+[The build script](../tools/build_web.sh) downloads Godot 4.4.1 and only the web part of its export templates. The engine file is over Cloudflare's 25 MiB limit, so it is shipped compressed and unpacked by [a small script in the page](../online/head.html). The same build works on itch.io, which unpacks that file itself. The game data ships in numbered 12 MiB parts. The page reassembles the parts in order and rejects incomplete transfers. Run `node online/check_loader.mjs` after building to compare the result with `build/index.pck`. Zip only the contents of `build/web` for an upload, including every numbered part.
 
 For another account, change `RELAY` in [main.gd](../scripts/main.gd) so desktop copies find your Worker. To let a copy on another website open rooms, add its origin to `ALLOWED_ORIGINS` in [wrangler.jsonc](../wrangler.jsonc).
 

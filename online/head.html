@@ -27,8 +27,22 @@
     });
     return start[0] === 0x1f && start[1] === 0x8b ? whole.pipeThrough(new DecompressionStream("gzip")) : whole;
   }
+  // The build fills in each part's byte length. Keep the order even when
+  // smaller requests finish first and reject truncated or missing parts.
+  const sizes = /*SKYDIVE_PARTS*/[];
   window.fetch = async (input, init) => {
     const url = String(input && input.url || input);
+    if (sizes.length && url.endsWith("index.pck")) {
+      const pieces = await Promise.all(sizes.map(async (size, index) => {
+        const response = await plain(url + "." + index, init);
+        if (!response.ok) throw new Error("Game data unavailable, part " + index);
+        const data = await response.arrayBuffer();
+        if (data.byteLength !== size) throw new Error("Incomplete game data, part " + index);
+        return data;
+      }));
+      const blob = new Blob(pieces, { type: "application/octet-stream" });
+      return new Response(blob, { headers: { "Content-Length": String(blob.size) } });
+    }
     if (!url.endsWith("index.wasm")) return plain(input, init);
     const reply = await plain(url + ".pack", init);
     if (!reply.ok) return reply;
