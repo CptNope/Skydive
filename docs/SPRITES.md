@@ -6,6 +6,33 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## First-person sprites
+
+Press **V** until **FIRST PERSON** appears. Equip gear with **K**. Try changing a mod or element at the workbench. The barrels, sights, receiver, lit element symbol and rarity pips come from the equipped item. The armor cuff follows the chest slot. The glove uses your skin, fabric and accent palettes.
+
+![Carbine firing in first person](images/first-person.png)
+
+The [arsenal](../scripts/first_arsenal.gd) draws the weapon from the muzzle back to the stock. The [pixel drawing code](../scripts/first_pixels.gd) supplies the glove, materials and shapes. The [animation code](../scripts/action_hands.gd) places these layers on a 320 × 180 grid at twice their size in the game. It keeps the current loadout in memory and builds each pose when needed. The same action timestamps drive all four cameras.
+
+### Export the first-person sheets
+
+After importing the project, run `godot --headless --path . --script res://tools/export_first_person.gd`. This writes eight transparent PNGs with example loadouts in `user://first_person`. To choose a directory, append `-- "C:/path/to/folder"`. Set the sample equipment in [the exporter](../tools/export_first_person.gd) to capture another combination.
+
+Each sheet is 2560 × 2700 pixels. Slice it into eight columns and fifteen rows of 320 × 180. Number the cells from zero, left to right, then top to bottom. The last two downed cells intentionally clear the weapon.
+
+| Frames | Action |
+| --- | --- |
+| 0–3 | Idle |
+| 4–11 | Walk |
+| 12–19 | Run |
+| 20–25 | Fire |
+| 26–33 | Reload |
+| 34–39 | Blade swing |
+| 40–47 | Downed |
+| 48–119 | Eight frames each for chopping, mining, forging, planting, harvesting, building, looting, carrying timber and carrying stone |
+
+For first-person grass, run `godot --headless --path . --script res://tools/bake_meadow.gd` and reimport. The sheet has 16 wind phases for each of 18 combinations of terrain, plant type and storm strength.
+
 ## Environment animation
 
 ![Firs, water, campfire, crops, breaking cabin and faction walls](images/environment.png)

@@ -608,8 +608,9 @@ func small_hud(p):
 	box(10,70,maxi(121,12+6*camera.length()),15,PANEL)
 	label(16,74,camera,GOLD)
 	if not touch:
-		box(463,306,167,18,PANEL)
-		label(470,312,"TAB KIT / K GEAR / B BUILD" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
+		var hint=Vector2i(384,81) if view_mode==2 and screen=="play" else Vector2i(463,306)
+		box(hint.x,hint.y,167,18,PANEL)
+		label(hint.x+7,hint.y+6,"TAB KIT / K GEAR / B BUILD" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
 	if screen=="play" and not touch and not close_bags.is_empty() and p.hp>0:
 		var bag=state.drops[close_bags[0]]
 		var tier=Salvage.highest(bag[2])
@@ -1579,5 +1580,5 @@ func first_person_gun():
 	var p=state.players[local_id]
 	var f=motion_frame(p,"players",local_id)
 	if f in [20,21,22] and fx.effects:
-		fx.glow(self,Vector2(345,201),66,Color(Gear.TINT[p.gun[2]]),.62)
-	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(32,0,576,360),false)
+		fx.glow(self,Vector2(hands.muzzle(p,f))*2.,66,Color(Gear.TINT[p.gun[2]]),.62)
+	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(0,0,640,360),false)

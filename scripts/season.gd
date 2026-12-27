@@ -6,13 +6,14 @@ const Sound=preload("res://scripts/sound.gd")
 const SHEETS={
 	"pines":preload("res://art/weather/pines.png"),
 	"banks":preload("res://art/weather/banks.png"),
+	"meadow":preload("res://art/weather/meadow.png"),
 	"grass":preload("res://art/weather/grass.png"),
 	"water":preload("res://art/weather/water.png"),
 	"fire":preload("res://art/weather/fire.png"),
 	"crops":preload("res://art/weather/crops.png"),
 	"collapse":preload("res://art/weather/collapse.png"),
 	"debris":preload("res://art/weather/debris.png")}
-const CELLS={"banks":Vector2i(32,32),"pines":Vector2i(80,92),"grass":Vector2i(36,20),"fire":Vector2i(48,64),
+const CELLS={"meadow":Vector2i(96,48),"banks":Vector2i(32,32),"pines":Vector2i(80,92),"grass":Vector2i(36,20),"fire":Vector2i(48,64),
 	"crops":Vector2i(40,36),"water":Vector2i(32,32),"collapse":B.BIG,"debris":B.TILE}
 var frames={}
 var moving=true
@@ -49,9 +50,9 @@ func phase(c):
 func pine(key,c):
 	return tile("pines",int(key.right(1))+(3 if storm else 0),phase(c))
 
-func grass(c,k):
+func grass(c,k,close_up=false):
 	var variant=posmod(hash(c),5)
-	return tile("grass",k+mini(variant,2)*3+(9 if storm else 0),phase(c))
+	return tile("meadow" if close_up else "grass",k+mini(variant,2)*3+(9 if storm else 0),phase(c))
 
 func tuft(map,s,c,k):
 	if k>2 or map.scars.has(c) or map.objects.has(c): return Vector2.ZERO

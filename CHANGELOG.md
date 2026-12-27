@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## First-person sprites
+
+- All eight weapon families have new first-person pixel art. Your maker, mod, element and rarity change the hardware. The support glove and cuff reflect your character and chest piece.
+- Reloads move a separate hand, shells or a magazine. Firing adds recoil, muzzle flashes and ejected brass on supported weapons. Melee and fieldwork use the new glove.
+- Infected have sharper eyes and attack expressions in first person. Wind bends finer grass below the sightline. The compact control hint moves clear of the receiver.
+- See [first-person sprites](docs/SPRITES.md#first-person-sprites) for the exporter and frame layout.
+
 ## Rivers and irrigation
 
 - Water travels between tiles, backs up at barriers, spreads over low ground and recedes after shutoff. The host saves and shares depth, flow, springs and the channels under dams.

@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## First-person art
+
+Run `godot --headless --path . --script res://tools/check_first_person.gd` after import. The [first-person checks](../tools/check_first_person.gd) compare all 64 frame and mod pairings, sample crosshair clearance, step through 120 action cells, change equipment, switch the infected detail layer and check both grass grids.
+
+In a run, press **V** until first person appears. Check that the rear display clears the compact controls. Fire, reload, swing the blade, chop a tree and switch cameras while walking. Check frontal and side views of the infected, then switch back to overhead.
+
 ## Rivers and flood control
 
 Run `godot --headless --path . --script res://tools/check_water.gd`. The [water checks](../tools/check_water.gd) exercise dry trenches, supply control, a breach, a blocked sluice, bridges, filling, crop rates, flooding, drainage, restoring an older pond, save continuation and snapshot size.
@@ -45,7 +51,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all twenty-one suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all registered suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 

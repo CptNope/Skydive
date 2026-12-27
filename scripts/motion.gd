@@ -141,13 +141,61 @@ func firearm(kit,p,f,view):
 			box(shell,5,3,DARK)
 			box(shell+Vector2i.ONE,3,1,GOLD)
 
-func render(actor,view,f,gun,worn,supplies=0,style=[],job=0):
+# Front and profile landmarks are offsets from the existing head pivot.
+# Paint before equipment so helmets and raised weapons still occlude eyes.
+const SOCKETS=[
+	[[-3,6],[6,5],[14,3]],
+	[[-3,5],[5,4],[15,4]],
+	[[-4,-3],[5,-4],[17,-3]],
+	[[-2,1],[4,0],[10,1]]]
+const EYES=["ffab26","ff6038","cdee3c","ff6d1f"]
+const BROW=["b2b154","ac879d","9d7896","ffdfa0"]
+
+func expression(kind,view,f,p):
+	if view==2 or f>=40: return
+	var rage=f in [35,36,37,38]
+	var light=Color(EYES[kind])
+	var bone=Color(BROW[kind])
+	for j in ([2] if view==1 else [0,1]):
+		var socket=SOCKETS[kind][j]
+		var at=p.head+Vector2i(socket[0],socket[1])
+		var signum=1 if j==1 else -1
+		var corner=Vector2i(2*signum,-1)
+		if kind==3:
+			box(at-Vector2i(1,1),3,2,DARK)
+			box(at-Vector2i(1,0),3,1,light)
+			box(at,1,1,WHITE)
+			continue
+		stroke(at,at+corner,5,DARK)
+		stroke(at-Vector2i(1,0),at+Vector2i(1,0),3,light.darkened(.48))
+		stroke(at,at+corner,2,light)
+		box(at-Vector2i.ONE,2,2,WHITE)
+		if rage: box(at-Vector2i(1,2),2,4,WHITE)
+		var lid=at+Vector2i(-signum,-2)
+		stroke(lid,lid+corner,1,bone)
+		stroke(at+Vector2i(signum,3),at+corner+Vector2i(signum,3),1,bone.darkened(.28))
+	if kind==3: return
+	if view==1:
+		if rage: box(p.head+Vector2i([12,14,16][kind],[8,8,1][kind]),4,2,WHITE)
+		return
+	var mouth=p.head+Vector2i([2,1,1][kind],[11,10,2][kind])
+	var w=[4,3,5][kind]
+	box(mouth-Vector2i(w,1),w*2+1,4 if rage else 3,DARK)
+	for j in range(-w+1,w,2):
+		box(mouth+Vector2i(j,-1),1,2 if j%3 else 1,bone.lerp(WHITE,.66))
+		if rage: box(mouth+Vector2i(j,2),1,1,WHITE)
+	box(mouth-Vector2i(1,4),1,2,DARK)
+	box(mouth+Vector2i(1,-4),1,2,DARK)
+	if kind==0: box(mouth+Vector2i(3,2),1,3,Color("9bb543"))
+
+func render(actor,view,f,gun,worn,supplies=0,style=[],job=0,close_up=false):
 	var p=Field.pose(actor,view,f) if f>=Field.FIRST else P.pose(actor,view,f)
 	canvas=body(actor,view,f,p,style,job)
 	index=actor
 	infected=actor>=12 and actor<16
 	broad=actor in [14,15]
 	if f<Field.FIRST: parts={"ink":colors[actor]}
+	if close_up and infected: expression(actor-12,view,f,p)
 	var kit=hardware(gun,worn,supplies)
 	if not kit.boots.is_empty():
 		for i in 2:
@@ -169,7 +217,7 @@ func player_index(a):
 	var outfit=a.style[4]
 	return wardrobe.dawn.CLASS[a.job] if outfit==6 else (outfit-7 if outfit>6 else 16)
 
-func texture(a,group,view,f):
+func texture(a,group,view,f,close_up=false):
 	if group=="life" and a.kind in [3,4]: return wildlife.texture(a,view,f)
 	var human=group=="players"
 	var style=a.style if human else []
@@ -180,11 +228,12 @@ func texture(a,group,view,f):
 	else:
 		actor=15 if a.has("boss") else (12 if group=="mobs" else 9)+a.kind
 	var supplies=int(a.kits>0)+2*int(a.reserve>0) if human else 0
-	var key=[actor,view,f,style if actor==16 else [],job if actor==16 else 0,a.gun if human else a.kit,a.worn if human else [],supplies]
+	var detail=close_up and group=="mobs" and view!=2 and f<40
+	var key=[actor,view,f,detail,style if actor==16 else [],job if actor==16 else 0,a.gun if human else a.kit,a.worn if human else [],supplies]
 	if frames.has(key): return frames[key]
 	var gun=a.gun if human else Salvage.item(a.kit,0)
 	var worn=a.worn if human else Salvage.worn(a.kit)
-	var image=render(actor,view,f,gun,worn,supplies,style,job)
+	var image=render(actor,view,f,gun,worn,supplies,style,job,detail)
 	if frames.size()>=LIMIT: frames.erase(frames.keys()[0])
 	var tex=ImageTexture.create_from_image(image)
 	frames[key.duplicate(true)]=tex

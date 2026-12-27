@@ -301,7 +301,11 @@ func landscape(game,p):
 		if v.length_squared()>115600 or (view>=2 and v.dot(heading)< -100.): continue
 		var distance=cam.position.distance_to(point(blade[2],.4))
 		var scale=smoothstep(.6,1.6,distance)
-		if scale>.2: show_sprite(season.grass(c,blade[1]),blade[2],.235*scale,false,Color.WHITE,scale)
+		if scale<=.2: continue
+		if view==2:
+			show_sprite(season.grass(c,blade[1],true),blade[2],.14*scale,false,Color.WHITE,.25*scale)
+		else:
+			show_sprite(season.grass(c,blade[1]),blade[2],.235*scale,false,Color.WHITE,scale)
 	if last_wind!=season.wind or last_storm!=season.storm:
 		last_wind=season.wind
 		last_storm=season.storm
@@ -436,7 +440,7 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	var forward=aim.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
 	var angle=Sprites.facing(forward)
 	var f=game.motion_frame(a,group,id)
-	var texture=game.motion.texture(a,group,angle,f)
+	var texture=game.motion.texture(a,group,angle,f,mode==2)
 	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
 	var pivot=game.Wildlife.PIVOT if group=="life" and a.kind in [3,4] else game.Poses.PIVOT
 	var lift=(pivot.y-game.Poses.HEIGHT*.5)/64.
