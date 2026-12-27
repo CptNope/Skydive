@@ -22,6 +22,13 @@ var art = {}
 const Looks=preload("res://scripts/looks.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 var wardrobe=Sprites.new()
+const Action=preload("res://scripts/action_clock.gd")
+var motion=preload("res://scripts/motion.gd").new(wardrobe)
+var finish_time=0.
+var hands=preload("res://scripts/action_hands.gd").new()
+var preview_action=1
+var preview_since=0.
+const Poses=preload("res://scripts/poses.gd")
 var facing={}
 var walking_until={}
 var style_until=0.
@@ -274,39 +281,53 @@ func shadow(p,w):
 	box(p.x-w+3,p.y-5,w*2-6,2,Color("0c192291"))
 	box(p.x-w+3,p.y+3,w*2-6,2,Color("0c192291"))
 
-func draw_person(p,atlas,aim,frame,size=40,color=Color.WHITE):
-	var angle=Sprites.facing(aim)
-	var left=angle==1 and aim.x<0
-	var rect=Rect2(p.x-size*.5,p.y-size*.925,(-size if left else size),size)
-	if frame==7: rect.position.y=p.y-size*.78
-	draw_texture_rect_region(atlas,rect,Sprites.region(angle,frame),color)
+func motion_time():
+	return state.time+finish_time
+
+func motion_aim(a,group,id):
+	if group=="players": return a.aim
+	var aim=facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
+	if a.has("boss") and not state.event.get("rush",{}).is_empty(): return state.event.aim
+	return Action.facing(a,state.time,aim)
+
+func motion_frame(a,group,id):
+	var moving=a.moving if group=="players" else walking_until.get(str(id)+group,0.)>state.time
+	return Action.frame(a,group,motion_time(),moving,id)
+
+func draw_motion(p,a,group,id,color=Color.WHITE):
+	var aim=a.aim if a.hp<=0 else motion_aim(a,group,id)
+	var view=Sprites.facing(aim)
+	var frame=motion_frame(a,group,id)
+	var factor=1.55 if a.has("boss") else (1.2 if group=="mobs" and a.kind==2 else 1.)
+	var tex=motion.texture(a,group,view,frame)
+	var width=-64 if view==1 and aim.x<0 else 64
+	draw_texture_rect(tex,Rect2(p-Vector2(Poses.PIVOT)*.5*factor,Vector2(width,Poses.HEIGHT*.5)*factor),false,color)
 
 func draw_actor(p,a,human,id):
-	var sprite = a.slot if human else 4+a.kind
-	var frame=Sprites.pose(state.time,a.moving if human else walking_until.get(str(id)+"mobs",0.)>state.time,id%17)
-	var flash = a.hurt>0.6 if human else a.hit>0.0
+	var flash=a.hurt>.6 if human else a.hit>0 and a.hit<=.12
 	var color=Color(2,1.45,1.4) if flash else Color.WHITE
 	if human and a.hp<=0:
-		draw_person(p,wardrobe.player(a,true),a.aim,7,40,Color("ff9282"))
-		center(p.x,p.y-30,"+ P"+str(sprite+1),RED)
+		draw_motion(p,a,"players",id,Color("ff9282"))
+		center(p.x,p.y-30,"+ P"+str(a.slot+1),RED)
 		box(p.x-14,p.y-21,28*a.revive/1.6,2,MINT)
 		return
 	if not human:
-		var aim=facing.get(str(id)+"mobs",Vector2.LEFT if a.left else Vector2.RIGHT)
-		var boss=a.has("boss")
-		draw_person(p,wardrobe.resident(a.kind,id,true,a.kit,boss),aim,frame,62 if boss else (48 if a.kind==2 else 40),color)
+		draw_motion(p,a,"mobs",id,color)
 	if human:
+		var sprite=a.slot
 		var start=p-Vector2(0,13)
-		var behind=a.aim.y<-.65
-		if behind: weapon(start+Vector2(10,-4),a.gun,a.aim,1)
-		draw_person(p,wardrobe.player(a),a.aim,frame,40,color)
-		if not behind: weapon(start,a.gun,a.aim,1)
+		draw_motion(p,a,"players",id,color)
+		if id==local_id and screen=="play":
+			for distance in [24,30]:
+				var point=(start+a.aim*distance).round()
+				box(point.x-1,point.y-1,3,3,DARK)
+				box(point.x,point.y,1,1,MINT)
 		if a.shield>0: draw_arc(start,19,0,TAU,20,MINT,1)
 		if a.swing>0:
 			draw_arc(start,32,a.aim.angle()-1.2,a.aim.angle()+1.2,12,IVORY,2)
 		if a.reload>0:
 			box(p.x-12,p.y+5,24,3,DARK)
-			box(p.x-12,p.y+5,24*(1.0-a.reload/1.15),2,GOLD)
+			box(p.x-12,p.y+5,24*clampf(1.0-a.reload/maxf(.01,a.get("load_span",1.15)),0.,1.),2,GOLD)
 		if state.players.size()>1:
 			box(p.x-10,p.y-53,20,12,DARK)
 			center(p.x,p.y-51,"P"+str(sprite+1),PALETTE[sprite])
@@ -346,6 +367,8 @@ func ground():
 		for i in 10:
 			var v = Vector2.from_angle(i*2.4)*minf(5+i,(state.time-mark[1])*100)
 			box(p.x+v.x,p.y+v.y,3,2,Color("932f35"))
+	for dead in state.get("falls",[]):
+		items.append([dead.pos.round()-camera,"fall",dead])
 	for id in visible_drops:
 		if screen=="watch": break
 		if not state.drops.has(id): continue
@@ -369,7 +392,10 @@ func ground():
 		var key = item[1]
 		shadow(p,10 if item.size()>=3 else art[key].get_width()*0.39)
 		if item.size()>=3:
-			if key=="fallen":
+			if key=="fall":
+				var alpha=clampf((Action.LINGER-motion_time()+item[2].down_at)*4.,0.,1.)
+				draw_motion(p,item[2],item[2].group,0,Color(1,1,1,alpha))
+			elif key=="fallen":
 				var tier=Salvage.highest(item[2][2])
 				draw_texture(wardrobe.bags[tier],p-Vector2(12,21))
 				if id_nearest(item[3]):
@@ -868,6 +894,7 @@ func _draw():
 			recent_items(state.players[local_id])
 			job_list(state.players[local_id])
 			if pads.device==2: pads.draw_play(self,state.players[local_id])
+		if screen=="end" and state.result=="SIGNAL LOST" and finish_time<Action.DIE and state.players[local_id].has("down_at"): return
 		if screen=="build": build_mode()
 		elif screen=="book": book()
 		elif screen!="play" and prefs.large: BigMenu.draw(self)
@@ -900,9 +927,7 @@ func creature(p,a,id):
 	var col=Color(Life.COLORS[k])
 	var rect=Rect2(p-Vector2(12,28),Vector2(-24 if a.left else 24,30))
 	if k<3:
-		var aim=facing.get(str(id)+"life",Vector2.LEFT if a.left else Vector2.RIGHT)
-		if a.get("until",0.)>state.time: aim=a.firing
-		draw_person(p,wardrobe.resident(k,id,false,a.kit),aim,Sprites.pose(state.time*.63,walking_until.get(str(id)+"life",0.)>state.time,id%17))
+		draw_motion(p,a,"life",id)
 		if screen=="watch":
 			box(p.x-4,p.y+1,8,2,col)
 		else:
@@ -1260,7 +1285,7 @@ func book():
 			hint="T TUNE   Y REFIT   U UPGRADE   X REMOVE   /   ENTER ARMORY   K CLOSE"
 		4:
 			style_page(p)
-			hint="CHANGE WITH ARROWS   /   R PRESETS   /   F10 EXPORT PNG   /   P CLOSE"
+			hint="R PRESETS   /   V ACTION   /   F10 LOOK   /   SHIFT + F10 MOTION   /   P CLOSE"
 		3:
 			atlas(p)
 			hint="V OR CLICK A FACTION TO WATCH LIVE   /   GOLD FUSES   /   BLUE TRUCK"
@@ -1387,8 +1412,17 @@ func loadout(p):
 				label(x+3,274,next[2],MINT if next[3]>0 else (RED if next[3]<0 else DIM))
 			label(x+3,284,price,GOLD if affordable else DIM)
 
+func preview_name():
+	return "V / "+Poses.LABELS[preview_action].to_upper()
+
+func preview_pose(p,view,x,y,ratio):
+	var count=Poses.LENGTH[preview_action]
+	var exposure=int((elapsed-preview_since)*Poses.FPS[preview_action])
+	var frame=Poses.START[preview_action]+mini(count-1,exposure%(count+(3 if preview_action>=3 else 0)))
+	var tex=motion.texture(p,"players",view,frame)
+	draw_texture_rect(tex,Rect2(Vector2(x,y)-Vector2(Poses.PIVOT)*ratio,Vector2(tex.get_size())*ratio),false)
+
 func style_page(p):
-	var texture=wardrobe.player(p,true,[],true)
 	var style=p.style
 	var fabric=Looks.COAT[style[5]]
 	var trim=Looks.TRIM[style[7]]
@@ -1399,15 +1433,13 @@ func style_page(p):
 	for i in 12:
 		box(74+i*21,82,1,182,Color("292d43"))
 	label(76,92,"P"+str(p.slot+1)+"  /  "+Gear.JOBS[p.job],GOLD)
-	label(248,92,"PREVIEW",accent)
+	label(236,92,preview_name(),accent)
 	# Large animated front and two additional angles, anchored on the same floor.
-	var frame=Sprites.pose(elapsed*.7,true)
 	for view in [1,2,0]:
 		var x=[190,102,278][view]
-		var size=148 if view==0 else 80
 		var w=37 if view==0 else 21
 		box(x-w,237,w*2,6,Color("111727"))
-		draw_texture_rect_region(texture,Rect2(x-size/2,240-size*.925,size,size),Sprites.region(view,frame,texture))
+		preview_pose(p,view,x,238,1.65 if view==0 else .82)
 		center(x,252,["FRONT","SIDE","BACK"][view],IVORY)
 	for i in 4:
 		box(75+29*i,271,29,8,Looks.dye(fabric,i))
@@ -1479,19 +1511,7 @@ func build_mode():
 
 func first_person_gun():
 	var p=state.players[local_id]
-	var g=p.gun
-	var dx=roundf(sin(elapsed*11)*4) if p.moving else 0.
-	var kick=clampf(p.delay/maxf(.09,p.stats[1]),0.,1.)
-	var dy=roundf(6*kick+absf(dx)+42*minf(1.,p.reload*3))
-	draw_set_transform(Vector2(dx,dy),0,Vector2.ONE)
-	draw_texture_rect(wardrobe.forge.first_person(p),Rect2(300,183,252,192),false)
-	if p.delay>p.stats[1]*.72 and p.swing<=0:
-		var h=clampi((34-wardrobe.forge.LENGTH[g[0]])/2,0,8)
-		var at=Vector2(345+h*3,201+h*3)
-		var col=Color(Gear.TINT[g[2]])
-		if fx.effects: fx.glow(self,at,66,col,.62)
-		for n in 7:
-			var v=at+Vector2.from_angle(n*TAU/7.+elapsed*8.)*(11+n%3*6)
-			draw_line(at,v,col,4)
-		box(at.x-6,at.y-6,13,13,IVORY)
-	draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	var f=motion_frame(p,"players",local_id)
+	if f in [20,21,22] and fx.effects:
+		fx.glow(self,Vector2(345,201),66,Color(Gear.TINT[p.gun[2]]),.62)
+	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(32,0,576,360),false)

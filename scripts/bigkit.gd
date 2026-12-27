@@ -204,11 +204,10 @@ static func look(g,p):
 		big(g,380,y+7,"< >",g.DARK if on else g.GOLD)
 		g.hot.append([Rect2(366,y,30,28),"less%d"%i])
 	g.box(436,44,200,290,Color("202439"))
-	var texture=g.wardrobe.player(p,true,[],true)
-	var frame=Sprites.pose(g.elapsed*.7,true)
-	g.draw_texture_rect_region(texture,Rect2(446,60,180,180),Sprites.region(0,frame,texture))
-	g.draw_texture_rect_region(texture,Rect2(450,236,88,88),Sprites.region(1,frame,texture))
-	g.draw_texture_rect_region(texture,Rect2(536,236,88,88),Sprites.region(2,frame,texture))
+	big(g,448,52,g.preview_name(),g.MINT)
+	g.preview_pose(p,0,530,219,1.85)
+	g.preview_pose(p,1,478,312,.88)
+	g.preview_pose(p,2,580,312,.88)
 
 static func gear(g,p):
 	g.selected=clampi(g.selected,0,4)

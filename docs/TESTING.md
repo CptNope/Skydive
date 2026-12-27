@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Character motion
+
+[The motion checks](../tools/check_motion.gd) verify the 16 body atlases, all eight weapons with all eight attachments, player actions, revival, loot timing and the bounded fall queue. Run the [full exporter](SPRITES.md#export-all-28-looks) to check every equipped action sheet for empty cells, repeated poses within a clip and art touching the edge.
+
+On loopback, compare the same action at the same simulation time. Test walk, sprint, firing, reload, a swing, a downed teammate and a defeated infected. Check the weapon, hand position, equipment and ground contact in each camera.
+
 ## Baseline
 
 Record the commit, Godot version, OS, seed, camera, solo or multiplayer mode and expected result. Start with Godot 4.4.1 and seed `47310`. Repeat gameplay checks on a fresh seed before treating a layout-specific result as general.
@@ -21,7 +27,7 @@ Expect the central radio, one standing survivor, a three-fuse objective and a re
 GODOT=/path/to/godot bash tools/run_checks.sh
 ```
 
-[The script](../tools/run_checks.sh) imports the project, runs all twenty suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
+[The script](../tools/run_checks.sh) imports the project, runs all twenty-one suites and fails on a script error even if Godot exits normally. On Windows use Git Bash and the console executable.
 
 ## Save regression
 

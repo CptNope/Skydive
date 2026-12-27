@@ -245,6 +245,7 @@ func new_world():
 	run = Run.new(Daily.seed_of(daily) if daily!="" else (roll_seed if roll_seed else randi_range(10000,99999)))
 	state = run.state
 	if daily!="": state.daily=daily
+	elif "--armed-infected" in OS.get_cmdline_user_args(): state.armed_infected=true
 	map = run.map
 	shown.clear()
 	facing.clear()
@@ -810,6 +811,10 @@ func style_key(event):
 	var k=event.keycode
 	var p=state.players[local_id]
 	if event.echo: return
+	if k==KEY_V:
+		preview_action=(preview_action+1)%Poses.LABELS.size()
+		preview_since=elapsed
+		return
 	if k==KEY_R:
 		preset=posmod(preset+1,Looks.PRESETS.size())
 		apply_style(Looks.PRESETS[preset])
@@ -826,7 +831,14 @@ func style_key(event):
 			else: status="EMPTY SLOT  /  SHIFT + F%d TO SAVE"%(slot+1)
 	elif k==KEY_F10:
 		var filename="look-%d-%d.png"%[int(Time.get_unix_time_from_system()),Time.get_ticks_msec()]
-		var result=wardrobe.player(p,true).get_image().save_png("user://"+filename)
+		var image
+		if event.shift_pressed:
+			filename=filename.replace("look-","motion-")
+			var actor=motion.player_index(p)
+			image=motion.sheet(actor,p.gun,p.worn,int(p.kits>0)+2*int(p.reserve>0),p.style,p.job)
+		else:
+			image=wardrobe.player(p,true).get_image()
+		var result=image.save_png("user://"+filename)
 		status="EXPORTED USER://"+filename.to_upper() if result==OK else "PNG EXPORT FAILED"
 	else: return
 	style_until=elapsed+3.
@@ -1027,7 +1039,7 @@ func book_input(event):
 		loot_input(event)
 		return
 	if book_tab==4 and event is InputEventKey and event.pressed:
-		if event.keycode in [KEY_R,KEY_F1,KEY_F2,KEY_F3,KEY_F10]:
+		if event.keycode in [KEY_R,KEY_F1,KEY_F2,KEY_F3,KEY_F10,KEY_V]:
 			style_key(event)
 			return
 		if event.echo and event.keycode in [KEY_P,KEY_TAB]: return
@@ -1259,6 +1271,7 @@ func _input(event):
 
 func _process(dt):
 	elapsed += dt
+	finish_time=clampf(elapsed-ended_at,0.,1.1) if screen=="end" else 0.
 	mixer.update(self,dt)
 	guide.tick(dt,self)
 	pads.tick(self)

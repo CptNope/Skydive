@@ -58,6 +58,10 @@ Press **K** to see all five equipment slots. Open a purple cache or craft a helm
 
 Press **P** for the [Wardrobe](docs/SPRITES.md). Select **Outfit → Job Uniform** to dress for your role, or choose one of nine illustrated costumes. For a custom survivor, press **R** to browse twelve modular looks and edit hair, clothing and dyes. Save three favorites with **Shift + F1–F3** or export a transparent sprite sheet with **F10**. The squad sees your selections in co-op.
 
+Press **V** inside the Wardrobe to preview walking, running, shooting, reloading, melee, falling and idle poses. **Shift + F10** exports your entire equipped [action sheet](docs/SPRITES.md#action-sheets) with 144 frames. Use the same game revision for everyone in co-op.
+
+![Six examples from the action sheets](docs/images/motion.png)
+
 ![Dawn lineup with nine survivor costumes, three factions, three infected and Cinderhorn](docs/images/dawn.png)
 
 ## Four views of one district

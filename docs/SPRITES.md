@@ -6,6 +6,58 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Action sheets
+
+Press **P** and use **V** to cycle the current outfit through seven actions. The preview shows the front, right and back together. Press **Shift + F10** to save a transparent `motion-*.png` with the current weapon and armor to `user://`. In the Godot editor choose **Project → Open User Data Folder**. The original **F10** saves the compact 24-cell format.
+
+![A survivor walking, a scout running, a medic firing, a duelist reloading, a vanguard striking and a fallen walker](images/motion.png)
+
+Each action sheet is **1024 × 2016**. Set horizontal frames to 8, vertical frames to 18 and filtering to nearest. Each cell is 128 × 112 pixels. The ground anchor is (64, 82). Read left to right in six-row bands. Add 0 for front, 48 for right or 96 for back to the zero-based frame numbers below. Mirror the right band for left.
+
+| Clip | Local frames | Preview fps | In play |
+| --- | --- | --- | --- |
+| Idle | 0–3 | 3 | Breathing |
+| Walk | 4–11 | 11 | Alternating contact, weight shift and passing steps |
+| Run | 12–19 | 16 | Lean, longer strides and airborne poses |
+| Shoot | 20–25 | 24 | Muzzle flash, recoil, ejected casing and recovery |
+| Reload | 26–33 | 8 | Support hand removes and seats a magazine |
+| Melee | 34–39 | 14 | Windup, blade sweep or claw swipe, follow-through |
+| Death | 40–47 | 11 | Stagger, buckle, impact and rest |
+
+Loop the first three clips. Play the others once. The host timestamps combat actions. Playback adjusts to fire rate, reload bonuses and attack duration. Survivors can still revive a downed teammate. Loot appears immediately while the defeated actor finishes falling. Up to 16 falls can overlap. A first-person player sees separate [weapon and hand frames](../scripts/action_hands.gd).
+
+![First-person blade swing](images/blade.png)
+
+Faction crews fire at range, strike up close, and show a reload between attacks after every third shot. This animation uses their existing cooldown. Harvesting shows repeated strikes. Runners sprint and Cinderhorn keeps its special boss attacks.
+
+### Optional armed infected
+
+Ordinary infected use melee by default. To give walkers, runners and brutes a ranged attack in a new non-daily world, start the host or solo game with the extra argument below. On Windows you can run `"Play Skydive.cmd" --armed-infected` from Command Prompt. The flag is stored in that world's save. A guest follows the host's rule.
+
+```sh
+godot --path . -- --solo --armed-infected
+```
+
+An infected shooter needs a clear line of sight to a survivor between 54 and 138 world pixels away. After a short initial delay it can shoot once every 2.4 seconds for 4 base damage. It reloads after three shots. The daily challenge and Cinderhorn's special attacks are unchanged.
+
+### Export all 28 looks
+
+Run [the action exporter](../tools/export_motion.gd) from an imported project. Choose a dedicated destination because matching files are replaced.
+
+```sh
+godot --headless --path . --script res://tools/export_motion.gd -- ../Motion-Sheets
+```
+
+The exporter builds 4,032 equipped frames for nine Dawn costumes, three faction members, three infected, Cinderhorn and twelve modular presets. It writes `motion.json` with the clip ranges, anchors, sample item records and filenames. Choose custom gear in the Wardrobe to export a different loadout.
+
+The [pose tables](../scripts/poses.gd) set joint positions, hand grips and head angles. The [pixel renderer](../scripts/motion_art.gd) uses the Dawn faces and clothing and draws articulated limbs. The [baker](../tools/bake_motion.gd) writes 16 transparent body atlases to [art/motion](../art/motion/). Custom outfits use the same drawing code with their modular parts. The [runtime compositor](../scripts/motion.gd) attaches the current equipment and caches the most recent 640 frames. To rebuild the body PNGs after editing the source artwork or poses, run these steps on a working copy.
+
+```sh
+godot --headless --path . --script res://tools/bake_motion.gd
+godot --headless --path . --import
+godot --headless --path . --script res://tools/check_motion.gd
+```
+
 ## Choose an illustrated uniform
 
 On **Outfit**, choose **Job Uniform** to follow your current job. The Ranger wears Pilot. The other seven jobs have matching costumes. To keep one look when you switch jobs, choose a named costume from Pilot through Night Scout. These choices change appearance only.
@@ -27,6 +79,8 @@ Press **R** to browse twelve outfits. For example, start with Nightshade, switch
 | R | Apply the next preset |
 | Shift + F1, F2 or F3 | Store this look in that local favorite slot, replacing its previous selection |
 | F1, F2 or F3 | Recall the corresponding favorite |
+| V | Cycle preview action while the Wardrobe is open |
+| Shift + F10 | Export the full equipped action sheet |
 | F10 | Write a transparent PNG with all 24 cels of the current look |
 | P, Tab or Esc | Return to play |
 
@@ -41,6 +95,8 @@ In modular mode the nine rows offer 6 skin tones, 8 hairstyles, 8 hair dyes, 10 
 The selected skin, fabric and accent also color the first-person hands and sleeves. The overhead view draws the aimed weapon separately. [Equipped gear](ARMORY.md#equipped-gear) layers over clothing. The spatial views show a carried gun and the complete wearable set. The first-person view includes the equipped armor cuff. NPC clothing uses faction palettes and variations tied to each resident. Cinderhorn, animals and sentries retain their own art.
 
 ## Export the Dawn collection
+
+These compact sheets remain available for projects using the original 3 × 8 layout. Use [action sheets](#action-sheets) for all seven animations.
 
 After importing the project in Godot, run [the exporter](../tools/export_dawn.gd) from the project root with a dedicated output directory. Matching files will be replaced.
 
@@ -88,7 +144,7 @@ Each wearable is painted at runtime by [forge.gd](../scripts/forge.gd). Change `
 
 ![Three faction members, three infected and Cinderhorn with their weapons and equipment slots](images/encounters.png)
 
-The [encounter exporter](../tools/export_encounters.gd) uses the same actor renderer and loot rolls as gameplay. It writes seven transparent 120 × 320 sheets, the comparison board and `manifest.json` with every item's name, slot, maker, element, mod or fitting, rarity, level and six-value record. Choose a separate output directory. Running it again replaces matching files.
+The [encounter exporter](../tools/export_encounters.gd) uses the compact sheet layout and gameplay loot rolls. It writes seven transparent 120 × 320 sheets, the comparison board and `manifest.json` with every item's name, slot, maker, element, mod or fitting, rarity, level and six-value record. Choose a separate output directory. Running it again replaces matching files.
 
 ```sh
 godot --headless --path . --script res://tools/export_encounters.gd -- ../Skydive-encounters

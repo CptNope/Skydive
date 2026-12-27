@@ -2,6 +2,7 @@ extends SubViewport
 # All distances in this viewport are in map cells. Combat remains on the shared ground plane.
 const F=preload("res://scripts/forest.gd")
 const Salvage=preload("res://scripts/salvage.gd")
+const Action=preload("res://scripts/action_clock.gd")
 const Sprites=preload("res://scripts/sprites.gd")
 const Life=preload("res://scripts/life.gd")
 var cam=Camera3D.new()
@@ -309,45 +310,26 @@ func refresh(game,mode,dir):
 		var crop=s.plots[c]
 		var stage=2 if crop[1]<=s.time else (1 if crop[1]-s.time<=12 else 0)
 		show_sprite("plot%d%d"%[crop[0],stage],map.pos(c),0.38)
+	for dead in s.get("falls",[]):
+		if dead.pos.distance_to(p)>650: continue
+		var fade=clampf((Action.LINGER-game.motion_time()+dead.down_at)*4.,0.,1.)
+		moving_actor(game,dead,dead.group,0,dead.pos,mode,dir,Color(1,1,1,fade))
 	for group in ["mobs","players","life"]:
 		for id in s[group]:
 			var a=s[group][id]
 			var pos=game.shown[str(id)+group]
 			if pos.distance_to(p)>650: continue
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
+			shade(pos)
+			if group=="life" and a.kind>=3:
+				show_sprite(["deer","boar","sentry"][a.kind-3],pos,.45,a.left)
+				continue
 			var color=Color.WHITE
-			var factor=1.
-			var flip=false
-			var key
-			var region=Rect2()
-			var lift=0.45
-			if group=="players" or (group=="life" and a.kind<3) or group=="mobs":
-				var player=group=="players"
-				var forward=a.aim if player else game.facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
-				if a.get("until",0.)>s.time: forward=a.firing
-				forward=forward.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
-				var angle=Sprites.facing(forward)
-				flip=angle==1 and forward.x<0
-				var row=Sprites.pose(s.time*(.63 if group=="life" else 1.),a.moving if player else game.walking_until.get(str(id)+group,0.)>s.time,id%17)
-				lift=.53
-				if player:
-					key=game.wardrobe.player(a,true,[],true)
-					if a.hp==0:
-						row=7
-						lift=.34
-					if a.shield>0: color=Color("87efeb")
-				else:
-					key=game.wardrobe.resident(a.kind,id,group=="mobs",a.kit,a.has("boss"),true)
-					if group=="mobs" and a.kind==2: factor=1.62 if a.has("boss") else 1.3
-				region=Sprites.region(angle,row,key)
-			else:
-				flip=a.left
-				key=["deer","boar","sentry"][a.kind-3]
+			if group=="players" and a.shield>0: color=Color("87efeb")
 			if group=="mobs":
 				if a.ice>0: color=Color("96eeff")
-				if a.hit>0 or a.burn>0: color=Color(2,0.75,0.65)
-			shade(pos)
-			show_sprite(key,pos,lift*factor,flip,color,factor,region)
+				if (a.hit>0 and a.hit<=.12) or a.burn>0: color=Color(2,.75,.65)
+			moving_actor(game,a,group,id,pos,mode,dir,color)
 	for i in range(index,sprites.size()): sprites[i].visible=false
 	for i in range(shade_count,shadows.size()): shadows[i].visible=false
 	for i in s.shots.size():
@@ -362,3 +344,13 @@ func refresh(game,mode,dir):
 		obj.rotation.y=atan2(b.x-a.x,b.z-a.z)
 		obj.scale=Vector3(0.025,0.025,maxf(0.01,a.distance_to(b)))
 	for i in range(s.shots.size(),tracers.size()): tracers[i].visible=false
+
+func moving_actor(game,a,group,id,pos,mode,dir,color):
+	var aim=a.aim if a.hp<=0 else game.motion_aim(a,group,id)
+	var forward=aim.rotated(PI/4 if mode==1 else -dir.angle()-PI/2)
+	var angle=Sprites.facing(forward)
+	var f=game.motion_frame(a,group,id)
+	var texture=game.motion.texture(a,group,angle,f)
+	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
+	var lift=(game.Poses.PIVOT.y-game.Poses.HEIGHT*.5)/64.
+	show_sprite(texture,pos,lift*factor,angle==1 and forward.x<0,color,.5*factor)

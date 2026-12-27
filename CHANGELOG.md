@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Character animation
+
+- [Action sheets](docs/SPRITES.md#action-sheets) add seven clips for every survivor outfit, faction member, infected type and Cinderhorn. Equipment follows the poses in all views.
+- The Wardrobe can preview each action with **V** and export all three angles with **Shift + F10**. **F10** retains the compact export.
+- Host timestamps synchronize combat. A brief fall animation keeps the final equipment visible after loot drops. First-person attacks and reloads have separate hand frames.
+- The optional [armed infected rule](docs/SPRITES.md#optional-armed-infected) enables ranged attacks for ordinary infected in new non-daily worlds.
+
 ## Dawn artwork
 
 - Choose a job uniform or nine illustrated costumes in the [Wardrobe](docs/SPRITES.md). Older modular looks and favorites keep their original IDs.

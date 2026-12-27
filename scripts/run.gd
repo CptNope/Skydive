@@ -1,4 +1,5 @@
 extends RefCounted
+const Action=preload("res://scripts/action_clock.gd")
 const Looks=preload("res://scripts/looks.gd")
 const Forest = preload("res://scripts/forest.gd")
 const SPAWN = Forest.BASE + Vector2(0,50)
@@ -158,6 +159,7 @@ func hurt(p,amount):
 	var block=mini(amount,p.armor)
 	p.armor-=block
 	p.hp=maxi(0,p.hp-amount+block)
+	if p.hp==0: p.down_at=state.time
 	p.hurt=0.82
 	cue("bite",p.pos)
 
@@ -171,6 +173,7 @@ func zap(id,power,p):
 		if state.hits.size()>30: state.hits.pop_front()
 	z.hit=0.04 if z.has("boss") else 0.12
 	if z.hp>0: return
+	Action.drop(state,z,"mobs")
 	Salvage.drop(state,z,id,6 if z.has("boss") else z.kind+3)
 	state.mobs.erase(id)
 	cue("roar" if z.has("boss") else "death",z.pos,[1.,1.16,.78][z.kind])
@@ -245,10 +248,12 @@ func fight(p,melee):
 	cue("swing" if melee else "gun",p.pos,1.0 if melee else g[0])
 	if melee:
 		p.delay=0.46
+		Action.mark(p,state.time,34,.42,p.aim)
 		p.swing=0.19
 	else:
 		if g[3]!=4 or rng.randf()>0.2: p.clip-=1
 		p.delay=p.stats[1]*(0.68 if p.haste>0 else 1.)
+		Action.mark(p,state.time,20,clampf(p.delay,.12,.25),p.aim)
 	var shots=1 if melee else p.stats[4]+(1 if g[3]==7 and rng.randf()<0.25 else 0)
 	for j in shots:
 		var dir=p.aim.rotated((j-(shots-1)*0.5)*(0.045 if g[3]==5 else 0.085))
@@ -418,6 +423,7 @@ func interact(p,dt):
 			other.revive += dt*(2 if p.job==2 else 1)
 			if other.revive>=1.6:
 				other.hp = 60
+				other.erase("down_at")
 				other.hurt = 2.0
 				other.revive = 0.0
 				message(other,"BACK ON YOUR FEET")
@@ -563,7 +569,9 @@ func player_tick(p,cmd,dt):
 	if p.dash>0: motion=p.roll*360.
 	if p.dash<=0: motion*=1.+Gear.bonus(p.worn[3])*.01
 	p.pos=map.slide(p.pos,motion*dt)
-	p.moving = cmd[0]!=Vector2.ZERO
+	p.moving = cmd[0]!=Vector2.ZERO or p.dash>0
+	p.running=bool(sprint) or p.dash>0
+	p.reverse=cmd[0].dot(cmd[1])<-.4
 	p.aim = cmd[1]
 	for k in ["delay","swing","hurt","med","notice","trade","haste","shield","cooldown","action"]:
 		p[k] = maxf(p[k]-dt,0)
@@ -571,6 +579,7 @@ func player_tick(p,cmd,dt):
 	if keys&128 and p.action<=0:
 		p.swing=0.19
 		p.action=0.28
+		Action.mark(p,state.time,34,.28,p.aim)
 		var c=map.cell(p.pos+p.aim*29)
 		strike_cell(c,4.,true,p)
 		cue("swing",p.pos,.78)
@@ -593,9 +602,29 @@ func player_tick(p,cmd,dt):
 		elif p.reload==0:
 			if (keys&4 or p.clip==0) and p.clip<p.stats[2] and p.reserve>0:
 				p.reload = (0.58 if p.trait==3 else 1.15)*(1.-Gear.bonus(p.worn[2])*.01)
+				p.load_span=p.reload
 				cue("reload",p.pos,1.65 if p.trait==3 else 1.)
 			elif keys&1 and p.clip>0:
 				fight(p,false)
+
+# Optional host rule. The normal campaign and daily challenge stay bite-only.
+func ranged_infected(id,z,victim,best):
+	if state.time<z.get("shoot_at",0.) or not z.has("kit"): return
+	if not z.has("shoot_at"):
+		z.shoot_at=state.time+1.3+float(id%7)*.18
+		return
+	var aim=z.pos.direction_to(victim.pos)
+	if map.trace(z.pos,aim,best)<best: return
+	var gun=Salvage.item(z.kit,0)
+	Action.mark(z,state.time,20,.27,aim)
+	z.shoot_at=state.time+2.4
+	z.rounds=z.get("rounds",0)+1
+	if z.rounds==3:
+		z.rounds=0
+		z.mag=[state.time+.30,1.05]
+	state.shots.append([z.pos,victim.pos,state.time,Gear.TINT[gun[2]]])
+	cue("gun",z.pos,gun[0])
+	hurt(victim,4)
 
 func mob_tick(id,z,dt):
 	z.ice=maxf(0,z.ice-dt)
@@ -623,6 +652,8 @@ func mob_tick(id,z,dt):
 			best=dist
 			victim=a
 	if not victim: return
+	if state.get("armed_infected",false) and not prey and best>54 and best<138 and z.hit<=0 and not z.has("boss"):
+		ranged_infected(id,z,victim,best)
 	var siege=z.has("assault") and not state.event.is_empty()
 	if siege and best>42:
 		victim={"pos":map.pos(state.event.cell)}
@@ -631,6 +662,7 @@ func mob_tick(id,z,dt):
 			if z.hit<=0 and state.builds.has(state.event.cell):
 				hit_build(state.event.cell,3 if z.has("boss") else 1)
 				z.hit=0.88
+				Action.mark(z,state.time,34,.48,z.pos.direction_to(victim.pos))
 			return
 	# A running engine draws anything that is not already on top of somebody.
 	if Truck.running(state) and not siege and best>58:
@@ -640,13 +672,17 @@ func mob_tick(id,z,dt):
 			if z.hit<=0:
 				Truck.hurt(self,[2.,1.,5.][z.kind])
 				z.hit=0.9
+				Action.mark(z,state.time,34,.48,z.pos.direction_to(victim.pos))
 			return
 	if best<19 and z.hit<=0:
 		if prey:
 			ecology.hit(self,prey,2.)
 			z.hit=0.62
+			Action.mark(z,state.time,34,.46,z.pos.direction_to(victim.pos))
 			return
 		elif victim.hurt<=0:
+			if not z.has("act") or state.time>=z.act[0]+z.act[2]:
+				Action.mark(z,state.time,34,.44,z.pos.direction_to(victim.pos))
 			hurt(victim,[14,10,25][z.kind])
 			if victim.trait==7: zap(id,1.,victim)
 	var nav = paths.get(id)
@@ -664,6 +700,7 @@ func mob_tick(id,z,dt):
 				hit_build(c,4)
 				cue("bite",z.pos,.73)
 				z.hit=0.55
+				Action.mark(z,state.time,34,.43,d)
 		nav.next = route[1] if route.size()>1 else victim.pos
 		if best<50 and map.trace(z.pos,z.pos.direction_to(victim.pos),best)>=best:
 			nav.next = victim.pos
@@ -683,6 +720,8 @@ func tick(dt):
 	if state.result!="":
 		return
 	state.time += dt
+	if state.has("falls"):
+		while not state.falls.is_empty() and state.time-state.falls[0].down_at>=Action.LINGER: state.falls.pop_front()
 	while not state.sounds.is_empty() and state.time-state.sounds[0][1]>.36: state.sounds.pop_front()
 	if floori(state.time)!=floori(state.time-dt):
 		for c in state.builds:
@@ -822,6 +861,7 @@ func build(id,c,i,remove):
 	p.action=0.16
 	if remove:
 		p.swing=0.16
+		Action.mark(p,state.time,34,.24,p.aim)
 		strike_cell(c,9.,true,p)
 		cue("swing",p.pos,.82)
 		return

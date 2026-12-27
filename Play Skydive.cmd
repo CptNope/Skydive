@@ -7,8 +7,12 @@ if not exist "%GODOT_EXE%" (
  pause
  exit /b 1
 )
-if not exist ".godot\imported\survivors.png-*.ctex" (
+if not exist ".godot\imported\15.png-*.ctex" (
  "%GODOT_EXE%" --headless --path "%~dp0." --import
  if errorlevel 1 exit /b 1
 )
-start "Skydive" "%GODOT_EXE%" --path "%~dp0."
+if /i "%~1"=="--armed-infected" (
+ start "Skydive" "%GODOT_EXE%" --path "%~dp0." -- --armed-infected
+) else (
+ start "Skydive" "%GODOT_EXE%" --path "%~dp0."
+)

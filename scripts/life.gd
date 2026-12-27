@@ -1,4 +1,5 @@
 extends RefCounted
+const Action=preload("res://scripts/action_clock.gd")
 const Settlement=preload("res://scripts/settlement.gd")
 const Scavenge=preload("res://scripts/scavenge.gd")
 const Standing=preload("res://scripts/standing.gd")
@@ -57,6 +58,7 @@ func hit(r,id,damage,p=null):
 	if p!=null and a.kind<3: Standing.struck(r,a.kind,a.hp<=0)
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
+	if a.kind<3: Action.drop(r.state,a,"life")
 	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
 	if p!=null:
 		r.Gear.xp(p,6)
@@ -124,6 +126,7 @@ func update(r,dt):
 		var dir=Vector2.ZERO
 		var speed=[32,22,37,34,30,0][k]
 		if k<3:
+			a.running=false
 			speed*=1.+.005*r.Salvage.perk(a,4)
 			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
 		var best=235. if k==5 else 173.
@@ -192,9 +195,18 @@ func update(r,dt):
 					power=Scavenge.power(gun)
 					a.firing=a.pos.direction_to(target.pos)
 					a.until=s.time+.32
-					r.cue("gun",a.pos,gun[0])
+					if best<26:
+						Action.mark(a,s.time,34,.40,a.firing)
+						r.cue("swing",a.pos)
+					else:
+						Action.mark(a,s.time,20,.26,a.firing)
+						b.rounds=b.get("rounds",0)+1
+						if b.rounds>=3:
+							b.rounds=0
+							a.mag=[s.time+.27,clampf(b.fire-.3,.15,.90)]
+						r.cue("gun",a.pos,gun[0])
 				else: r.cue("npc",a.pos,1.38)
-				s.shots.append([a.pos,target.pos,s.time,tint])
+				if k==5 or best>=26: s.shots.append([a.pos,target.pos,s.time,tint])
 				if group=="z": r.zap(key,1.6*power,null)
 				if group=="npc": hit(r,key,1.4*power)
 				if group=="player": r.hurt(target,roundi(8*power))
@@ -218,6 +230,7 @@ func update(r,dt):
 						if b.route.size()>0:
 							dir=a.pos.direction_to(b.route[0])
 							a.left=dir.x<0
+							a.running=true
 							a.pos=r.map.slide(a.pos,dir*speed*1.7*step)
 					continue
 				b.erase("called")

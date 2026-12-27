@@ -205,6 +205,7 @@ static func hold(p,g):
 	p.reserve+=p.clip
 	p.clip=0
 	p.reload=0.6*(1.-bonus(p.worn[2])*.01)
+	p.load_span=p.reload
 
 # A tuned or upgraded item is a new roll, so its mark has to follow.
 func follow(p,old,now):

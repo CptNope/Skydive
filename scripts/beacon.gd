@@ -1,4 +1,5 @@
 extends RefCounted
+const Action=preload("res://scripts/action_clock.gd")
 # Simulation only. All timers and encounters are kept in the replicated save data.
 const G = preload("res://scripts/gear.gd")
 const RADIUS = 88.
@@ -192,11 +193,13 @@ static func land(r,e,a):
 	e.windup=0.
 	e.next=s.time+REST
 	if kind==CHARGE:
+		a.running=true
 		e.rush={"at":s.time,"hit":[]}
 		r.cue("flee",a.pos,.6)
 		return
 	for id in s.players:
 		if danger(r.map,e,s.players[id].pos): r.hurt(s.players[id],DAMAGE[kind])
+	Action.mark(a,s.time,34,.52,e.get("aim",Vector2.RIGHT))
 	if kind==SLAM: s.pulse=[e.target,s.time]
 	e.blast=[kind,s.time]
 	r.cue("heavy" if kind==SLAM else "thunder",e.target if kind==SLAM else a.pos,.71 if kind==SLAM else 1.35)
@@ -214,5 +217,7 @@ static func rush(r,e,a):
 	if t<1.: return
 	e.rush={}
 	e.next=s.time+REST
+	a.running=false
+	Action.mark(a,s.time,34,.46,e.aim)
 	e.blast=[CHARGE,s.time]
 	r.cue("heavy",a.pos,.9)
