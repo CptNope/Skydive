@@ -55,6 +55,7 @@ static func valid(data):
 	var s=data[1]
 	if not matches(s,STATE) or s.broken.size()!=Forest.N*Forest.N: return false
 	if s.has("water") and not Water.valid(s.water): return false
+	if not preload("res://scripts/water_supply.gd").valid(s): return false
 	if not Fire.valid(s): return false
 	if s.players.size()!=1 or not s.players.get(1) is Dictionary: return false
 	if not valid_hero(s.players[1],data[7],data[8]): return false

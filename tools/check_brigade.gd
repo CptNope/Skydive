@@ -71,7 +71,11 @@ func defend():
 		s.builds[c].append_array([k,0])
 		check(Fire.ignite(r,c,0),"Workbench")
 		r.tick(.1)
-		check(a.has("splash") and a.responding==c and not b.has("job") and a.has("cargo"),"Job interrupt "+str(k))
+		check(not a.has("splash") and a.responding==c and not b.has("job") and a.has("cargo"),"Job interrupt "+str(k))
+		for i in 28:
+			if a.has("splash"): break
+			r.tick(.1)
+		check(a.has("splash") and a.get("pail",false),"Throw without water")
 		var loaded=Run.new(1)
 		check(loaded.unpack(bytes_to_var(var_to_bytes(r.pack()))),"Response save")
 		for j in 12:
@@ -176,8 +180,8 @@ func pair():
 		crew.append(r.ecology.add(r,0,r.map.pos(home)))
 	r.tick(.1)
 	check(crew[0].get("responding")==home+Vector2i(-1,1) and crew[1].get("responding")==home+Vector2i(1,1),"Duplicate target")
-	for i in 11: r.tick(.1)
-	check(s.fires.is_empty() and s.get("spray",[]).size()==2,"Missing coordinated throws")
+	for i in 30: r.tick(.1)
+	check(s.fires.is_empty() and s.cisterns[home+Vector2i.LEFT]==4,"Missing coordinated throws")
 
 func channels():
 	for kind in [2,9,10]:

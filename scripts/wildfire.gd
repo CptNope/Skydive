@@ -42,7 +42,7 @@ static func fuel(r,c):
 	# bare trenches and contained campfires stop fire.
 	if k==9: return TIMBER
 	if W.wet(s,c): return 0
-	if k>=0: return TIMBER if k in [0,2,3,5,10] else 0
+	if k>=0: return TIMBER if k in [0,2,3,5,10,12] else 0
 	var prop=map.objects.get(c,"")
 	if prop=="hut": return HOUSE
 	if prop.begins_with("fir"): return TREE

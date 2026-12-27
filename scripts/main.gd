@@ -1192,6 +1192,10 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 	var id=multiplayer.get_remote_sender_id()
 	if run and ready_ids.has(id): run.build(id,cell,index,remove)
 
+func cycle_tool(step):
+	var tools=Forest.PLACEABLE
+	tool_index=tools[posmod(tools.find(tool_index)+step,tools.size())]
+
 func _input(event):
 	if not web and prefs.wants_full(event):
 		prefs.full=not prefs.full
@@ -1242,10 +1246,12 @@ func _input(event):
 		if event is InputEventMouseButton and event.pressed:
 			match event.button_index:
 				MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT: construction(event.button_index==MOUSE_BUTTON_RIGHT,true)
-				MOUSE_BUTTON_WHEEL_UP: tool_index=posmod(tool_index-1,10)
-				MOUSE_BUTTON_WHEEL_DOWN: tool_index=(tool_index+1)%10
+				MOUSE_BUTTON_WHEEL_UP: cycle_tool(-1)
+				MOUSE_BUTTON_WHEEL_DOWN: cycle_tool(1)
 		if event is InputEventKey and event.pressed:
 			if event.keycode==KEY_ESCAPE: page("play")
+			elif event.keycode==KEY_MINUS: tool_index=11
+			elif event.keycode==KEY_EQUAL: tool_index=12
 			elif event.keycode>=KEY_0 and event.keycode<=KEY_9: tool_index=posmod(event.keycode-KEY_1,10)
 			elif event.keycode==KEY_E: buffered|=8
 		return

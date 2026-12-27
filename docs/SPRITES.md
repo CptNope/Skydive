@@ -8,7 +8,7 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ## Bucket throw
 
-The tenth work row covers the crouch, backswing, lift, pour and recovery. Frames 120–127 use the [two-handed pose and bucket](../scripts/fieldwork.gd). The three resident banks store 128 poses per facing. Rebuild them with `godot --headless --path . --script res://tools/bake_near.gd -- 0 1 2` after changing the pose. The [water arc](../scripts/response_art.gd) projects the throw between the actor and the actual target. The host resolves the splash even when effects are reduced.
+The tenth work row covers the crouch, backswing, lift, pour and recovery. Frames 120–127 use the [two-handed pose and bucket](../scripts/fieldwork.gd). The [relay](../scripts/relay.gd) drives carrying at 128–135, scooping at 136–143, passing at 144–147 and receiving at 148–151. The [well and barrel art](../scripts/supply_art.gd) uses one blue mark for each bucket. The three resident banks store 152 poses per facing. Rebuild them with `godot --headless --path . --script res://tools/bake_near.gd -- 0 1 2` after changing the pose. The [water arc](../scripts/response_art.gd) projects the throw between the actor and the actual target. The host resolves the splash even when effects are reduced.
 
 ## Wildfire
 
@@ -45,7 +45,7 @@ Press **V** during play to cycle cameras. **F4** switches overhead, isometric an
 
 ![An equipped survivor walking beside a channel](images/vista-trail.png)
 
-The [survivor drawing code](../scripts/survivor_ink.gd) uses the same 256 × 224 grid as detailed residents and infected. Each facing has 48 movement and combat frames and 80 work frames, including the crew bucket throw available in preview. The game draws them on demand, keyed by facing, pose, wardrobe, equipment and carried supplies. The weapon follows the wrist in profile and rests across the pack from behind. Equipping a pack takes priority over the cosmetic one. The Wardrobe shows these poses. Existing F10 exports keep their original sheet sizes.
+The [survivor drawing code](../scripts/survivor_ink.gd) uses the same 256 × 224 grid as detailed residents and infected. Each facing has 48 movement and combat frames and 104 work frames, including the bucket animations available in preview. The game draws them on demand, keyed by facing, pose, wardrobe, equipment and carried supplies. The weapon follows the wrist in profile and rests across the pack from behind. Equipping a pack takes priority over the cosmetic one. The Wardrobe shows these poses. Existing F10 exports keep their original sheet sizes.
 
 The [overhead renderer](../scripts/canopy.gd) uses smaller optical sizes for foliage and props, full tree art at double zoom, and its own roof, wall and truck silhouettes. [Terrain and water](../scripts/overlook.gdshader) sit below the sorted sprites. Both renderers use [the same current and bank calculations](../scripts/current.gdshaderinc). Isometric and third person share the same textured buildings, foliage and river meshes as first person. Perspective cameras use compact actor sheets beyond eight cells.
 
@@ -115,7 +115,7 @@ The new sprites use 256 × 224 cells. Each character has a front view, a right-f
 
 | Subjects | Cells per direction | Poses across all views |
 | --- | --- | --- |
-| Warden, Grower, Raider | 128 | 1,152 |
+| Warden, Grower, Raider | 152 | 1,368 |
 | Walker, Runner, Brute, Cinderhorn | 48 | 576 |
 | Deer and boar | 64 | 384 |
 
@@ -133,7 +133,7 @@ Import the project with Godot 4.4.1. Run the [exporter](../tools/export_near.gd)
 godot --headless --path . --script res://tools/export_near.gd
 ```
 
-Slice each sheet into eight columns. Read left to right, then top to bottom, starting at zero. Characters use idle 0–3, walk 4–11, run 12–19, fire 20–25, reload 26–33, melee 34–39 and fall 40–47. NPCs continue with ten fieldwork clips, each eight frames, from 48 to 127. Infected firearm poses follow the armed infected rules. Animals have eight frames each for idle, forage, walk, flee, alert, rush, hurt and fall.
+Slice each sheet into eight columns. Read left to right, then top to bottom, starting at zero. Characters use idle 0–3, walk 4–11, run 12–19, fire 20–25, reload 26–33, melee 34–39 and fall 40–47. NPCs continue with thirteen fieldwork clips, each eight frames, from 48 to 151. Infected firearm poses follow the armed infected rules. Animals have eight frames each for idle, forage, walk, flee, alert, rush, hurt and fall.
 
 After changing the drawing code, rebuild the nine [compressed resources](../art/near/) with `godot --headless --path . --script res://tools/bake_near.gd`. To rebuild just the animals, append `-- 7 8`. Each resource stores independently compressed RGBA frames so the game can read a single pose at a time.
 
@@ -214,8 +214,11 @@ Press **P** and cycle with **V**. **Ctrl + F10** saves the current outfit and ar
 | 7 | Carry logs | Fall |
 | 8 | Carry a stone basket | |
 | 9 | Throw water | |
+| 10 | Carry a bucket | |
+| 11 | Scoop water | |
+| 12 | Pass and receive | |
 
-Each row runs left to right in eight frames. Use 128 × 112 cells, three bands in front, right, back order and horizontal mirroring for left. The foot anchor is (64, 82) for people and (64, 94) for wildlife. Each human band contains ten rows, each animal band eight. The human work sheet is separate from the 144-frame action sheet.
+Each row runs left to right in eight frames. Use 128 × 112 cells, three bands in front, right, back order and horizontal mirroring for left. The foot anchor is (64, 82) for people and (64, 94) for wildlife. Each human band contains thirteen rows, each animal band eight. The human work sheet is separate from the 144-frame action sheet.
 
 The host marks accepted work with the start time, duration and direction. The [work poses](../scripts/fieldwork.gd) also follow the existing camp labor timer, bag search and cargo. The Workbench previews either forging or planting while solo time is paused. The world action plays when time resumes. Rejected requests give no new work cue. Rewards and construction still apply at the existing game events.
 
@@ -236,7 +239,7 @@ The output includes 26 transparent PNGs and `field.json`. Each actor record give
 
 ## Action sheets
 
-Press **P** and use **V** to cycle the current outfit through seven combat and movement clips plus ten work clips. The preview shows the front, right and back together. Press **Shift + F10** to save a transparent `motion-*.png` with the current weapon and armor to `user://`. In the Godot editor choose **Project → Open User Data Folder**. The original **F10** saves the compact 24-cell format.
+Press **P** and use **V** to cycle the current outfit through seven combat and movement clips plus thirteen work clips. The preview shows the front, right and back together. Press **Shift + F10** to save a transparent `motion-*.png` with the current weapon and armor to `user://`. In the Godot editor choose **Project → Open User Data Folder**. The original **F10** saves the compact 24-cell format.
 
 ![A survivor walking, a scout running, a medic firing, a duelist reloading, a vanguard striking and a fallen walker](images/motion.png)
 

@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Water for the fire line
+
+- Added finite water supplies, spring-fed streams and pools in new districts, and two destructible construction tools.
+- Fire crews find a reachable bank, fill real buckets and pass them between adjacent workers. Saved games retain the water, the route and the person holding each bucket.
+- Added separate scoop, carry, pass and receive poses, reserve indicators and multiplayer checks for firefighting.
+
 ## The bucket brigade
 
 - Added wind-aware escape routes for deer and boar, including boar in mid-charge.

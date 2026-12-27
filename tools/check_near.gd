@@ -36,10 +36,10 @@ func _initialize():
 				expect(area.position.x>0 and area.position.y>0 and area.end.x<256 and area.end.y<224,"Clipped "+str([id,view,f]))
 				signatures[hash(img.get_data())]=true
 				if id<3 and f>=Field.FIRST+Field.DOUSE*8:
-					throws[hash(img.get_data())]=true
+					throws[[f/8,hash(img.get_data())]]=true
 					expect(m.texture(actor,group,view,f).get_image().get_used_rect().has_area(),"Missing throw")
 				checked+=1
-			if id<3: expect(throws.size()==8,"Repeated throw "+str([id,view]))
+			if id<3: expect(throws.size()==Field.COUNT-Field.DOUSE*8,"Repeated throw "+str([id,view]))
 			expect(signatures.size()>n*3/4,"Frozen pose bank "+str([id,view]))
 			var near=m.texture(actor,group,view,0,true)
 			expect(m.texture(actor,group,view,0,true)==near,"Cache miss")

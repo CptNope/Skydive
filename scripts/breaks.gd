@@ -26,6 +26,8 @@ static func prune(s):
 
 static func structure(tile):
 	if tile.size()>2: return "camp%d%d"%[tile[2],tile[3]]
+	if tile[0]==11: return "rock"
+	if tile[0]==12: return "build3"
 	return "build%d"%tile[0]
 
 static func duration(plot,bed):

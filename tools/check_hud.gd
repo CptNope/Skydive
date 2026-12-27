@@ -256,7 +256,7 @@ func building():
 		p.bag=[row[0],row[0],row[0],row[0],row[0],row[0],row[0]]
 		p.msg=row[1]
 		p.notice=1. if row[1]!="" else 0.
-		for i in 10:
+		for i in g.Forest.PLACEABLE:
 			g.tool_index=i
 			await look("building %d"%i)
 			check(has(g.Forest.TOOLS[i][0]),who+" lost the tool name")

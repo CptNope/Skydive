@@ -200,7 +200,9 @@ By touch, tapping a gun, recipe or item only selects it, so you can see what it 
 
 Watch for deer or boar suddenly breaking into a run. Both will try to leave the fire zone, even if a boar was charging. They look for a way around trunks and walls and give the downwind side of a fire a wider berth. A trapped animal can still burn.
 
-Wardens, Growers and Raiders answer fires within five tiles of themselves or their own camp. They split up targets and favor threatened structures. A worker hauling materials keeps the load. Once close enough for a clear throw, the worker raises a bucket and **DOUSING** appears. The splash can put out several adjacent flames. Crews have reusable buckets and draw no water from your inventory or channels.
+Wardens, Growers and Raiders answer fires within five tiles of themselves or their own camp. They split up targets and favor threatened structures. A worker hauling materials keeps the load. Once close enough for a clear throw, the worker raises a bucket and **DOUSING** appears. The splash can put out several adjacent flames. Each throw spends a bucket. Watch for **FILLING**, **CARRYING**, **PASSING** and **RECEIVING** along the route. A crew needs a reachable [water supply](FIELDCRAFT.md#water-supplies) and can run dry. The water comes from the world, never from your inventory.
+
+![A live handoff between two Wardens](images/waterline.png)
 
 ### After the flames
 

@@ -82,6 +82,9 @@ static func valid(w):
 	if not w is Dictionary or not w.get("springs") is Dictionary or not w.get("cuts") is Dictionary: return false
 	for name in ["depth","flow"]:
 		if not w.get(name) is PackedByteArray or w[name].size()!=SIZE: return false
+	if not w.get("beds",{}) is Dictionary: return false
+	for c in w.get("beds",{}):
+		if not c is Vector2i or not inside(c): return false
 	for c in w.springs:
 		if not c is Vector2i or not inside(c) or w.springs[c] not in [1,2]: return false
 	for c in w.cuts:
@@ -101,6 +104,7 @@ static func change(s,map,c,k):
 	if not s.has("water"): return
 	var w=s.water
 	var channel=cut(s,c)
+	if w.has("beds"): w.beds.erase(c)
 	if k in [2,7,10] and channel: w.cuts[c]=true
 	else: w.cuts.erase(c)
 	if k not in [6,9]: w.springs.erase(c)
@@ -136,7 +140,7 @@ func prepare(s,map):
 	for c in map.terrain:
 		var n=index(c)
 		var k=kind(s,c)
-		if k in [6,9] or (k==10 and cut(s,c)): ground[n]=0
+		if k in [6,9] or (k==10 and cut(s,c)) or s.water.get("beds",{}).has(c): ground[n]=0
 		elif map.blocked.has(c): ground[n]=WALL
 		else: ground[n]=elevation(map,c)
 

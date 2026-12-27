@@ -34,7 +34,7 @@ static func valid(entries):
 	for c in entries:
 		var e=entries[c]
 		if not c is Vector2i or not W.inside(c) or not e is Dictionary: return false
-		if e.get("team") not in [0,1,2] or e.get("type") not in [CABIN,PLOT,0,2,3,5,9,10]: return false
+		if e.get("team") not in [0,1,2] or e.get("type") not in [CABIN,PLOT,0,2,3,5,9,10,12]: return false
 		if e.get("role") not in [-1,0,1,2] or e.get("seed") not in [-1,0,1]: return false
 		if typeof(e.get("burned",0.)) not in [TYPE_INT,TYPE_FLOAT]: return false
 		if not e.get("grower") is bool or typeof(e.get("span")) not in [TYPE_INT,TYPE_FLOAT]: return false

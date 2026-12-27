@@ -1,11 +1,11 @@
 extends RefCounted
 const P=preload("res://scripts/poses.gd")
 const FIRST=48
-enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE,DOUSE}
-const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone","douse"]
-const FPS=[12,12,12,9,10,12,11,9,9,10]
+enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE,DOUSE,PAIL,DIP,PASS}
+const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone","douse","pail","dip","pass"]
+const FPS=[12,12,12,9,10,12,11,9,9,10,11,15,13]
 const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW]
-const COUNT=80
+const COUNT=104
 const SWING=[
 	# Lean, knee compression, tool hand x/y, rotation from upright
 	[0,1,12,-30,24],[-4,2,4,-40,-28],[-6,1,-3,-49,-52],
@@ -33,6 +33,15 @@ static func job(a,now,moving):
 		var cycles=maxi(1,roundi(work[2]*FPS[task]/8.))
 		var phase=clampf((now-work[1])/work[2],0.,.99999)
 		return FIRST+task*8+int(phase*cycles*8)%8
+	if a.get("duty")=="FILLING":
+		return FIRST+DIP*8+clampi(int((now-a.bucket_at)*16.),0,7)
+	if a.get("duty")=="PASSING":
+		return FIRST+PASS*8+clampi(int((now-a.bucket_at)*13.),0,3)
+	if a.get("duty")=="RECEIVING":
+		return FIRST+PASS*8+4+clampi(int((now-a.catch_at)*13.),0,3)
+	if a.get("pail",false) and a.has("duty"):
+		return FIRST+PAIL*8+(int(now*11.)%8 if moving else 0)
+	if a.has("responding"): return -1 if moving else FIRST+PASS*8+4
 	if a.has("searching"):
 		var begin=a.get("search_at",a.searching-.7)
 		return FIRST+LOOT*8+clampi(int(8*(now-begin)/maxf(.01,a.searching-begin)),0,7)
@@ -47,7 +56,7 @@ static func pose(actor,view,f):
 	var i=f%8
 	var task=(f-FIRST)/8
 	var side=view==1
-	var p=P.pose(actor,view,4+i if task in [TIMBER,STONE] else 0)
+	var p=P.pose(actor,view,4+i if task in [TIMBER,STONE,PAIL] else 0)
 	var row=SWING[i] if task==CHOP else (LOW[i] if task in [MINE,FORGE,BUILD] else REACH[i])
 	var lean=row[0]
 	var sink=row[1]
@@ -74,12 +83,28 @@ static func pose(actor,view,f):
 		sink=[7,11,5,0,0,3,7,5][i]
 		tilt=[-9,-18,-32,-38,9,78,123,43][i]
 		grip=Vector2i([15,12,7,5,17,28,30,21][i],[-18,-14,-22,-32,-37,-33,-27,-21][i])
+	elif task==DIP:
+		sink=[1,4,8,11,12,9,6,3][i]
+		lean=[3,6,9,12,13,11,9,6][i]
+		grip=Vector2i(10+lean,-27+sink)
+		tilt=[-14,-23,-41,-57,-36,-20,-9,-2][i]
+	elif task==PASS:
+		var reach=i%4
+		sink=[1,2,4,5][reach]
+		lean=[1,4,7,9][reach]
+		grip=Vector2i([12,18,24,30][reach],[-24,-28,-30,-29][reach]+(4 if i>=4 else 0))
+		tilt=[-4,-7,-3,4][reach]
+	elif task==PAIL:
+		sink=0
+		lean=3
+		grip=p.rib+Vector2i(12 if side else 5,[1,0,-1,1,2,1,-1,0][i])
+		tilt=[-5,-2,3,5,4,1,-2,-4][i]
 	elif task>=TIMBER:
 		sink=0
 		lean=2
 		grip=p.rib+Vector2i(7 if side else -8,12)
 		tilt=[-4,-1,1,3,4,1,-1,-2][i]
-	if not side and (task<TIMBER or task==DOUSE):
+	if not side and (task<TIMBER or task in [DOUSE,DIP,PASS]):
 		grip.x=grip.x*2/3+5
 		lean/=2
 	p.hip.y+=sink*3/4
@@ -90,13 +115,13 @@ static func pose(actor,view,f):
 	p.tool=tilt
 	p.wrists[0]=grip
 	p.wrists[1]=grip+Vector2i(13 if side else 17,-1) if task>=TIMBER else p.rib+Vector2i(12 if side else -13,10)
-	if task==DOUSE:
+	if task in [DOUSE,PAIL,DIP,PASS]:
 		p.wrists[1]=grip+Vector2i(Vector2(8,9).rotated(deg_to_rad(tilt)))
 	if task in [MINE,CHOP] and side:
 		p.wrists[1]=grip+Vector2i(Vector2.UP.rotated(deg_to_rad(tilt))*8.)
 	for j in 2:
 		var signum=1 if j==0 else -1
-		if task<TIMBER or task==DOUSE:
+		if task<TIMBER or task in [DOUSE,DIP,PASS]:
 			p.feet[j].x+=signum*4
 			p.knees[j]+=Vector2i((sink/2+3)*(1 if side else signum),sink/2)
 		var shoulder=p.rib+Vector2i(0 if side else signum*9,-3)
@@ -142,8 +167,11 @@ func paint(ink,p,view,f,dawn,first=false,close_up=false):
 				var tint=[Color("fbb364"),ink.STEEL,ink.GOLD][n-6]
 				ink.stroke(end,end-Vector2i(v*4)*scale,scale*2,tint)
 				ink.box(end,scale,scale,ink.WHITE)
-	elif task==DOUSE:
-		ink.stamp(bucket(scale,i<6),at,Vector2i(10,2)*scale,turn)
+	elif task in [DOUSE,PAIL,DIP]:
+		var full=task==PAIL or (i<6 if task==DOUSE else i>=4)
+		ink.stamp(bucket(scale,full),at,Vector2i(10,2)*scale,turn)
+	elif task==PASS:
+		if i<4: ink.stamp(bucket(scale,true),at,Vector2i(10,2)*scale,turn)
 	elif task==SOW:
 		ink.stamp(part(dawn,"trade",4,25,20,scale),at,Vector2i(5,6)*scale,turn)
 		if i>=3:

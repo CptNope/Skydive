@@ -204,6 +204,13 @@ func controller():
 	axis(JOY_AXIS_TRIGGER_LEFT,0.)
 	tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
 	check(g.tool_index==1,"Next tool")
+	g.tool_index=9
+	for k in [11,12,0]:
+		tap_pad(JOY_BUTTON_RIGHT_SHOULDER)
+		check(g.tool_index==k,"Supply tool order")
+	tap_pad(JOY_BUTTON_LEFT_SHOULDER)
+	check(g.tool_index==12,"Previous supply tool")
+	g.tool_index=1
 	tap_pad(JOY_BUTTON_B)
 	check(g.screen=="play","Leave building")
 
@@ -545,6 +552,9 @@ func finger_menus():
 	g.pads.tick(g)
 	tap(Vector2(527,76))
 	check(g.screen=="build","Build by touch")
+	for n in [10,11]:
+		tap(Pads.tool_rect(n).get_center())
+		check(g.tool_index==n+1,"Touch supplies")
 	tap(Pads.tool_rect(3).get_center())
 	check(g.tool_index==3,"Choose a tool")
 	touch(0,Vector2(400,200))

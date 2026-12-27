@@ -187,6 +187,6 @@ static func build(g,p,hint=""):
 		text(g,x,294,words,g.MINT if p.bag[cost[1]]>=tool[cost[2]] else g.RED)
 		x-=24
 	if touch: return
-	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","%s OPENS AND CLOSES"%("A" if g.pads.device else short(g.prefs.label_of(KEY_E))),"LAY A WOOD FLOOR","HEAL AND DEFEND HERE","GROW CROPS TWICE AS FAST","DIG A CHANNEL","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A CHANNEL","BRIDGE A CHANNEL"]
+	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","%s OPENS AND CLOSES"%("A" if g.pads.device else short(g.prefs.label_of(KEY_E))),"LAY A WOOD FLOOR","HEAL AND DEFEND HERE","GROW CROPS TWICE AS FAST","DIG A CHANNEL","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A CHANNEL","BRIDGE A CHANNEL","","WELL / GROUNDWATER","BARREL / COLLECTS RAIN"]
 	text(g,8,316,p.msg.left(52) if p.notice>0 else (hint if hint!="" else notes[g.tool_index]),g.GOLD if p.notice>0 else g.IVORY)
 	text(g,8,338,"LB RB SELECT  RT PLACE  LT REMOVE  B EXIT" if g.pads.device else "WHEEL SELECT  LEFT PLACE  RIGHT REMOVE  %s EXIT"%short(g.prefs.label_of(KEY_B)),g.DIM)

@@ -42,8 +42,26 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 | 8 | Bank or dam | 0 | 2 | 0 | Raise a bank on land or block a dug channel. |
 | 9 | Fill ground | 0 | 0 | 0 | Levels a bank or fills a pond |
 | 0 | Bridge | 2 | 0 | 0 | Cross a channel without blocking its flow. |
+| - | Well | 3 | 5 | 2 | Stores up to six buckets of groundwater. |
+| = | Rain barrel | 3 | 0 | 1 | Stores up to five buckets of rainwater. |
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
+
+## Water supplies
+
+![A Warden drawing from a stocked well](images/well.png)
+
+Press **B**, then **-** to build a well or **=** to build a rain barrel. You can also cycle past the bridge with the wheel or shoulder buttons, or tap the two rightmost tool icons. Choose dry ground and leave at least one side accessible. Each bright blue mark means one full bucket. Hover over the structure in build mode for exact stock.
+
+| Supply | How it works |
+| --- | --- |
+| Well | Holds six buckets. Gains one at each 12-second groundwater tick. |
+| Rain barrel | Holds five. Collects one every two seconds during sustained rain. Timber barrels can burn. |
+| Stream, lake or channel | Each scoop removes three depth units from a single reachable tile. Flow, springs and precipitation can replace that water. A dry trench supplies nothing. |
+
+Camps start with a full well and an empty rain barrel. Player-built replacements start empty. New districts get a spring-fed stream and pool. Old saves keep their existing terrain and receive camp fixtures on clear sites. Dig a channel into a pool to bring water closer to the camp. Keep a dry approach to the bank and avoid draining your irrigation supply.
+
+One worker can carry a bucket the whole way. With enough hands, a crew divides a longer route into legs. The next person has to arrive before the handoff. The front worker can throw while the back of the line fills another bucket for a separate fire. A line can break if people die or flames cut off the route. A surviving worker can still use water already drawn.
 
 ## Helping a fire crew
 

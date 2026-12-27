@@ -158,8 +158,8 @@ func act(g,b):
 		"build":
 			match b:
 				JOY_BUTTON_A: g.buffered|=8
-				JOY_BUTTON_LEFT_SHOULDER: g.tool_index=posmod(g.tool_index-1,10)
-				JOY_BUTTON_RIGHT_SHOULDER: g.tool_index=(g.tool_index+1)%10
+				JOY_BUTTON_LEFT_SHOULDER: g.cycle_tool(-1)
+				JOY_BUTTON_RIGHT_SHOULDER: g.cycle_tool(1)
 				JOY_BUTTON_LEFT_STICK: running=not running
 				JOY_BUTTON_B,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_START: key(g,KEY_B)
 				RT,LT: pass
@@ -271,7 +271,7 @@ static func letter_rect(i,big=false):
 	return Rect2(47+(i%8)*28,152+(i/8)*24,27,23)
 
 static func tool_rect(i):
-	return Rect2(8+i*46,314,44,42)
+	return Rect2(6+i*39,314,37,42)
 
 const MODE=Rect2(472,314,80,42)
 const DONE=Rect2(556,314,76,42)
@@ -286,8 +286,8 @@ func finger_down(g,id,at):
 			if DONE.has_point(at): key(g,KEY_B)
 			elif MODE.has_point(at): removing=not removing
 			elif at.y>=310:
-				for i in 10:
-					if tool_rect(i).has_point(at): g.tool_index=i
+				for i in g.Forest.PLACEABLE.size():
+					if tool_rect(i).has_point(at): g.tool_index=g.Forest.PLACEABLE[i]
 			elif at.y<288:
 				# The stick starts near the lower left corner. Anywhere else is a tile.
 				if at.x<150 and at.y>170: f.part="move"
@@ -646,8 +646,8 @@ func draw_play(g,p):
 func draw_build(g):
 	draw_stick(g,"move",g.IVORY)
 	if finger("move")==null: circle(g,Vector2(66,238),STICK-6,"MOVE",false,g.IVORY)
-	for i in 10:
-		var r=tool_rect(i)
+	for i in g.Forest.PLACEABLE:
+		var r=tool_rect(g.Forest.PLACEABLE.find(i))
 		var on=i==g.tool_index
 		g.box(r.position.x,r.position.y,r.size.x,r.size.y,g.GOLD if on else Color("2a2d42"))
 		g.box(r.position.x+1,r.position.y+1,r.size.x-2,r.size.y-2,Color("1d2133"))

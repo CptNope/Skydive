@@ -5,6 +5,7 @@ const Fire=preload("res://scripts/wildfire.gd")
 const SIDES=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const REACH=86.
 const THROW=.82
+var relay=preload("res://scripts/relay.gd").new()
 var danger={}
 var claimed={}
 
@@ -12,7 +13,7 @@ func prepare(r):
 	danger.clear()
 	claimed.clear()
 	var s=r.state
-	if not s.has("fires") or s.fires.is_empty(): return
+	if not s.has("fires"): return
 	var wind=signi(int(r.sky.wind*20.))
 	for c in s.fires:
 		# A downwind cell can be alight before an animal reaches it.
@@ -21,10 +22,7 @@ func prepare(r):
 				var q=c+Vector2i(x,y)
 				var risk=20-x*x-y*y+wind*x
 				if risk>0: danger[q]=maxi(danger.get(q,0),risk)
-	for id in s.life:
-		var a=s.life[id]
-		if a.has("responding") and s.fires.has(a.responding):
-			claimed[a.responding]=id
+	relay.update(r,self)
 
 static func path_to(parent,goal):
 	var path=[]
@@ -92,14 +90,6 @@ func flee(r,a,b,step):
 	if not follow(r,a,b.flight,92.*r.Water.pace(s,here),step): b.flight.clear()
 	return true
 
-static func release(a,b):
-	a.erase("responding")
-	a.erase("splash")
-	a.erase("labor")
-	b.erase("rescue")
-	b.plan=0.
-	b.route.clear()
-
 func pick(r,a,id):
 	var s=r.state
 	var home=s.camps[a.kind].at
@@ -132,89 +122,26 @@ static func clear_throw(r,from,c):
 		if r.map.blocked.has(q) and Fire.root(r.map,q)!=c: return false
 	return true
 
-func approach(r,start,target):
-	var parent={}
-	parent[start]=start
-	var queue=[start]
-	var i=0
-	while i<queue.size() and i<155:
-		var c=queue[i]
-		i+=1
-		if c!=start and clear_throw(r,r.map.pos(c),target): return path_to(parent,c)
-		for v in SIDES:
-			var q=c+v
-			if parent.has(q) or r.state.fires.has(q) or r.map.blocked.has(q) or not r.map.terrain.has(q): continue
-			parent[q]=c
-			queue.append(q)
-	# Distant workers can return to their base by the normal district paths.
-	if start.distance_squared_to(target)>64:
-		for v in SIDES:
-			var post=target+v*2
-			if not r.map.terrain.has(post) or r.map.blocked.has(post): continue
-			var path=r.map.graph.get_id_path(start,post)
-			if path.size()>1 and not path.any(func(cell): return r.state.fires.has(cell)): return path.slice(1)
-	return []
-
-func respond(r,id,a,b,speed,step):
-	var s=r.state
+func respond(r,id,a,b,_speed,step):
 	if a.kind in [3,4]: return flee(r,a,b,step)
 	if a.kind>=3: return false
-	if b.has("rescue"):
-		var c=a.responding
-		if not s.fires.has(c):
-			claimed.erase(c)
-			release(a,b)
+	if relay.assigned.has(id):
+		a.running=a.duty in ["CARRYING","TO WATER","IN LINE"]
+		return true
 	var here=r.map.cell(a.pos)
-	if not b.has("rescue"):
-		if danger.is_empty(): return false
-		var goal=pick(r,a,id) if s.time>=b.get("retry_fire",0.) else null
-		if goal==null and not s.fires.has(here): return false
+	if r.state.get("fires",{}).has(here):
 		if b.has("hunt"): r.Life.Scavenge.stop(a,b)
 		if b.has("job"): r.Life.Settlement.cancel(a,b)
-		a.erase("upgrade")
-		a.erase("act")
-		a.erase("mag")
 		b.route.clear()
-		if goal==null:
-			a.running=follow(r,a,escape(r,here),92.,step)
-			b.plan=0.
-			return true
-		b.rescue=[]
-		a.responding=goal
-		claimed[goal]=id
-	var target=a.responding
-	var on_fire=s.fires.has(here)
-	if on_fire and not a.has("splash"):
-		if b.rescue.is_empty(): b.rescue=escape(r,here)
-		if follow(r,a,b.rescue,92.,step):
-			a.running=true
-			return true
-		b.rescue.clear()
-	if not clear_throw(r,a.pos,target):
-		a.erase("labor")
-		a.erase("splash")
-		if b.rescue.is_empty(): b.rescue=approach(r,here,target)
-		if not follow(r,a,b.rescue,maxf(42.,speed*2.),step):
-			release(a,b)
-			claimed.erase(target)
-			b.retry_fire=s.time+.55
-			return false
-		a.running=true
+		b.plan=0.
+		a.running=follow(r,a,escape(r,here),92.,step)
 		return true
-	if s.time<b.get("bucket_at",0.): return true
-	if not a.has("splash"):
-		a.work_aim=a.pos.direction_to(r.map.pos(target))
-		a.left=a.work_aim.x<0.
-		a.splash=s.time
-		a.labor=[6,s.time,THROW]
-	elif s.time-a.splash>=THROW:
-		var n=Fire.douse(r,r.map.pos(target),43.)
-		if n>0:
-			if not s.has("spray"): s.spray=[]
-			s.spray.append([target,s.time])
-			if s.spray.size()>12: s.spray.pop_front()
-			r.cue("swing",a.pos,.76)
-		b.bucket_at=s.time+1.
-		claimed.erase(target)
-		release(a,b)
-	return true
+	return false
+
+static func throw_water(r,a,target):
+	var s=r.state
+	if Fire.douse(r,r.map.pos(target),43.)==0: return
+	if not s.has("spray"): s.spray=[]
+	s.spray.append([target,s.time])
+	if s.spray.size()>12: s.spray.pop_front()
+	r.cue("swing",a.pos,.76)

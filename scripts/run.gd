@@ -1,5 +1,6 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
+const Supply=preload("res://scripts/water_supply.gd")
 const Water=preload("res://scripts/water.gd")
 const Fire=preload("res://scripts/wildfire.gd")
 const Front=preload("res://scripts/front.gd")
@@ -39,7 +40,7 @@ var timer = QUIET
 var serial = 0
 var paths = {}
 
-func _init(world_seed):
+func _init(world_seed,natural_water=true):
 	map = Forest.new(world_seed)
 	rng.seed = world_seed
 	state = {"seed":world_seed,"time":0.0,"players":{},"mobs":{},"drops":{},"loot":map.supplies.duplicate(),
@@ -52,6 +53,8 @@ func _init(world_seed):
 	state.merge({"sounds":[],"sound_id":0})
 	Life.Settlement.setup(self)
 	Truck.init(self)
+	Supply.camps(self)
+	if natural_water: Supply.landscape(self)
 	ecology.populate(self)
 
 func join(id):
@@ -762,6 +765,7 @@ func tick(dt):
 	state.time += dt
 	sky=Front.read(state)
 	Front.lightning(self,sky)
+	Supply.update(self,dt)
 	hydrology.advance(state,map,dt)
 	Fire.advance(self,sky,dt)
 	Breaks.prune(state)
@@ -872,6 +876,10 @@ func unpack(data):
 func structure(c,type,hp=0):
 	# A later build or deliberate removal supersedes pending fire work.
 	if state.has("recovery") and not state.get("fires",{}).has(c): state.recovery.erase(c)
+	if state.has("cisterns"): state.cisterns.erase(c)
+	if type in [Supply.WELL,Supply.BARREL]:
+		if not state.has("cisterns"): state.cisterns={}
+		state.cisterns[c]=0
 	Water.change(state,map,c,type)
 	if type<0:
 		state.builds.erase(c)
@@ -906,7 +914,7 @@ func occupied(c):
 	return false
 
 func build(id,c,i,remove):
-	if not state.players.has(id) or i<0 or i>=10 or not map.terrain.has(c): return
+	if not state.players.has(id) or i not in Forest.PLACEABLE or not map.terrain.has(c): return
 	var p=state.players[id]
 	if p.hp==0 or state.result!="" or p.action>0: return
 	if map.pos(c).distance_to(p.pos)>137:
@@ -940,6 +948,9 @@ func build(id,c,i,remove):
 		return
 	if i==9 and old!=6:
 		message(p,"BRIDGE NEEDS WATER")
+		return
+	if i in [11,12] and Water.wet(state,c):
+		message(p,"BUILD ON DRY GROUND")
 		return
 	if i==8 and old not in [6,7,-1]:
 		message(p,"FILL PONDS OR BANKS")

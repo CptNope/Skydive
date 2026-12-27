@@ -12,7 +12,7 @@ func check(ok,note):
 		errors+=1
 
 func setup():
-	var r=Run.new(47310)
+	var r=Run.new(47310,false) # Start dry to measure only the test channel.
 	r.join(1)
 	r.state.life.clear()
 	r.ecology.minds.clear()

@@ -197,6 +197,7 @@ func homes(map,s):
 				flag.position=p+Vector3(.26,1.86,0)
 				flag.pixel_size=1./160.
 				standards[c]=flag
+		if k in [11,12]: continue
 		var tex=art["build"+str(k)]
 		if k in [0,1,2,7]:
 			valley.block(structures,p+Vector3.UP*.5,"panel"+str(k),.995,1.)
@@ -400,6 +401,11 @@ func refresh(game,mode,dir):
 			show_sprite("loot4",Vector2(parked)*32.+Vector2(-6.-t*18.,17),.35+t*.9,false,Color(.5,.48,.55,1),.25+t*.3,Rect2(9,8,3,3))
 	for c in s.builds:
 		var tile=s.builds[c]
+		if tile[0] in [11,12]:
+			if map.pos(c).distance_to(p)<=650:
+				shade(map.pos(c))
+				show_sprite(game.supply_art.texture(tile[0],s.cisterns[c]),map.pos(c),.59,false,Color.WHITE,.39)
+			continue
 		if tile.size()<=2 or tile[3]>=2: continue
 		var at=map.pos(c)
 		if at.distance_to(p)<=650: show_sprite(valley.camp(tile[2],tile[3]),at,.62,false,Color.WHITE,.25)

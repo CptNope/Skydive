@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Water for the fire line
+
+![Wardens passing water from a well to the fire](docs/images/waterline.png)
+
+Wardens, Growers and Raiders draw from streams, lakes, wells and rain barrels. A lone worker carries the water. A team passes buckets along the route and can have two or more moving at once. Open **B**, then choose **-** for a well or **=** for a rain barrel. See [water supplies](docs/FIELDCRAFT.md#water-supplies).
+
 ## The bucket brigade
 
 ![A Warden throws water onto a burning wall](docs/images/brigade.png)

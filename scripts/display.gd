@@ -4,6 +4,7 @@ var fire_art=preload("res://scripts/fire_art.gd").new()
 var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
 var canopy=preload("res://scripts/canopy.gd").new()
+var supply_art=preload("res://scripts/supply_art.gd").new()
 var river=preload("res://scripts/river_art.gd").new()
 const Water=preload("res://scripts/water.gd")
 const Forest = preload("res://scripts/forest.gd")
@@ -308,7 +309,7 @@ func motion_aim(a,group,id):
 	if group=="life" and a.has("heading"): return a.heading
 	var aim=facing.get(str(id)+group,Vector2.LEFT if a.left else Vector2.RIGHT)
 	if a.has("boss") and not state.event.get("rush",{}).is_empty(): return state.event.aim
-	if a.has("labor") or a.has("searching"): aim=a.get("work_aim",aim)
+	if a.has("labor") or a.has("searching") or a.get("duty","") in ["FILLING","RECEIVING","PASSING","IN LINE"]: aim=a.get("work_aim",aim)
 	return Action.facing(a,state.time,aim)
 
 func motion_frame(a,group,id):
@@ -377,7 +378,7 @@ func ground():
 				if tuft!=Vector2.ZERO: canopy.plants(self,p+tuft,cell)
 			if state.builds.has(cell):
 				var structure=state.builds[cell]
-				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure,cell])
+				if structure.size()>2 or structure[0] in [0,1,2,4,7,10,11,12]: items.append([p,"construction",structure,cell])
 				elif structure[0]!=6: draw_build(p,structure,cell)
 			if state.plots.has(cell):
 				draw_texture(canopy.crop(cell,state,season),p-Vector2(18,33),lighting.tint(map.pos(cell)))
@@ -894,9 +895,11 @@ func scavenging():
 			text="HAUL WOOD" if a.cargo.x else "HAUL STONE"
 			col=GOLD
 		if a.has("responding"):
-			text="FIRE CREW"
-			col=Color("6fdcff")
-			progress=0.
+			text=a.get("duty","FIRE CREW")
+			col=Color("79daff")
+			progress=1. if a.get("pail",false) else 0.
+			if a.has("bucket_at"):
+				progress=clampf((state.time-a.bucket_at)/(.5 if text=="FILLING" else .3),0.,1.)
 		if a.has("labor"):
 			text=Life.Settlement.LABELS[a.labor[0]]
 			col=Color(Life.COLORS[a.kind])
@@ -916,6 +919,10 @@ func scavenging():
 		var w=6*text.length()+10
 		var x=clampi(roundi(top.x),w/2,640-w/2)
 		var y=roundi(top.y)-16
+		if a.get("duty")=="RECEIVING": y-=15
+		if a.get("duty")=="IN LINE" and not spatial():
+			box(x-3,y+5,6,3,col)
+			continue
 		box(x-w/2,y,w,14,PANEL)
 		center(x,y+2,text,col)
 		box(x-w/2,y+12,roundi(w*progress),2,col)
@@ -1017,7 +1024,7 @@ func creature(p,a,id):
 	var col=Color(Life.COLORS[k])
 	if k<3:
 		draw_motion(p,a,"life",id)
-		if screen=="watch":
+		if screen=="watch" or a.has("responding"):
 			box(p.x-4,p.y+1,8,2,col)
 		else:
 			box(p.x-25,p.y-48,50,11,PANEL)
@@ -1567,6 +1574,14 @@ func draw_build(p,a,cell=null):
 	var y=p.y-16
 	var k=a[0]
 	var t=Forest.TOOLS[k]
+	if k in [11,12]:
+		var count=state.get("cisterns",{}).get(cell,0) if cell!=null else 4
+		var tex=supply_art.texture(k,count)
+		if cell==null: draw_texture_rect(tex,Rect2(p-Vector2(15,19),Vector2(30,40)),false)
+		else:
+			draw_texture_rect(tex,Rect2(p-Vector2(17,39),Vector2(34,45)),false,lighting.tint(map.pos(cell)))
+			if a[1]<t[4]: box(x+3,y-25,26*a[1]/t[4],2,RED)
+		return
 	if cell==null:
 		# The touch toolbar requests icons outside the world, including
 		# an empty channel which normally only draws a water surface.
@@ -1588,6 +1603,12 @@ func water_hint(c):
 	if not Water.inside(c): return ""
 	var k=Water.kind(state,c)
 	var level=Water.depth(state,c)
+	if k in [11,12]:
+		return ("%s  %d / %d BUCKETS"%[Forest.TOOLS[k][0],state.cisterns[c],supply_art.Supply.capacity(k)])
+	if tool_index==11: return "WELL / REFILLS FROM GROUNDWATER"
+	if tool_index==12: return "BARREL / COLLECTS RAIN"
+	if state.has("water") and state.water.get("beds",{}).has(c):
+		return "OPEN WATER / %d BUCKETS"%(level/3)
 	if k in [6,9]:
 		var src=Water.source(state,c)
 		if tool_index==6:
@@ -1632,12 +1653,13 @@ func build_mode():
 	box(0,288,640,72,DARK)
 	label(17,297,"BUILD   /   "+tool[0],GOLD,2)
 	label(332,298,"WOOD %d/%d   STONE %d/%d   SCRAP %d/%d"%[p.bag[5],tool[1],p.bag[6],tool[2],p.bag[0],tool[3]],IVORY)
-	label(17,320,"1-0 OR WHEEL SELECT   /   LMB PLACE   /   RMB HARVEST OR REMOVE   /   B EXIT",DIM)
+	label(17,320,"1-0 OR WHEEL   /   - WELL   /   = BARREL   /   LMB PLACE   /   RMB REMOVE   /   B EXIT",DIM)
 	if pads.device==2:
 		pads.draw_build(self)
 		return
 	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","E OPENS AND CLOSES","LAY A WOOD FLOOR","HEAL HERE / G TO DEFEND","SOW HERE FOR DOUBLE GROWTH","DIG A CHANNEL","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A CHANNEL","BRIDGE A CHANNEL"]
-	label(17,340,"[%d] "%[(tool_index+1)%10]+(hint if hint!="" else notes[tool_index]),MINT)
+	var key=("-" if tool_index==11 else "=") if tool_index>=11 else str((tool_index+1)%10)
+	label(17,340,"[%s] "%key+(hint if hint!="" else notes[tool_index]),MINT)
 	if p.notice>0: label(333,340,p.msg,GOLD)
 
 func first_person_gun():
