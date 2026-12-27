@@ -62,6 +62,7 @@ func hit(r,id,damage,p=null):
 	if a.hp>0: return
 	var c = r.map.cell(a.pos)
 	if a.kind<5: Action.drop(r.state,a,"life")
+	else: r.Breaks.emit(r.state,a.pos,"sentry")
 	if a.kind<3: r.Salvage.drop(r.state,a,-id,a.kind)
 	if p!=null:
 		r.Gear.xp(p,6)

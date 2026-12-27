@@ -22,6 +22,14 @@ var shade_count=0
 var art
 var materials={}
 var points={}
+var trees={}
+var flames={}
+var ponds={}
+var banks={}
+var tufts=[]
+var tuft_cell=Vector2i(-100,-100)
+var last_wind=-1
+var last_storm=false
 var cabins={}
 var boxes={}
 var shadow_tex
@@ -144,6 +152,8 @@ func cabin(p,parent):
 func scenery(map):
 	clear_node(static_root)
 	points.clear()
+	trees.clear()
+	tuft_cell=Vector2i(-100,-100)
 	cabins.clear()
 	for c in map.objects:
 		var pos=point(map.pos(c))
@@ -158,6 +168,9 @@ func scenery(map):
 		sp.texture=art[key]
 		sp.position=pos+Vector3.UP*(sp.texture.get_height()/64.-0.07)
 		if key=="radio": sp.position.y+=0.1
+		if key.begins_with("fir"):
+			trees[c]=key
+			sp.position.y+=.125
 		points[c]=sp
 		plane(static_root,pos+Vector3.UP*0.012,Vector2(1.32,0.85),shadow_tex,true)
 	for c in map.scars:
@@ -179,8 +192,11 @@ func pickup(at):
 			cube(vehicle,p+Vector3(x,.23,z),Vector3(.2,.2,.17),"756d79")
 	plane(vehicle,p+Vector3.UP*.013,Vector2(2.5,1.3),shadow_tex,true)
 
-func homes(map,s):
+func homes(map,s,season):
 	clear_node(structures)
+	flames.clear()
+	ponds.clear()
+	banks.clear()
 	for c in s.builds:
 		var k=s.builds[c][0]
 		var p=point(map.pos(c))
@@ -208,7 +224,19 @@ func homes(map,s):
 		elif k==4:
 			var flame=billboard(structures)
 			flame.texture=tex
-			flame.position=p+Vector3.UP*.46
+			flame.position=p+Vector3.UP*.65
+			flames[c]=flame
+		elif k==6:
+			var pond=plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex)
+			var mat_water=pond.material_override
+			mat_water.uv1_scale=Vector3(1./32.,1./4.,1.)
+			ponds[c]=mat_water
+			var mask=season.banks(s,c)
+			if mask>0:
+				var shore=plane(structures,p+Vector3.UP*.032,Vector2.ONE,season.SHEETS.banks,true)
+				var border=shore.material_override
+				border.uv1_scale=Vector3(1./4.,1./15.,1.)
+				banks[c]=[border,mask-1]
 		else:
 			plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex,true)
 
@@ -257,6 +285,49 @@ func set_view(p,mode,dir,map):
 		var hide=mode==1 and delta.dot(Vector2.ONE)>0 and delta.length()<94 and absf(delta.x-delta.y)<44
 		points[c].visible=not hide
 
+func landscape(game,p):
+	var season=game.season
+	var s=game.state
+	var map=game.map
+	var cell=map.cell(p)
+	# Keep a local patch of tufts. Pool billboards and avoid walking the
+	# entire district to draw blades that are a pixel tall in the distance.
+	if cell!=tuft_cell:
+		tuft_cell=cell
+		tufts.clear()
+		for y in range(cell.y-11,cell.y+12):
+			for x in range(cell.x-11,cell.x+12):
+				var c=Vector2i(x,y)
+				var k=map.terrain.get(c,5)
+				if k>2: continue
+				var offset=season.tuft(map,null,c,k)
+				if offset!=Vector2.ZERO: tufts.append([c,k,map.pos(c)+offset])
+	for blade in tufts:
+		var c=blade[0]
+		if s.builds.has(c) or s.plots.has(c) or s.loot.has(c): continue
+		var v=blade[2]-p
+		if v.length_squared()>115600 or (view>=2 and v.dot(heading)< -100.): continue
+		var distance=cam.position.distance_to(point(blade[2],.4))
+		var scale=smoothstep(.6,1.6,distance)
+		if scale>.2: show_sprite(season.grass(c,blade[1]),blade[2],.235*scale,false,Color.WHITE,scale)
+	if last_wind!=season.wind or last_storm!=season.storm:
+		last_wind=season.wind
+		last_storm=season.storm
+		for c in trees: points[c].texture=season.pine(trees[c],c)
+	for c in flames:
+		flames[c].texture=season.flame(c)
+	for c in ponds:
+		var uv=season.uv(c)
+		ponds[c].albedo_texture=season.SHEETS.water
+		ponds[c].uv1_offset=Vector3(uv.x/32.,uv.y/4.,0.)
+	for edge in banks.values():
+		edge[0].uv1_offset=Vector3((season.flow/4)*.25,edge[1]/15.,0.)
+	for c in s.plots:
+		show_sprite(season.crop(c,s),map.pos(c),.46)
+	for burst in season.fragments(s):
+		var h=(burst[2].y-burst[1].get_height()*.5)/32.
+		show_sprite(burst[1],burst[0],h)
+
 func refresh(game,mode,dir):
 	var map=game.map
 	var s=game.state
@@ -270,9 +341,10 @@ func refresh(game,mode,dir):
 	if revision!=map.revision:
 		revision=map.revision
 		scenery(map)
+		last_wind=-1
 	if built!=map.build_rev:
 		built=map.build_rev
-		homes(map,s)
+		homes(map,s,game.season)
 	var truck=s.get("truck",{})
 	if truck.get("at",null)!=parked:
 		parked=truck.get("at",null)
@@ -280,6 +352,7 @@ func refresh(game,mode,dir):
 	set_view(p,mode,dir,map)
 	index=0
 	shade_count=0
+	landscape(game,p)
 	for c in s.loot:
 		var at=map.pos(c)
 		if at.distance_to(p)>650: continue
@@ -306,10 +379,6 @@ func refresh(game,mode,dir):
 		if at.distance_to(p)>650: continue
 		shade(at)
 		show_sprite(game.wardrobe.bags[Salvage.highest(bag[2])],at,.34)
-	for c in s.plots:
-		var crop=s.plots[c]
-		var stage=2 if crop[1]<=s.time else (1 if crop[1]-s.time<=12 else 0)
-		show_sprite("plot%d%d"%[crop[0],stage],map.pos(c),0.38)
 	for dead in s.get("falls",[]):
 		if dead.pos.distance_to(p)>650: continue
 		var fade=clampf((Action.LINGER-game.motion_time()+dead.down_at)*4.,0.,1.)

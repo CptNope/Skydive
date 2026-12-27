@@ -99,7 +99,7 @@ Records stay on this device, or in this browser. Reloading an old save does not 
 | K | Inspect [equipped gear](ARMORY.md#equipped-gear), remove a piece or modify a selected slot |
 | P | Open the [Wardrobe](SPRITES.md) to customize your look or export a sprite sheet |
 | V | Cycle cameras |
-| L | Toggle local weather and lighting effects |
+| L | Toggle weather, lighting, ambient movement and debris |
 | F5, F9 | Save during solo play or pause, choose a run to load from the title screen |
 | F6, F7, F8 | Cycle effects volume, cycle ambience volume, mute or restore |
 | Esc | Close the current panel, exit construction or open the session menu |
@@ -160,7 +160,7 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 ![The settings screen with volume, screen effects, aiming help and large text](images/settings.png)
 
 - **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
-- **Screen effects.** Turn off weather, glow and dark nights. Same as **L**.
+- **Screen effects.** Press **L** to turn off weather, glow, dark nights, wind animation, water movement, flame flicker and flying debris. Crop maturity remains visible. This choice only affects your own view.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
 - **Large text.** Doubles the size of every menu, the [field kit](#large-field-kit) and [the screen while you play](#large-text-while-you-play). On by default on phones and tablets.
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys. With a controller, this row opens [its own list](#change-buttons).

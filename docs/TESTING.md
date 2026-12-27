@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Scenery and destruction
+
+Run [the environment suite](../tools/check_environment.gd) after import. It checks nonempty frames, wind and storm changes, crop deadlines, shore adjacency, break timing, old saves and the debris limit. Water is checked in four quadrants, giving 1,532 sampled cells across 1,436 full frames.
+
+In each camera, place two adjacent ponds and a bridge. Check that water flows across the join, foam stays along the outside and removing the bridge uncovers water. Place a fire beside a planted garden. Toggle **L** and verify that the plots continue to ripen. Break a wall, fir and cabin during a loopback session. Compare the original sprite and fragment frame at matching host timestamps. Check that a partial hit leaves the object intact and that a save made during a collapse contains no flying debris.
+
 ## Wildlife and fieldwork
 
 Run `godot --headless --path . --script res://tools/check_fieldwork.gd`. The [suite](../tools/check_fieldwork.gd) checks accepted and rejected actions, crew jobs and hauling, animal reactions, death without equipment bags, all 384 animal frames and the equipped and first-person rendering paths. Use the [sheet exporter](SPRITES.md#wildlife-and-fieldwork) to check all 26 looks.

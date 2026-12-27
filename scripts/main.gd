@@ -1279,6 +1279,7 @@ func _process(dt):
 	guide.tick(dt,self)
 	pads.tick(self)
 	if not state.is_empty():
+		season.sync(state,fx.effects,finish_time)
 		update_camera(dt)
 		drop_markers()
 		if screen=="book" and book_tab==6 and (loot_id not in close_bags or state.players[local_id].hp<=0):

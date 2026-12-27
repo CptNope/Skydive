@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Environment animation
+
+- [Eight new animation sheets](docs/SPRITES.md#environment-animation) bring wind, grass, flowing pond surfaces, shorelines, flames and growth to all four cameras.
+- Destruction has 46 one-shot clips. The host shares the original object, position and time, so guests can see the same pieces after the object disappears.
+- The screen effects toggle also controls ambient movement and debris. Crops keep their growth stage. Existing saves retain their original harvest times.
+
 ## Wildlife and fieldwork
 
 - Deer and boar forage between routes, react to danger and fall when killed. Wildlife drops and rewards still resolve immediately.

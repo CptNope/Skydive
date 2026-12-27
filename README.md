@@ -72,6 +72,14 @@ Press **P** then **V** to cycle through combat and work. **Ctrl + F10** exports 
 
 ![Dawn lineup with nine survivor costumes, three factions, three infected and Cinderhorn](docs/images/dawn.png)
 
+## The living district
+
+Gusts sweep through three kinds of fir and the grass beneath them. Rain hits connected ponds, sparks lift from campfires and corn and sage grow through twelve stages. Buildings, scenery and supplies scatter into pieces when destroyed. **L** switches off ambient motion, glow and flying debris. You can still see when a crop is ready.
+
+![Animated scenery preview with firs, a pond, fire, crops and collapsing structures](docs/images/environment.png)
+
+See the [environment sheets and animation guide](docs/SPRITES.md#environment-animation) for timing and regeneration.
+
 ## Four views of one district
 
 Press **V** to change your camera without affecting teammates. All views share the same horizontal combat and collision rules. Construction temporarily uses overhead placement.

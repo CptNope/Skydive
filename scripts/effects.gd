@@ -108,11 +108,9 @@ func sky(d):
 	for c in s.builds:
 		if s.builds[c][0]!=4 or d.map.pos(c).distance_to(p.pos)>580: continue
 		var q=project(d,d.map.pos(c),.28)
-		glow(d,q,99+6*sin(now*9),FIRE,.29+night*.12)
-		for j in 9:
-			var t=fmod(now*0.7+j*0.36,1.)
-			var v=q+Vector2(sin(j+now)*9.+t*8,-t*42)
-			d.box(v.x,v.y,2,2,Color(d.GOLD,1.-t))
+		var flicker=sin(now*10.+c.x)+.6*sin(now*17.+c.y)
+		glow(d,q,97+7*flicker,FIRE,.26+night*.15+.04*flicker)
+		glow(d,q,32+3*flicker,Color("ffb654"),.19+.04*flicker)
 	if not d.map.scars.has(F.CENTER) and p.pos.distance_to(F.BASE)<550:
 		var pos=project(d,F.BASE,2.66)
 		glow(d,pos,31,Color("ff893d"),.44+.24*sin(5*now))

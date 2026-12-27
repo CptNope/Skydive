@@ -1,4 +1,5 @@
 extends RefCounted
+const Breaks=preload("res://scripts/breaks.gd")
 const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
 const Looks=preload("res://scripts/looks.gd")
@@ -203,9 +204,11 @@ func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
 	if tool:
 		if state.plots.has(c):
 			if culprit!=null and state.plots[c][2]: Standing.change(self,1,-4)
+			Breaks.emit(state,map.pos(c),Breaks.plant(state.plots[c],state.time,false))
 			state.plots.erase(c)
 			return
 		if state.loot.has(c):
+			Breaks.emit(state,map.pos(c),"loot%d"%state.loot[c])
 			if state.loot[c]==0:
 				state.lost+=1
 				ecology.news(self,"FUSE BROKEN / REBUILD AT RADIO")
@@ -241,6 +244,7 @@ func strike_cell(c,amount,tool=false,worker=null,culprit=worker):
 			message(worker,"+1 STONE")
 		Gear.xp(worker,1)
 	damage.erase(c)
+	Breaks.emit(state,map.pos(c),key)
 	map.destroy(c)
 	state.broken[c.y*Forest.N+c.x]=1
 	state.version=map.revision
@@ -343,7 +347,8 @@ func craft(p,i,target=0):
 		8: ecology.add(self,5,p.pos,45.)
 		9: p.bag[4]+=4
 		10,11:
-			state.plots[c]=[i-10,state.time+(25 if i==10 else 20)*(0.5 if state.builds.has(c) else 1.),false]
+			var span=(25. if i==10 else 20.)*(.5 if state.builds.has(c) else 1.)
+			state.plots[c]=[i-10,state.time+span,false,span]
 			message(p,"PLANTED / E TO HARVEST WHEN RIPE")
 	if i in [1,2,3]:
 		bags[p.slot].follow(p,before,part)
@@ -730,6 +735,7 @@ func tick(dt):
 	if state.result!="":
 		return
 	state.time += dt
+	Breaks.prune(state)
 	if state.has("falls"):
 		while not state.falls.is_empty() and state.time-state.falls[0].down_at>=Action.LINGER: state.falls.pop_front()
 	while not state.sounds.is_empty() and state.time-state.sounds[0][1]>.36: state.sounds.pop_front()
@@ -765,8 +771,10 @@ func tick(dt):
 # Solo saves contain plain values, including the off-screen simulation and every stack.
 func pack():
 	var world=state
-	if state.players.size()>1:
+	if state.has("breaks") or state.players.size()>1:
 		world=state.duplicate()
+		world.erase("breaks")
+	if state.players.size()>1:
 		world.players={1:state.players[1]}
 	var mates=squad()
 	var data=[1,world,rng.state,timer,serial,paths,damage,bags[0].order,bags[0].stacks,
@@ -849,6 +857,7 @@ func hit_build(c,amount,worker=null,culprit=worker):
 		worker.bag[6]+=t[2]
 		worker.bag[0]+=t[3]
 		message(worker,"MATERIALS RECOVERED")
+	Breaks.emit(state,map.pos(c),Breaks.structure(a))
 	structure(c,6 if a[0]==9 else -1)
 	if a.size()>2:
 		if culprit!=null: Standing.change(self,a[2],-10)
@@ -898,6 +907,8 @@ func build(id,c,i,remove):
 	p.bag[5]-=t[1]
 	p.bag[6]-=t[2]
 	p.bag[0]-=t[3]
+	if old>=0 and old!=i and i!=9:
+		Breaks.emit(state,map.pos(c),Breaks.structure(state.builds[c]))
 	structure(c,i)
 	Field.start(p,state.time,Field.BUILD,map.pos(c))
 	cue("metal",map.pos(c),.62)

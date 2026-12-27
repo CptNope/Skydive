@@ -45,6 +45,7 @@ var view_mode=0
 var look=Vector2.UP
 var mixer=preload("res://scripts/sound.gd").new()
 var sound_notice=0.
+var season=preload("res://scripts/season.gd").new()
 var fx=preload("res://scripts/effects.gd").new()
 var search_text=""
 var editing_search=false
@@ -354,14 +355,16 @@ func ground():
 			if map.scars.has(cell):
 				box(p.x-14,p.y-10,28,20,Color("2e2a2baa"))
 				for i in 8: box(p.x-11+(i*13)%21,p.y-7+(i*7)%16,5,2,Color("69534c"))
+			if k<3:
+				var tuft=season.tuft(map,state,cell,k)
+				if tuft!=Vector2.ZERO:
+					draw_texture(season.grass(cell,k),p+tuft-Vector2(18,17))
 			if state.builds.has(cell):
 				var structure=state.builds[cell]
-				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure])
-				else: draw_build(p,structure)
+				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure,cell])
+				else: draw_build(p,structure,cell)
 			if state.plots.has(cell):
-				var crop=state.plots[cell]
-				var stage=2 if crop[1]<=state.time else (1 if crop[1]-state.time<=12 else 0)
-				draw_texture(art["plot%d%d"%[crop[0],stage]],p-Vector2(15,18))
+				draw_texture(season.crop(cell,state),p-Vector2(20,26))
 			if k==4:
 				box(p.x-16,p.y-16,32,1,Color("464650"))
 				box(p.x-16,p.y-16,1,32,Color("464650"))
@@ -374,6 +377,8 @@ func ground():
 		for i in 10:
 			var v = Vector2.from_angle(i*2.4)*minf(5+i,(state.time-mark[1])*100)
 			box(p.x+v.x,p.y+v.y,3,2,Color("932f35"))
+	for burst in season.fragments(state):
+		items.append([burst[0]-camera,"fragments",burst])
 	for dead in state.get("falls",[]):
 		items.append([dead.pos.round()-camera,"fall",dead])
 	for id in visible_drops:
@@ -395,8 +400,11 @@ func ground():
 	items.sort_custom(func(a,b):return a[0].y<b[0].y)
 	for item in items:
 		var p = item[0]
-		if p.x< -60 or p.x>700 or p.y< -8 or p.y>460: continue
 		var key = item[1]
+		if key=="fragments":
+			draw_texture(item[2][1],p-Vector2(item[2][2]))
+			continue
+		if p.x< -60 or p.x>700 or p.y< -8 or p.y>460: continue
 		shadow(p,10 if item.size()>=3 else art[key].get_width()*0.39)
 		if item.size()>=3:
 			if key=="fall":
@@ -407,7 +415,7 @@ func ground():
 				draw_texture(wardrobe.bags[tier],p-Vector2(12,21))
 				if id_nearest(item[3]):
 					box(p.x-10,p.y+3,20,1,Color(Gear.COLORS[tier]))
-			elif key=="construction": draw_build(p,item[2])
+			elif key=="construction": draw_build(p,item[2],item[3])
 			elif key=="life": creature(p,item[2],item[3])
 			else:
 				draw_actor(p,item[2],key=="players",item[3])
@@ -422,7 +430,9 @@ func ground():
 				tint.a = 0.46
 			if key.begins_with("loot"):
 				p = p+Vector2(0,roundf(2*sin(elapsed*4)))
-			draw_texture(tex,p-Vector2(tex.get_width()/2,tex.get_height()-5),tint)
+			if key.begins_with("fir"):
+				draw_texture(season.pine(key,map.cell(p+camera)),p-Vector2(40,81),tint)
+			else: draw_texture(tex,p-Vector2(tex.get_width()/2,tex.get_height()-5),tint)
 			if key=="radio":
 				draw_circle(p-Vector2(0,85),4,GOLD if state.hold<0 else MINT)
 				draw_circle(p-Vector2(0,85),10+sin(elapsed*6)*4,Color(1,0.6,0.25,0.18))
@@ -1475,7 +1485,7 @@ func style_page(p):
 			box(530,y+6,8,8,Looks.dye(ramp,2))
 	book_row(326,272,249,"SHUFFLE    /    RIGHT CLICK TO RESET",MINT,19)
 
-func draw_build(p,a):
+func draw_build(p,a,cell=null):
 	var x=p.x-16
 	var y=p.y-16
 	var k=a[0]
@@ -1487,12 +1497,14 @@ func draw_build(p,a):
 	var raised=k in [0,1,7]
 	var height=43 if raised else 32
 	var top=y-11 if raised else (y-5 if k in [2,10] else y)
-	if k==4:
-		draw_circle(p,42,Color("ff9a4225"))
-		top-=10
-	draw_texture_rect(art["build"+str(k)],Rect2(x,top,32,height),false)
-	if k==6:
-		for i in 6: box(x+posmod(int(elapsed*4)+i*11,26),y+(i*19)%32,5,1,Color("a9ecff85"))
+	if k==4 and cell!=null:
+		draw_texture(season.flame(cell),p-Vector2(24,53))
+	elif k==6 and cell!=null:
+		draw_texture(season.water(cell),Vector2(x,y))
+		var edge=season.banks(state,cell)
+		if edge>0: draw_texture(season.tile("banks",edge-1,season.flow/4),Vector2(x,y))
+	else:
+		draw_texture_rect(art["build"+str(k)],Rect2(x,top,32,height),false)
 	if a[1]<t[4]: box(x+3,y-16,26*a[1]/t[4],2,RED)
 
 func build_mode():

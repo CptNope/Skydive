@@ -6,6 +6,37 @@ Press **P** in a run or choose **5 · Wardrobe** in the field kit. Changes appea
 
 ![Job Uniform showing the Ranger in three directions](images/wardrobe.png)
 
+## Environment animation
+
+![Firs, water, campfire, crops, breaking cabin and faction walls](images/environment.png)
+
+The [scenery renderer](../scripts/season.gd) uses the same storm clock as the soundscape. Wind travels between cells. Rain introduces ripples and changes how the flames lean. **L** or **Settings → Screen effects** freezes the decorative loops locally and hides fragments. The state of the world keeps advancing.
+
+The [eight PNG atlases](../art/weather/) contain 1,436 frames. Read frames left to right and start row numbers at zero. Use nearest filtering.
+
+| Sheet | Frame size | Layout |
+|---|---|---|
+| pines | 80 × 92 | Three fir varieties in calm weather, then the same three in wind. 16 frames each |
+| grass | 36 × 20 | Three palettes across three heights, then nine storm rows. 16 frames each |
+| water | 64 × 64 | 16 clear frames, 16 rainy frames. Use cell parity to select a 32 × 32 quadrant |
+| banks | 32 × 32 | Four foam frames per shoreline. Add north 1, east 2, south 4 and west 8 for exposed edges and subtract one for the row. Omit the overlay for no edges |
+| fire | 48 × 64 | 16 frames each for calm and wind. The stone ring stays fixed |
+| crops | 40 × 36 | Corn rows 0–11, sage 12–23. Eight sway frames for each growth stage |
+| collapse | 192 × 144 | Three firs, cabin and radio. Anchor at (96, 114) |
+| debris | 96 × 96 | 41 smaller objects. Anchor at (48, 72) |
+
+Growth follows the actual planting interval. A garden bed halves the time. Grower crops take 16 seconds. The last stage appears at the harvest deadline. Older saves use their existing deadlines and an estimated planting interval.
+
+The [break event list](../scripts/breaks.gd) defines both destruction row orders. The baker cuts the object's art into irregular pieces and calculates spin, gravity, rebound and material particles. These 16-frame effects last one second. Removing a bridge exposes the water below. Connecting water tiles removes internal banks. Water movement is visual and does not change the terrain or transport items.
+
+To regenerate the sheets from the game art, run the following in a working copy of the imported project. This replaces the eight atlas PNGs.
+
+```sh
+godot --headless --path . --script res://tools/bake_environment.gd
+godot --headless --path . --import
+godot --headless --path . --script res://tools/check_environment.gd
+```
+
 ## Wildlife and fieldwork
 
 ![Three wildlife poses and all nine work sequences](images/fieldwork.png)
