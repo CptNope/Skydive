@@ -2,6 +2,28 @@
 
 [Skydive](../README.md) / Setup
 
+## Download and play
+
+The [itch.io page](https://cptnope.itch.io/skydive) has a download for each system. You do not need Godot. Press **F11** or **Alt + Enter** for full screen.
+
+| System | Start it | The first time |
+| --- | --- | --- |
+| Windows 10 or 11, 64-bit | Unzip, then run `Skydive.exe` | If SmartScreen appears, choose **More info → Run anyway** |
+| Linux, 64-bit Intel or AMD | Unzip, then run `./Skydive.x86_64` | If it does not start, run `chmod +x Skydive.x86_64` |
+| macOS 10.12 or later, Intel or Apple silicon | Unzip, then open `Skydive.app` | Open it once, then choose **System Settings → Privacy & Security → Open Anyway** |
+
+The warnings appear because the files are not signed with a paid certificate. Only download Skydive from its itch.io page.
+
+Saves stay on your computer and are separate from browser saves. Everyone in an online room needs the same version, so download the new one after an update.
+
+### Build the downloads
+
+On Linux with Node installed, [the build script](../tools/build_desktop.sh) puts three ZIP files in `build/desktop`. It fetches Godot 4.4.1 and the export templates it needs. [The desktop workflow](../.github/workflows/desktop.yml) runs it for pull requests that change the export, then starts each download on its own system.
+
+```sh
+tools/build_desktop.sh
+```
+
 ## What you need
 
 Use the standard Godot **4.4.1** editor, a keyboard and a mouse. The tested setup uses Windows and the Compatibility renderer. There are no external game packages to install. Other engine versions and operating systems have not been verified here.

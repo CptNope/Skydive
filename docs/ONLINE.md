@@ -2,7 +2,7 @@
 
 [Skydive](../README.md) / Online
 
-Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 11 MB. You need a browser with WebGL 2, and a keyboard and mouse, [a controller](PLAYING.md#controller) or [a touch screen](PLAYING.md#phones-and-tablets).
+Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016satx.workers.dev)** or on **[itch.io](https://cptnope.itch.io/skydive)**. Players on either site can share a room. The first visit downloads about 24 MB. You need a browser with WebGL 2, and a keyboard and mouse, [a controller](PLAYING.md#controller) or [a touch screen](PLAYING.md#phones-and-tablets).
 
 ## Invite a squad
 
@@ -10,7 +10,7 @@ Play in a browser at **[skydive.jca2016satx.workers.dev](https://skydive.jca2016
 2. Press **Esc** and choose **Copy Invite Link**, or read out the five letters.
 3. A friend opens the link and presses **Connect**, or chooses **Join Co-op** and types the code. Up to three can join.
 
-Browser and desktop players can share a room when both run the same revision. Room codes are not listed anywhere, but anyone who has the code can join.
+Browser and [desktop](SETUP.md#download-and-play) players can share a room when both run the same version. Room codes are not listed anywhere, but anyone who has the code can join.
 
 - **Keep the host's window in view.** The host's game runs the world. Browsers pause hidden tabs, so everyone freezes while the host's tab is hidden. After about 40 seconds the room closes.
 - **Losing the room keeps the run.** If the connection drops, the host carries on solo and can save. Guests return to the join screen.

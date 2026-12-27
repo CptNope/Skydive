@@ -212,7 +212,7 @@ func title_screen():
 		var titles=title_items()
 		for i in titles.size():
 			button(x,(146 if titles.size()<8 else 140)+i*(27 if titles.size()<8 else 24),183,titles[i],TITLES[titles[i]],26 if titles.size()<8 else 23)
-		var hint="  /  ".join(daily_hint()) if titles[clampi(selected,0,titles.size()-1)]=="DAILY CHALLENGE" else "1-4 PLAYERS  /  F9 LOAD SOLO"
+		var hint="  /  ".join(daily_hint()) if titles[clampi(selected,0,titles.size()-1)]=="DAILY CHALLENGE" else ("1-4 PLAYERS  /  F9 LOAD SOLO" if web else "F9 LOAD SOLO  /  F11 FULL SCREEN")
 		label(x,340,hint if status=="" else status,DIM)
 		var past=records.summary()
 		for i in past.size(): label(624-6*past[i].length(),328+i*12,past[i],GOLD if i else IVORY)
