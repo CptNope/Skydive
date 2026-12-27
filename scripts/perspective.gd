@@ -24,8 +24,10 @@ var materials={}
 var points={}
 var trees={}
 var flames={}
-var ponds={}
-var banks={}
+var ponds=[]
+var surface_step=-1
+var surface_cell=Vector2i(-1,-1)
+var last_flow=-1
 var tufts=[]
 var tuft_cell=Vector2i(-100,-100)
 var last_wind=-1
@@ -118,6 +120,8 @@ func clear_node(node):
 
 func bake_ground(map):
 	clear_node(terrain)
+	ponds.clear()
+	surface_step=-1
 	cube(terrain,Vector3(24.5,-0.18,24.5),Vector3(120,0.25,120),"2b3937")
 	var img=Image.create(F.N*32,F.N*32,false,Image.FORMAT_RGBA8)
 	var tiles=[]
@@ -192,11 +196,10 @@ func pickup(at):
 			cube(vehicle,p+Vector3(x,.23,z),Vector3(.2,.2,.17),"756d79")
 	plane(vehicle,p+Vector3.UP*.013,Vector2(2.5,1.3),shadow_tex,true)
 
-func homes(map,s,season):
+func homes(map,s):
 	clear_node(structures)
 	flames.clear()
-	ponds.clear()
-	banks.clear()
+	surface_step=-1
 	for c in s.builds:
 		var k=s.builds[c][0]
 		var p=point(map.pos(c))
@@ -226,18 +229,7 @@ func homes(map,s,season):
 			flame.texture=tex
 			flame.position=p+Vector3.UP*.65
 			flames[c]=flame
-		elif k==6:
-			var pond=plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex)
-			var mat_water=pond.material_override
-			mat_water.uv1_scale=Vector3(1./32.,1./4.,1.)
-			ponds[c]=mat_water
-			var mask=season.banks(s,c)
-			if mask>0:
-				var shore=plane(structures,p+Vector3.UP*.032,Vector2.ONE,season.SHEETS.banks,true)
-				var border=shore.material_override
-				border.uv1_scale=Vector3(1./4.,1./15.,1.)
-				banks[c]=[border,mask-1]
-		else:
+		elif k!=6:
 			plane(structures,p+Vector3.UP*.021,Vector2.ONE,tex,true)
 
 func show_sprite(tex,p,h,flip=false,color=Color.WHITE,scale_factor=1.,region=Rect2()):
@@ -304,7 +296,7 @@ func landscape(game,p):
 				if offset!=Vector2.ZERO: tufts.append([c,k,map.pos(c)+offset])
 	for blade in tufts:
 		var c=blade[0]
-		if s.builds.has(c) or s.plots.has(c) or s.loot.has(c): continue
+		if s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or game.Water.depth(s,c)>0: continue
 		var v=blade[2]-p
 		if v.length_squared()>115600 or (view>=2 and v.dot(heading)< -100.): continue
 		var distance=cam.position.distance_to(point(blade[2],.4))
@@ -316,17 +308,42 @@ func landscape(game,p):
 		for c in trees: points[c].texture=season.pine(trees[c],c)
 	for c in flames:
 		flames[c].texture=season.flame(c)
-	for c in ponds:
-		var uv=season.uv(c)
-		ponds[c].albedo_texture=season.SHEETS.water
-		ponds[c].uv1_offset=Vector3(uv.x/32.,uv.y/4.,0.)
-	for edge in banks.values():
-		edge[0].uv1_offset=Vector3((season.flow/4)*.25,edge[1]/15.,0.)
+	water_planes(game,cell)
 	for c in s.plots:
 		show_sprite(season.crop(c,s),map.pos(c),.46)
+		var wetness=game.Water.moisture(s,c)
+		if wetness!=0: show_sprite(game.river.drops[int(wetness<0)],map.pos(c),1.08,false,Color.WHITE,.72)
 	for burst in season.fragments(s):
 		var h=(burst[2].y-burst[1].get_height()*.5)/32.
 		show_sprite(burst[1],burst[0],h)
+
+# Water levels change independently of the building revision. Reuse
+# flat meshes so a moving flood never rebuilds the district or its collision.
+func water_planes(game,cell):
+	var s=game.state
+	var season=game.season
+	var tick=floori(s.time*game.Water.HZ)
+	if surface_step==tick and surface_cell==cell and last_flow==season.flow: return
+	surface_cell=cell
+	surface_step=tick
+	last_flow=season.flow
+	var used=0
+	if s.has("water"):
+		var d=s.water.depth
+		for y in range(maxi(0,cell.y-19),mini(F.N,cell.y+20)):
+			for x in range(maxi(0,cell.x-19),mini(F.N,cell.x+20)):
+				var c=Vector2i(x,y)
+				if d[y*F.N+x]==0 and not s.builds.has(c): continue
+				if not game.river.present(s,c): continue
+				var tex=game.river.tile(s,c,season)
+				if used==ponds.size(): ponds.append(plane(terrain,Vector3.ZERO,Vector2.ONE,tex,true))
+				var obj=ponds[used]
+				obj.visible=true
+				obj.position=point(game.map.pos(c),.019)
+				obj.material_override.albedo_texture=tex
+				obj.material_override.albedo_color=game.river.tint(s,c)
+				used+=1
+	for n in range(used,ponds.size()): ponds[n].visible=false
 
 func refresh(game,mode,dir):
 	var map=game.map
@@ -344,7 +361,7 @@ func refresh(game,mode,dir):
 		last_wind=-1
 	if built!=map.build_rev:
 		built=map.build_rev
-		homes(map,s,game.season)
+		homes(map,s)
 	var truck=s.get("truck",{})
 	if truck.get("at",null)!=parked:
 		parked=truck.get("at",null)

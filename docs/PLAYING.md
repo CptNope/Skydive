@@ -160,7 +160,7 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 ![The settings screen with volume, screen effects, aiming help and large text](images/settings.png)
 
 - **Effects and ambience volume, sound.** The same as **F6**, **F7** and **F8**.
-- **Screen effects.** Press **L** to turn off weather, glow, dark nights, wind animation, water movement, flame flicker and flying debris. Crop maturity remains visible. This choice only affects your own view.
+- **Screen effects.** Press **L** to turn off weather, glow, dark nights, wind animation, water surface animation, flame flicker and flying debris. Water still flows and crops still grow. This choice only affects your own view.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
 - **Large text.** Doubles the size of every menu, the [field kit](#large-field-kit) and [the screen while you play](#large-text-while-you-play). On by default on phones and tablets.
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys. With a controller, this row opens [its own list](#change-buttons).
@@ -196,7 +196,7 @@ All four cameras use the same collision grid. Tall sprites and buildings can hid
 
 Reload behind cover. Projectiles stop at solid tiles, and a missed shot can damage a structure. Right-click melee can hit several targets in front of you without spending ammunition. Armor absorbs damage before HP. A standing ally can hold **E** close to a downed survivor to restore them to 60 HP with two seconds of protection. The Medic fills the revive meter twice as quickly. Mend heals standing survivors only.
 
-A dodge costs **25 stamina**, lasts **0.21 seconds** and has a **1.25-second cooldown**. Watch the lower-left indicator. A dodge avoids damage while active but still collides with walls and water. If you are too tired, release Shift and let stamina recover.
+A dodge costs **25 stamina**, lasts **0.21 seconds** and has a **1.25-second cooldown**. Watch the lower-left indicator. A dodge avoids damage while active but still collides with walls and unbridged channels. Wading through [floodwater](FIELDCRAFT.md#rivers-dams-and-irrigation) slows movement. If you are too tired, release Shift and let stamina recover.
 
 ## Search the fallen
 

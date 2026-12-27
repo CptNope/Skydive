@@ -20,7 +20,7 @@ const TOOLS = [
 	["TIMBER WALL",2,0,0,32,true],["STONE WALL",0,3,0,72,true],
 	["GATE",3,0,1,40,true],["PLANK FLOOR",1,0,0,16,false],
 	["CAMPFIRE",2,2,0,24,false],["GARDEN BED",1,0,0,12,false],
-	["DIG POND",0,0,0,1,true],["RAISE BANK",0,2,0,26,true],
+	["DIG CHANNEL",0,0,0,1,true],["BANK OR DAM",0,2,0,26,true],
 	["FILL GROUND",0,0,0,1,false],["BRIDGE",2,0,0,18,false],
 	["OPEN GATE",3,0,1,40,false]]
 var graph = AStarGrid2D.new()

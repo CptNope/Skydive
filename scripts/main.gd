@@ -615,6 +615,8 @@ func _physics_process(dt):
 		_failed()
 	if state.is_empty() or (mode=="SOLO" and screen in ["pause","book","saves","settings","keys","pads"]):
 		return
+	if screen!="build" or (pads.building()==0 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+		touched_tiles.clear()
 	if screen=="build" and elapsed>=next_build and pads.building()>0: construction(pads.building()==2)
 	elif screen=="build" and elapsed>=next_build and pads.device==0 and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
 		construction(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
@@ -1138,10 +1140,17 @@ func book_input(event):
 				break
 
 var next_build=0.0
+var touched_tiles={}
 
-func construction(remove):
+func construction(remove,fresh=false):
 	var cell=map.cell(cursor()+camera)
 	next_build=elapsed+0.21
+	if fresh: touched_tiles.clear()
+	if tool_index in [2,6] and not remove:
+		# Dragging digs dry tiles. Changing a spring requires a new press.
+		var toggle=Water.kind(state,cell) in [6,9] if tool_index==6 else Water.kind(state,cell) in [2,10]
+		if touched_tiles.has(cell) or (not touched_tiles.is_empty() and toggle): return
+		touched_tiles[cell]=true
 	if run: run.build(1,cell,tool_index,remove)
 	else: request_build.rpc_id(1,cell,tool_index,remove)
 
@@ -1187,7 +1196,7 @@ func _input(event):
 	if screen=="build":
 		if event is InputEventMouseButton and event.pressed:
 			match event.button_index:
-				MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT: construction(event.button_index==MOUSE_BUTTON_RIGHT)
+				MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT: construction(event.button_index==MOUSE_BUTTON_RIGHT,true)
 				MOUSE_BUTTON_WHEEL_UP: tool_index=posmod(tool_index-1,10)
 				MOUSE_BUTTON_WHEEL_DOWN: tool_index=(tool_index+1)%10
 		if event is InputEventKey and event.pressed:

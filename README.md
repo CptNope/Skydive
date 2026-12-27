@@ -72,6 +72,14 @@ Press **P** then **V** to cycle through combat and work. **Ctrl + F10** exports 
 
 ![Dawn lineup with nine survivor costumes, three factions, three infected and Cinderhorn](docs/images/dawn.png)
 
+## Rivers and irrigation
+
+Press **B**, select **7** and drag a channel beside a garden. Release, then tap an existing channel with **7** to start a spring. The next tap switches to flood flow and another shuts it off. Place **8** across the channel for a dam or **3** for a sluice. Use **3** on the sluice to open or close it.
+
+![A spring feeding three garden beds upstream of a closed sluice](docs/images/river.png)
+
+A blue drop means **50% faster growth**. Orange means the roots are waterlogged and growth is halved. Read [rivers, dams and irrigation](docs/FIELDCRAFT.md#rivers-dams-and-irrigation) for bridges, drainage and flood control. Use the same revision for everyone in co-op.
+
 ## The living district
 
 Gusts sweep through three kinds of fir and the grass beneath them. Rain hits connected ponds, sparks lift from campfires and corn and sage grow through twelve stages. Buildings, scenery and supplies scatter into pieces when destroyed. **L** switches off ambient motion, glow and flying debris. You can still see when a crop is ready.

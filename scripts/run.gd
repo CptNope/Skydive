@@ -1,5 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
+const Water=preload("res://scripts/water.gd")
+var hydrology=Water.new()
 const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
 const Looks=preload("res://scripts/looks.gd")
@@ -428,6 +430,18 @@ func skill(p):
 		3: p.shield=5.
 		5: ecology.add(self,5,p.pos,15.)
 
+func toggle_gate(p,c):
+	var gate=state.builds[c]
+	if p.action>0: return
+	if gate[0]==10 and occupied(c):
+		message(p,"GATE BLOCKED")
+		return
+	structure(c,10 if gate[0]==2 else 2,gate[1])
+	if Water.cut(state,c):
+		message(p,"SLUICE OPEN" if gate[0]==2 else "SLUICE CLOSED")
+		cue("metal",map.pos(c),.62)
+	p.action=.7
+
 func interact(p,dt):
 	for other in state.players.values():
 		if other.hp==0 and p.pos.distance_to(other.pos)<43:
@@ -477,7 +491,7 @@ func interact(p,dt):
 		if p.pos.distance_to(map.pos(c))<34:
 			var plot=state.plots[c]
 			if state.time<plot[1]:
-				message(p,"GROWING  %dS"%ceili(plot[1]-state.time))
+				message(p,"GROWING  %dS"%Water.eta(state,c))
 				return
 			if plot[2]:
 				Standing.change(self,1,-4)
@@ -492,12 +506,7 @@ func interact(p,dt):
 	for c in state.builds:
 		var gate=state.builds[c]
 		if gate[0] in [2,10] and p.pos.distance_to(map.pos(c))<43:
-			if p.action>0: return
-			if gate[0]==10 and occupied(c):
-				message(p,"GATE BLOCKED")
-				return
-			structure(c,10 if gate[0]==2 else 2,gate[1])
-			p.action=0.7
+			toggle_gate(p,c)
 			return
 	if map.scars.has(Forest.CENTER) and p.pos.distance_to(Forest.BASE)<65:
 		if state.players.values().any(func(a):return a.hp>0 and a.pos.distance_to(Forest.BASE)<30):
@@ -583,7 +592,7 @@ func player_tick(p,cmd,dt):
 	var motion=cmd[0]*(145 if sprint else 92)*(1.15 if p.job==0 else 1.0)*(1.35 if p.haste>0 else 1.)
 	if p.dash>0: motion=p.roll*360.
 	if p.dash<=0: motion*=1.+Gear.bonus(p.worn[3])*.01
-	p.pos=map.slide(p.pos,motion*dt)
+	p.pos=map.slide(p.pos,motion*dt*Water.pace(state,map.cell(p.pos)))
 	p.moving = cmd[0]!=Vector2.ZERO or p.dash>0
 	p.running=bool(sprint) or p.dash>0
 	p.reverse=cmd[0].dot(cmd[1])<-.4
@@ -729,12 +738,13 @@ func mob_tick(id,z,dt):
 			direction += diff.normalized()*(1.0-diff.length()/16.0)*1.3
 	if z.hit<=0:
 		z.left = direction.x<0
-		z.pos = map.slide(z.pos,direction.limit_length()*(45 if z.has("boss") else [38,76,27][z.kind])*dt*(0.32 if z.ice>0 else 1.))
+		z.pos = map.slide(z.pos,direction.limit_length()*(45 if z.has("boss") else [38,76,27][z.kind])*dt*(0.32 if z.ice>0 else 1.)*Water.pace(state,map.cell(z.pos)))
 
 func tick(dt):
 	if state.result!="":
 		return
 	state.time += dt
+	hydrology.advance(state,map,dt)
 	Breaks.prune(state)
 	if state.has("falls"):
 		while not state.falls.is_empty() and state.time-state.falls[0].down_at>=Action.LINGER: state.falls.pop_front()
@@ -804,6 +814,9 @@ func unpack(data):
 	state.merge({"sounds":[],"sound_id":0})
 	map=Forest.new(state.seed)
 	map.apply_changes(state)
+	hydrology=Water.new()
+	if not state.has("water") and state.builds.values().any(func(tile):return tile[0] in [6,9]):
+		Water.ensure(state)
 	Life.Settlement.setup(self)
 	Truck.init(self)
 	rng.state=data[2]
@@ -838,6 +851,7 @@ func unpack(data):
 	return true
 
 func structure(c,type,hp=0):
+	Water.change(state,map,c,type)
 	if type<0:
 		state.builds.erase(c)
 	else:
@@ -858,7 +872,7 @@ func hit_build(c,amount,worker=null,culprit=worker):
 		worker.bag[0]+=t[3]
 		message(worker,"MATERIALS RECOVERED")
 	Breaks.emit(state,map.pos(c),Breaks.structure(a))
-	structure(c,6 if a[0]==9 else -1)
+	structure(c,6 if Water.cut(state,c) else -1)
 	if a.size()>2:
 		if culprit!=null: Standing.change(self,a[2],-10)
 		Life.Settlement.recount(self,a[2])
@@ -877,6 +891,9 @@ func build(id,c,i,remove):
 	if map.pos(c).distance_to(p.pos)>137:
 		message(p,"OUT OF REACH")
 		return
+	if not remove and i==2 and Water.kind(state,c) in [2,10] and Water.cut(state,c):
+		toggle_gate(p,c)
+		return
 	p.action=0.16
 	if remove:
 		p.swing=0.16
@@ -885,10 +902,19 @@ func build(id,c,i,remove):
 		cue("swing",p.pos,.82)
 		return
 	var old=state.builds.get(c,[-1])[0]
+	if old in [6,9] and i==6:
+		var mode=Water.cycle(state,c)
+		message(p,["SPRING OFF / WATER WILL DRAIN","STEADY / TAP AGAIN TO FLOOD","FLOOD / TAP AGAIN TO STOP"][mode])
+		Field.start(p,state.time,Field.MINE,map.pos(c))
+		cue("click",p.pos)
+		return
 	if map.objects.has(c) or (map.blocked.has(c) and old<0) or c==Forest.CENTER or Truck.occupies(state,c) or state.plots.has(c) or state.loot.has(c):
 		message(p,"CLEAR THE TILE FIRST")
 		return
-	if old>=0 and not (i==8 or (old==6 and i==9) or (old==8 and i!=8)):
+	if old==6 and i in [2,7] and Water.source(state,c)>0:
+		message(p,"STOP THE SPRING WITH TOOL 7")
+		return
+	if old>=0 and not (i==8 or (old==6 and i in [2,7,9]) or (old==8 and i!=8)):
 		message(p,"REMOVE WITH RIGHT CLICK")
 		return
 	if i==9 and old!=6:
@@ -907,12 +933,16 @@ func build(id,c,i,remove):
 	p.bag[5]-=t[1]
 	p.bag[6]-=t[2]
 	p.bag[0]-=t[3]
+	if i==6: Water.ensure(state)
 	if old>=0 and old!=i and i!=9:
 		Breaks.emit(state,map.pos(c),Breaks.structure(state.builds[c]))
 	structure(c,i)
-	Field.start(p,state.time,Field.BUILD,map.pos(c))
+	Field.start(p,state.time,Field.MINE if i==6 else Field.BUILD,map.pos(c))
 	cue("metal",map.pos(c),.62)
-	message(p,t[0])
+	if i==6: message(p,"CHANNEL / TAP AGAIN FOR SPRING")
+	elif old==6 and i==7: message(p,"DAM / BREAK TO RELEASE")
+	elif old==6 and i==2: message(p,"SLUICE / TAP WITH 3 TO RELEASE")
+	else: message(p,t[0])
 	if i==4: ecology.news(self,"NEW CAMPFIRE / HEAL NEARBY")
 
 # Repeat recent cues in snapshots. Each client plays a given event ID only once.

@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Rivers and irrigation
+
+- Water travels between tiles, backs up at barriers, spreads over low ground and recedes after shutoff. The host saves and shares depth, flow, springs and the channels under dams.
+- Tool 7 digs channels and cycles the spring setting. Tool 8 builds a bank on land or a dam in a channel. Tool 3 adds a working sluice.
+- Shallow water and nearby channels help crops grow. Deep floodwater slows growth and movement. The district map and farm indicators show conditions.
+- Existing ponds start with standing water. Activate a steady spring to keep a pond supplied. See [fieldcraft](docs/FIELDCRAFT.md#rivers-dams-and-irrigation).
+
 ## Environment animation
 
 - [Eight new animation sheets](docs/SPRITES.md#environment-animation) bring wind, grass, flowing pond surfaces, shorelines, flames and growth to all four cameras.

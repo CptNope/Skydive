@@ -1,4 +1,6 @@
 extends Node2D
+var river=preload("res://scripts/river_art.gd").new()
+const Water=preload("res://scripts/water.gd")
 const Forest = preload("res://scripts/forest.gd")
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:!?/-+[]<>()#=%'_"
 const GOLD = Color("ffb75b")
@@ -355,17 +357,22 @@ func ground():
 			if map.scars.has(cell):
 				box(p.x-14,p.y-10,28,20,Color("2e2a2baa"))
 				for i in 8: box(p.x-11+(i*13)%21,p.y-7+(i*7)%16,5,2,Color("69534c"))
-			if k<3:
+			var wet=river.present(state,cell)
+			if k<3 and not wet:
 				var tuft=season.tuft(map,state,cell,k)
 				if tuft!=Vector2.ZERO:
 					draw_texture(season.grass(cell,k),p+tuft-Vector2(18,17))
+			if wet:
+				draw_texture(river.tile(state,cell,season),p-Vector2(16,16),river.tint(state,cell))
 			if state.builds.has(cell):
 				var structure=state.builds[cell]
 				if structure.size()>2 or structure[0] in [0,1,2,4,7,10]: items.append([p,"construction",structure,cell])
-				else: draw_build(p,structure,cell)
+				elif structure[0]!=6: draw_build(p,structure,cell)
 			if state.plots.has(cell):
 				draw_texture(season.crop(cell,state),p-Vector2(20,26))
-			if k==4:
+				var moisture=Water.moisture(state,cell)
+				if moisture!=0: draw_texture(river.drops[int(moisture<0)],p+Vector2(5,-18))
+			if k==4 and not wet:
 				box(p.x-16,p.y-16,32,1,Color("464650"))
 				box(p.x-16,p.y-16,1,32,Color("464650"))
 				if x==24 and y!=24: box(p.x-1,p.y-8,2,16,Color("ca935c"))
@@ -492,9 +499,14 @@ func prompt(p):
 		if not clue[2] and p.pos.distance_to(map.pos(clue[0]))<=34: return "[E] EXAMINE THIS"
 	for c in state.plots:
 		if p.pos.distance_to(map.pos(c))<34:
-			return ("[E] TAKE GROWER CROP / -TRUST" if state.plots[c][2] else "[E] HARVEST") if state.plots[c][1]<=state.time else "GROWING %dS"%ceili(state.plots[c][1]-state.time)
+			if state.plots[c][1]<=state.time:
+				return "[E] TAKE GROWER CROP / -TRUST" if state.plots[c][2] else "[E] HARVEST"
+			var word=["WATERLOGGED","GROWING","IRRIGATED"][Water.moisture(state,c)+1]
+			return word+" %dS"%Water.eta(state,c)
 	for c in state.builds:
-		if state.builds[c][0] in [2,10] and p.pos.distance_to(map.pos(c))<43: return "[E] TOGGLE GATE"
+		if state.builds[c][0] in [2,10] and p.pos.distance_to(map.pos(c))<43:
+			if Water.cut(state,c): return "[E] OPEN SLUICE" if state.builds[c][0]==2 else "[E] CLOSE SLUICE"
+			return "[E] TOGGLE GATE"
 	if map.scars.has(Forest.CENTER) and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD RADIO"
 	if state.lost>0 and p.pos.distance_to(Forest.BASE)<65: return "[E] REBUILD FUSE"
 	for a in state.life.values():
@@ -1013,6 +1025,10 @@ func atlas_map():
 		var y=85+c.y*4
 		if k in [3,4]: box(x,y,4,4,Color("aa775b"))
 		if map.blocked.has(c): box(x,y,4,4,Color("152932"))
+		if state.has("water"):
+			if Water.cut(state,c): box(x,y,4,4,Color("81583f"))
+			if Water.wet(state,c): box(x,y,4,4,Color("42cfed" if Water.cut(state,c) else "3976ae"))
+			if Water.source(state,c): box(x,y,3,3,Color("ffe48c"))
 	for c in state.plots:
 		box(66+c.x*4,85+c.y*4,4,4,MINT)
 	for c in state.loot:
@@ -1499,13 +1515,31 @@ func draw_build(p,a,cell=null):
 	var top=y-11 if raised else (y-5 if k in [2,10] else y)
 	if k==4 and cell!=null:
 		draw_texture(season.flame(cell),p-Vector2(24,53))
-	elif k==6 and cell!=null:
-		draw_texture(season.water(cell),Vector2(x,y))
-		var edge=season.banks(state,cell)
-		if edge>0: draw_texture(season.tile("banks",edge-1,season.flow/4),Vector2(x,y))
 	else:
 		draw_texture_rect(art["build"+str(k)],Rect2(x,top,32,height),false)
 	if a[1]<t[4]: box(x+3,y-16,26*a[1]/t[4],2,RED)
+
+func water_hint(c):
+	if not Water.inside(c): return ""
+	var k=Water.kind(state,c)
+	var level=Water.depth(state,c)
+	if k in [6,9]:
+		var src=Water.source(state,c)
+		if tool_index==6:
+			return ["TAP TO START SPRING","STEADY / TAP TO FLOOD","FLOOD / TAP TO STOP"][src]
+		if src: return Water.NAMES[src]+" / TOOL 7 TO CHANGE"
+		if k==6 and tool_index==2: return "BUILD SLUICE / TAP TO RELEASE"
+		if k==6 and tool_index==7: return "DAM HERE / BREAK TO RELEASE"
+		return "DRY / TOOL 7 FOR SPRING" if level==0 else "WATER %d / 3 SLUICE / 8 DAM"%level
+	if Water.cut(state,c): return "DAM / BREAK TO RELEASE" if k==7 else "SLUICE / TOOL 3 TO TOGGLE"
+	if k==5 or state.plots.has(c):
+		return ["WATERLOGGED / HALF GROWTH","DRY / WATER NEXT TO CROPS","IRRIGATED / +50% GROWTH"][Water.moisture(state,c)+1]
+	if level>0: return "FLOOD %d / BANK TO DIVERT"%level
+	if tool_index==6: return "DIG / TAP AGAIN FOR SPRING"
+	if tool_index==7: return "BANK / DAM A CHANNEL"
+	if tool_index==2: return "GATE / SLUICE ON CHANNEL"
+	if tool_index==5: return "SOW BY WATER FOR +50% GROWTH"
+	return ""
 
 func build_mode():
 	var p=state.players[local_id]
@@ -1520,8 +1554,14 @@ func build_mode():
 	var m=cursor()
 	box(m.x-4,m.y-1,9,2,IVORY)
 	box(m.x-1,m.y-4,2,9,IVORY)
+	var hint=water_hint(c)
+	if pads.device==2 and hint!="":
+		var scale_hint=2 if prefs.large else 1
+		var w=hint.length()*6*scale_hint+12
+		box(320-w/2,105,w,10+8*scale_hint,PANEL)
+		center(320,110,hint,MINT,scale_hint)
 	if prefs.large:
-		BigHud.build(self,p)
+		BigHud.build(self,p,hint)
 		if pads.device==2: pads.draw_build(self)
 		return
 	box(0,288,640,72,DARK)
@@ -1531,8 +1571,8 @@ func build_mode():
 	if pads.device==2:
 		pads.draw_build(self)
 		return
-	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","E OPENS AND CLOSES","LAY A WOOD FLOOR","HEAL HERE / G TO DEFEND","SOW HERE FOR DOUBLE GROWTH","BLOCK MOVEMENT WITH WATER","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A POND","SPAN WATER WITH PLANKS"]
-	label(17,340,"[%d] "%[(tool_index+1)%10]+notes[tool_index],MINT)
+	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","E OPENS AND CLOSES","LAY A WOOD FLOOR","HEAL HERE / G TO DEFEND","SOW HERE FOR DOUBLE GROWTH","DIG A CHANNEL","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A CHANNEL","BRIDGE A CHANNEL"]
+	label(17,340,"[%d] "%[(tool_index+1)%10]+(hint if hint!="" else notes[tool_index]),MINT)
 	if p.notice>0: label(333,340,p.msg,GOLD)
 
 func first_person_gun():

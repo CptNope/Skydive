@@ -27,7 +27,7 @@ The [eight PNG atlases](../art/weather/) contain 1,436 frames. Read frames left 
 
 Growth follows the actual planting interval. A garden bed halves the time. Grower crops take 16 seconds. The last stage appears at the harvest deadline. Older saves use their existing deadlines and an estimated planting interval.
 
-The [break event list](../scripts/breaks.gd) defines both destruction row orders. The baker cuts the object's art into irregular pieces and calculates spin, gravity, rebound and material particles. These 16-frame effects last one second. Removing a bridge exposes the water below. Connecting water tiles removes internal banks. Water movement is visual and does not change the terrain or transport items.
+The [break event list](../scripts/breaks.gd) defines both destruction row orders. The baker cuts the object's art into irregular pieces and calculates spin, gravity, rebound and material particles. These 16-frame effects last one second. Removing a bridge exposes the water below. Connecting water tiles removes internal banks. The [water simulation](FIELDCRAFT.md#rivers-dams-and-irrigation) controls depth and flow. The renderer adds directional foam, spring markers and wet edges. Items stay in place.
 
 To regenerate the sheets from the game art, run the following in a working copy of the imported project. This replaces the eight atlas PNGs.
 

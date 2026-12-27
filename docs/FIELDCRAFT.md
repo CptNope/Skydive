@@ -34,16 +34,50 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 | --- | --- | ---: | ---: | ---: | --- |
 | 1 | Timber wall | 2 | 0 | 0 | Solid barrier, 32 durability |
 | 2 | Stone wall | 0 | 3 | 0 | Solid barrier, 72 durability |
-| 3 | Gate | 3 | 0 | 1 | E opens or closes it. Keep the tile clear. |
+| 3 | Gate | 3 | 0 | 1 | A gate on land or a sluice in a channel. Keep the tile clear to close it. |
 | 4 | Plank floor | 1 | 0 | 0 | Walkable floor |
 | 5 | Campfire | 2 | 2 | 0 | Healing and optional defense event |
 | 6 | Garden bed | 1 | 0 | 0 | Halves growth time for new crops |
-| 7 | Dig pond | 0 | 0 | 0 | Makes a tile impassable |
-| 8 | Raise bank | 0 | 2 | 0 | Solid earthen barrier |
+| 7 | Dig channel | 0 | 0 | 0 | Dig a trench. Tap an existing channel to control its spring. |
+| 8 | Bank or dam | 0 | 2 | 0 | Raise a bank on land or block a dug channel. |
 | 9 | Fill ground | 0 | 0 | 0 | Levels a bank or fills a pond |
-| 0 | Bridge | 2 | 0 | 0 | Cross a pond. Removing it reveals the water. |
+| 0 | Bridge | 2 | 0 | 0 | Cross a channel without blocking its flow. |
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
+
+## Rivers, dams and irrigation
+
+### Your first irrigated field
+
+1. Enter build mode with **B**. Choose **7** and dig a straight line of five clear tiles. Drag to dig several tiles. Dug channels block walkers even when dry. Use **0** for a crossing.
+2. Release the button. Tap the first tile with **7** to start a steady spring. Watch the water advance. Longer branches take time to fill and can need another spring.
+3. Place a **6** garden bed on land directly beside the water. Diagonal contact does not count. Stand on it and choose **Sow Corn** or **Sow Sage** at the workbench.
+4. Put **3** across the middle of the channel. This costs three wood and one scrap. The upstream side fills while the lower reach drains. Tap the sluice with **3** again to open it. You can also press **E** close to it. The build tool still works when a crop or pickup takes priority over **E**.
+5. For a breach, put **8** on another channel tile and dismantle the resulting dam. Watch the stored water rush into the empty channel. A sluice can be reused without rebuilding.
+
+![Water irrigating crops on both sides of an open sluice](images/sluice.png)
+
+### Spring settings
+
+Use a fresh press with **7** on a channel or bridge to cycle **off → steady → flood → off**. A new channel starts dry. A steady spring fills trenches below ground level. Flood flow raises the water above the channel rim. Shut the spring off to let water drain. On controller, select the tool with the shoulder buttons and press the right trigger. On touch, select the channel tool and tap the tile in Place mode.
+
+![Floodwater escaping around the ends of a barrier](images/flood.png)
+
+Build banks along both sides to contain high water. A single dam stops the channel but water can travel around the ends over lower ground. Walls and closed gates also block water. Use **9** to fill a trench, remove a spring or level a bank. Filling discards the water on that cell. Breaking a dam or sluice restores the channel. Stop a spring before placing a dam on its source.
+
+In the district map, channels are bright blue, flooded land is darker blue and springs have a gold mark. Players, infected, NPCs and wildlife slow down when wading. Bridges and plank floors let you cross at normal speed. Water leaves over the edge of the district and seeps away faster on dry land than in trenches.
+
+### Reading the farm
+
+| Marker | Condition | Growth rate |
+| --- | --- | --- |
+| No drop | Dry roots with no nearby water | Normal |
+| Blue drop | Shallow water or enough water on an adjacent tile | 1.5× |
+| Orange drop | Deep water over the roots | 0.5× |
+
+A bed still halves the initial planting interval. Corn takes about 8.3 seconds on a continuously irrigated bed, compared with 12.5 seconds on a dry bed. The nearby countdown estimates the time left at the current rate. A change in moisture affects remaining growth without undoing progress. Ripe crops stay ripe. Grower plots follow the same rule.
+
+The host saves the water state. Earlier saves load ponds and bridges with standing water and no spring. Start a steady spring to keep them full. **L** pauses decorative animation locally while water levels and crop growth continue.
 
 ## Workbench recipes
 

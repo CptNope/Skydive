@@ -4,11 +4,17 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Rivers and flood control
+
+Run `godot --headless --path . --script res://tools/check_water.gd`. The [water checks](../tools/check_water.gd) exercise dry trenches, supply control, a breach, a blocked sluice, bridges, filling, crop rates, flooding, drainage, restoring an older pond, save continuation and snapshot size.
+
+On loopback, have the guest start a spring and operate a sluice in a channel dug by the host. Compare depth, direction and crop state on both machines. Save mid-flood and resume. Verify that a drag onto an existing channel does not cycle its spring. Repeat with screen effects disabled. Confirm that the simulated levels still change.
+
 ## Scenery and destruction
 
 Run [the environment suite](../tools/check_environment.gd) after import. It checks nonempty frames, wind and storm changes, crop deadlines, shore adjacency, break timing, old saves and the debris limit. Water is checked in four quadrants, giving 1,532 sampled cells across 1,436 full frames.
 
-In each camera, place two adjacent ponds and a bridge. Check that water flows across the join, foam stays along the outside and removing the bridge uncovers water. Place a fire beside a planted garden. Toggle **L** and verify that the plots continue to ripen. Break a wall, fir and cabin during a loopback session. Compare the original sprite and fragment frame at matching host timestamps. Check that a partial hit leaves the object intact and that a save made during a collapse contains no flying debris.
+In each camera, dig three connected tiles, start a spring and bridge the center. Check that water flows across the join, foam stays along the outside and removing the bridge uncovers water. Place a fire beside a planted garden. Toggle **L** and verify that the plots continue to ripen. Break a wall, fir and cabin during a loopback session. Compare the original sprite and fragment frame at matching host timestamps. Check that a partial hit leaves the object intact and that a save made during a collapse contains no flying debris.
 
 ## Wildlife and fieldwork
 
@@ -225,7 +231,7 @@ In the live game press **M**, choose a row, cycle through three camps, zoom, ret
 | Wardrobe | Press P, cycle each row, use R, shuffle, save and recall F1, then press F10. | Skin, colors and pack match in every angle. The exported transparent PNG measures 120 × 320. The job is unchanged. |
 | Armory | Craft weapons, search by two terms, compare the selected gun, equip and scrap a spare. | Filtered rows match both terms. The old gun is stored and only one selected copy is scrapped. |
 | Economy | Harvest a tree and a rock using tools. Place a bed, sow corn and collect it. | Direct yield is five wood and five stone. The bed halves the 25-second timer and harvesting returns seeds. |
-| Terrain | Dig a pond, place a bridge, remove it and fill the pond. Build and toggle a gate. | Collision changes in that order. The gate cannot close on an occupant. |
+| Terrain | Dig a channel, tap it to start a spring, bridge it, remove the bridge and fill the channel. Build and toggle a gate. | Collision changes in that order. The gate cannot close on an occupant. |
 | Repair | Break a fuse with the tool and destroy the tower. Clear its footprint and use E nearby. | Tower and lost fuse can be repaired. The three-fuse route remains completable. |
 | Rescue | Collect three fuses, start the radio, wait outside the ring and return after zero. | Timer reaching zero alone does not end the run. Entering the ring triggers Extracted. |
 | Defeat | Let all survivors fall. Start another run. | Signal Lost appears. Restart clears the previous state. |

@@ -9,6 +9,7 @@ extends RefCounted
 # A world with a squad is written as version 3, so older games report a newer file
 # and leave it alone. Solo runs stay on version 2.
 # Version 1 files hold the same Array through FileAccess.store_var().
+const Water=preload("res://scripts/water.gd")
 const Forest=preload("res://scripts/forest.gd")
 const MAGIC=0x44594b53
 const VERSION=3
@@ -52,6 +53,7 @@ static func valid(data):
 		if not fits(data[i],TYPES[i]): return false
 	var s=data[1]
 	if not matches(s,STATE) or s.broken.size()!=Forest.N*Forest.N: return false
+	if s.has("water") and not Water.valid(s.water): return false
 	if s.players.size()!=1 or not s.players.get(1) is Dictionary: return false
 	if not valid_hero(s.players[1],data[7],data[8]): return false
 	if data.size()==SQUAD: return true

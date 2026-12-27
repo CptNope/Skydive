@@ -11,6 +11,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 | Survival | Seeded districts, six cabins, rescue, campfire waves and Cinderhorn | One district. Two ways out, by [radio](docs/PLAYING.md#your-first-goals) or [truck](docs/PLAYING.md#escape-by-truck) |
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
+| Water | Dig channels, feed springs, dam rivers, operate sluices and irrigate crops | Tile-based depth and current. Water does not transport loose items |
 | World | NPC supply runs, workshops, fort upgrades, wildlife, changing weather, time and spatial sound | No continuing simulation after closing the game |
 | Co-op | Rejoin as the same survivor, online rooms, LAN and loopback for a host and up to three guests, shared objectives and revives | The world lives in the host's game and only the host can save it |
 | Persistence | Three named slots for solo runs and co-op worlds, autosave, verified writes and automatic backup recovery | Saves stay on the host's computer or browser |

@@ -128,7 +128,7 @@ func update(r,dt):
 				s.life.erase(id)
 				continue
 		var dir=Vector2.ZERO
-		var speed=[32,22,37,34,30,0][k]
+		var speed=[32,22,37,34,30,0][k]*r.Water.pace(s,r.map.cell(a.pos))
 		if k<3:
 			a.running=false
 			speed*=1.+.005*r.Salvage.perk(a,4)
@@ -190,7 +190,7 @@ func update(r,dt):
 				dir=-dir
 				a.gait=3
 				if best<18 and group=="player": r.hurt(target,8)
-			speed=78
+			speed=78*r.Water.pace(s,r.map.cell(a.pos))
 		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
 			if b.has("hunt"): Scavenge.stop(a,b)
 			if b.has("job"): Settlement.cancel(a,b)

@@ -173,7 +173,7 @@ static func jobs(g,p):
 		for i in rows.size(): text(g,16,y+4+i*19,rows[i],g.IVORY)
 		y+=rows.size()*19+8
 
-static func build(g,p):
+static func build(g,p,hint=""):
 	var tool=Forest.TOOLS[g.tool_index]
 	var touch=g.pads.device==2
 	g.box(0,288,640,72,g.DARK)
@@ -187,6 +187,6 @@ static func build(g,p):
 		text(g,x,294,words,g.MINT if p.bag[cost[1]]>=tool[cost[2]] else g.RED)
 		x-=24
 	if touch: return
-	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","%s OPENS AND CLOSES"%("A" if g.pads.device else short(g.prefs.label_of(KEY_E))),"LAY A WOOD FLOOR","HEAL AND DEFEND HERE","GROW CROPS TWICE AS FAST","BLOCK MOVEMENT WITH WATER","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A POND","SPAN WATER WITH PLANKS"]
-	text(g,8,316,p.msg.left(52) if p.notice>0 else notes[g.tool_index],g.GOLD if p.notice>0 else g.IVORY)
+	var notes=["BARRICADE A ROUTE","FORTIFY A WALL","%s OPENS AND CLOSES"%("A" if g.pads.device else short(g.prefs.label_of(KEY_E))),"LAY A WOOD FLOOR","HEAL AND DEFEND HERE","GROW CROPS TWICE AS FAST","DIG A CHANNEL","BUILD A RAISED BARRIER","LEVEL A BANK OR FILL A CHANNEL","BRIDGE A CHANNEL"]
+	text(g,8,316,p.msg.left(52) if p.notice>0 else (hint if hint!="" else notes[g.tool_index]),g.GOLD if p.notice>0 else g.IVORY)
 	text(g,8,338,"LB RB SELECT  RT PLACE  LT REMOVE  B EXIT" if g.pads.device else "WHEEL SELECT  LEFT PLACE  RIGHT REMOVE  %s EXIT"%short(g.prefs.label_of(KEY_B)),g.DIM)
