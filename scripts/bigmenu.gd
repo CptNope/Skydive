@@ -196,11 +196,11 @@ static func help(g):
 static func settings(g):
 	sheet(g,"SETTINGS")
 	for i in Settings.ROWS.size():
-		var y=38+i*36
-		var on=button(g,8,y,624,35,Settings.row(i,g.pads.device))
+		var y=36+i*29
+		var on=button(g,8,y,624,29,Settings.row(i,g.pads.device))
 		var value=g.prefs.value(i)
 		if i==6: value=g.prefs.layout_name(g.pads.device)
-		text(g,622-value.length()*12,y+9,value,g.DARK if on else g.MINT)
+		text(g,622-value.length()*12,y+6,value,g.DARK if on else g.MINT)
 	button(g,8,298,170,50,"BACK")
 	lines(g,192,298,g.status if g.status!="" else Settings.about(g.selected,g.pads.device),36,g.RED if g.status!="" else g.DIM)
 

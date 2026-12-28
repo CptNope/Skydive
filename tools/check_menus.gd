@@ -93,7 +93,7 @@ func titles(who):
 	g.records.days.clear()
 	await boards(who)
 	g.page("settings")
-	for i in 8:
+	for i in g.prefs.ROWS.size()+1:
 		g.selected=i
 		await draw()
 		inspect("settings row %d, %s"%[i,who])

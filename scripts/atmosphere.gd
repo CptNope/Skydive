@@ -64,7 +64,7 @@ func shower(d,w,pan):
 	var freeze=w.snow>w.rain
 	# Vary velocity by depth. Changing gusts curve each fall, instead of
 	# multiplying absolute time by the instantaneous wind speed.
-	for j in int(power*(385 if freeze else 329)):
+	for j in int(power*(385 if freeze else 329)*[1.,.6,.32][d.rendering.level]):
 		var z=(j*73%101)*.01
 		var gust=sin(t*1.6+j*.9)*7.+sin(t*.66)*13.
 		var dx=(.39+z)*facing*signf(w.wind)*(t*(23. if freeze else 81.)+gust)

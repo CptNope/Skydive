@@ -59,7 +59,9 @@ func _ready():
 	player_token=read_token()
 	add_child(board)
 	board.setup(self)
-	if web: read_page()
+	if web:
+		read_page()
+		portable=portable or bool(JavaScriptBridge.eval("matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0",true))
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
 			roll_seed = int(arg.trim_prefix("--seed="))
@@ -941,8 +943,8 @@ func pick_setting(i,step=1):
 			else: prefs.reset_buttons()
 			prefs.store()
 		return
-	if i<6: prefs.change(self,i,step)
-	elif i==7: back()
+	if i==prefs.ROWS.size(): back()
+	elif i!=6: prefs.change(self,i,step)
 	elif pads.device==2: status="NEEDS A KEYBOARD OR CONTROLLER"
 	else: page("pads" if pads.device==1 else "keys")
 
@@ -970,7 +972,7 @@ func settings_input(event):
 			KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D:
 				var step=1 if event.keycode in [KEY_RIGHT,KEY_D] else -1
 				if screen in ["keys","pads"]: selected=clampi(selected+(9 if screen=="keys" else 7)*step,0,count-1)
-				elif selected<6: prefs.change(self,selected,step)
+				elif selected<prefs.ROWS.size() and selected!=6: prefs.change(self,selected,step)
 			KEY_ENTER,KEY_KP_ENTER:
 				if not event.echo: pick_setting(selected)
 		return
@@ -981,7 +983,7 @@ func settings_input(event):
 		if event is InputEventMouseButton and event.pressed:
 			binding=-1
 			if event.button_index==MOUSE_BUTTON_LEFT: pick_setting(i)
-			elif event.button_index==MOUSE_BUTTON_RIGHT and screen=="settings" and i<6: prefs.change(self,i,-1)
+			elif event.button_index==MOUSE_BUTTON_RIGHT and screen=="settings" and i<prefs.ROWS.size() and i!=6: prefs.change(self,i,-1)
 		return
 
 func loot_input(event):
@@ -1378,7 +1380,10 @@ func _input(event):
 					choose(i)
 				break
 
+var portable=OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
 func _process(dt):
+	rendering.tick(prefs.quality,portable or (web and pads.device==2),screen=="play")
 	elapsed += dt
 	finish_time=clampf(elapsed-ended_at,0.,1.1) if screen=="end" else 0.
 	mixer.update(self,dt)

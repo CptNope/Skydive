@@ -16,6 +16,9 @@ const CORE=2
 const FLASH=3
 const IMPACT=4
 const PORCH=5
+var quality=0
+var density=RES
+var light_limit=CAP
 var board=ColorRect.new()
 var shapes=Node2D.new()
 var mask=Image.create(F.N,F.N,false,Image.FORMAT_R8)
@@ -152,9 +155,9 @@ func offer(pos,radius,h,color,power,kind,priority):
 	var score=priority+maxf(0.,1.-distance*.07)+power*.12-.19*distance
 	var i=sources.size()
 	while i>0 and sources[i-1][0]<score: i-=1
-	if i>=CAP: return
+	if i>=light_limit: return
 	sources.insert(i,[score,pos,radius,h,color,power,kind])
-	if sources.size()>CAP: sources.pop_back()
+	if sources.size()>light_limit: sources.pop_back()
 
 func fixed_lights():
 	for c in hearths:
@@ -213,12 +216,21 @@ func refresh(g):
 		steps.clear()
 		prints.clear()
 	var was_on=enabled
+	if quality!=g.rendering.level:
+		quality=g.rendering.level
+		density=[RES,8,5][quality]
+		light_limit=[CAP,8,5][quality]
+		size=Vector2i.ONE*F.N*density
+		board.size=Vector2(size)
+		prints.clear()
+		last_sample=-1
+		was_on=true
 	weather(s,g.fx.effects)
 	render_target_update_mode=SubViewport.UPDATE_ALWAYS if enabled else (SubViewport.UPDATE_ONCE if was_on else SubViewport.UPDATE_DISABLED)
 	if not enabled and not was_on: return
 	# A 30 Hz map keeps flames responsive without running the projection
 	# at menu/display refresh rates. Never skip a new shot or a rebuild.
-	var sample_id=floori(s.time*30.)
+	var sample_id=floori(s.time*[30.,20.,12.][quality])
 	if enabled and was_on and sample_id==last_sample and g.map==loaded and generation==g.map.revision and structure==g.map.build_rev and s.shots.is_empty() and last_count==0 and focus.distance_to((g.camera+Vector2(320,177))/32.)<.25:
 		render_target_update_mode=SubViewport.UPDATE_DISABLED
 		return
@@ -250,7 +262,7 @@ func refresh(g):
 			lamps[i]=Vector4(e[1].x,e[1].y,e[2],e[3])
 			var col=e[4]*e[5]
 			colors[i]=Vector4(col.r,col.g,col.b,e[6])
-		if DisplayServer.get_name()!="headless": casters(g)
+		if DisplayServer.get_name()!="headless" and quality==0: casters(g)
 	var mat=board.material
 	mat.set_shader_parameter("focus",focus)
 	mat.set_shader_parameter("daylight",Vector3(ambient.r,ambient.g,ambient.b))
@@ -337,7 +349,7 @@ func tracks(g):
 		var forward=stride.normalized()
 		var point=pos+forward.orthogonal()*foot[1]*3.6
 		foot[1]*=-1.
-		prints.append([clock,point*(RES/32.),forward])
+		prints.append([clock,point*(density/32.),forward])
 		if prints.size()>160: prints.pop_front()
 
 func draw_shadows():
@@ -349,8 +361,8 @@ func draw_shadows():
 	for s in silhouettes:
 		var axis=s[5]
 		var across=Vector2(-axis.y,axis.x).normalized()*s[3]
-		var scale_factor=RES*s[4]/128.
-		shapes.draw_set_transform_matrix(Transform2D(across*scale_factor,-axis*scale_factor,s[0]*RES))
+		var scale_factor=density*s[4]/128.
+		shapes.draw_set_transform_matrix(Transform2D(across*scale_factor,-axis*scale_factor,s[0]*density))
 		shapes.draw_texture(s[1],-s[2],Color(.018,.025,.054,s[6]))
 	shapes.draw_set_transform_matrix(Transform2D.IDENTITY)
 

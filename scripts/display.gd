@@ -22,6 +22,7 @@ const RED = Color("ff6d58")
 const PALETTE = [GOLD,Color("69e3e0"),Color("c698ff"),Color("f6ed73")]
 const PANEL = Color("111421ef")
 var elapsed = 0.0
+var rendering=preload("res://scripts/performance_mode.gd").new()
 var web = OS.has_feature("web")
 var room_code = ""
 var host_saved = false
@@ -775,9 +776,9 @@ func settings_page():
 	label(130,34,{"settings":"SETTINGS","keys":"CHANGE KEYS","pads":"CHANGE BUTTONS"}[screen],GOLD,2)
 	if screen=="settings":
 		for i in Settings.ROWS.size():
-			var y=60+i*30
+			var y=57+i*24
 			var on=selected==i
-			book_row(130,y,380,Settings.row(i,pads.device),IVORY,26)
+			book_row(130,y,380,Settings.row(i,pads.device),IVORY,23)
 			var text=prefs.value(i)
 			if i==6: text=prefs.layout_name(pads.device)
 			label(498-6*text.length(),y+9,text,DARK if on else MINT)
@@ -1060,7 +1061,7 @@ func _draw():
 			draw_texture_rect(art.sky,Rect2(0,0,640,165),false,lighting.sky)
 			if lighting.night>.02: lighting.night_sky(self)
 			fx.atmosphere.horizon(self)
-			draw_texture(world3d.get_texture(),Vector2.ZERO)
+			draw_texture_rect(world3d.get_texture(),Rect2(0,0,640,360),false)
 			if view_mode==2: first_person_gun()
 		else:
 			var mag=overhead_scale()
@@ -1089,6 +1090,10 @@ func _draw():
 		elif screen in ["settings","keys","pads"]: settings_page()
 		elif screen=="end": ending()
 		elif screen!="play": overlay()
+	if screen=="play" and prefs.show_fps:
+		var caption="%d FPS  %s"%[rendering.fps,rendering.NAMES[rendering.level+1]]
+		box(9,102,caption.length()*6+12,15,DARK)
+		label(15,106,caption,MINT if rendering.fps>=45 else GOLD)
 	if screen=="play" and helm_open:
 		boatyard(state.players[local_id])
 		return

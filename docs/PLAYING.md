@@ -146,6 +146,8 @@ L3 and R3 are the sticks, pressed in. The Menu button, menus and building always
 
 Open the game in the browser and hold the device sideways. Everything works by touch, including online rooms.
 
+On a high-density phone, the web build renders at the browser's layout size. The HUD and first-person weapon keep their normal pixel grid even when the world behind them runs at lower resolution. If turning feels choppy, open **Pause → Settings**, set **Graphics** to **Fast** and try the same turn. For a further reduction, turn off **Screen effects**.
+
 ![Two thumbs on a phone: the left one moves, the right one aims and fires](images/touch.png)
 
 | Touch | During play |
@@ -171,6 +173,9 @@ Open **Settings** from the title screen or the pause menu. Changes apply at once
 - **Screen effects.** Press **L** to turn off weather, glow, dark nights, wind animation, water surface animation, flame flicker and flying debris. Water still flows and crops still grow. This choice only affects your own view.
 - **Aiming help.** Turn off the help that a controller or touch screen gets.
 - **Large text.** Doubles the size of every menu, the [field kit](#large-field-kit) and [the screen while you play](#large-text-while-you-play). On by default on phones and tablets.
+- **Graphics.** Auto starts in Fast on phones and High on desktop. It lowers detail after two slow seconds and raises detail after ten smooth seconds, up to Balanced on mobile. Pick a fixed mode to override it. High keeps full detail. Balanced reduces distant scenery, weather particles and shadow detail. Fast further reduces the 3D resolution and the number of lights. All modes keep the same game rules, simulation speed and controls.
+- **Show FPS.** Displays the measured frames per second and the active graphics mode while playing. For a useful comparison, walk and turn in the same area in each mode.
+
 - **Change keys.** Pick an action, then press its new key. If another action was using that key, the two swap. Prompts show your own keys. Esc, Enter, the number row and F1–F12 cannot be changed, and menus keep their usual keys. With a controller, this row opens [its own list](#change-buttons).
 
 ### Large text while you play

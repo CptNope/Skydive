@@ -29,6 +29,8 @@ var flames={}
 var standards={}
 var ponds=[]
 var surface_step=-1
+var water_direction=Vector2.ZERO
+var water_view=-1
 var surface_cell=Vector2i(-1,-1)
 var last_flow=-1
 var tufts=[]
@@ -41,6 +43,36 @@ var shadow_tex
 var view=1
 var heading=Vector2.UP
 var focus=Vector2.ZERO
+var quality=0
+var decor={}
+var footprints={}
+var rubble={}
+var palette_tick=-1
+var visible_cells=[]
+var scene_keys={}
+
+# All markers and touch targets live in 640x360 HUD space.
+func screen_point(at):
+	return cam.unproject_position(at)*(640./size.x)
+
+# Conservative horizontal frustum with padding for billboard edges and
+# the third-person boom. Skip work before constructing textures and meshes.
+func in_view(delta,pad=42.):
+	if view==1: return absf(delta.x-delta.y)<580.+pad and absf(delta.x+delta.y)<494.+pad
+	var forward=heading.dot(delta)
+	if view==3: forward+=96.
+	return forward>=-pad and absf(heading.cross(delta))<forward*1.31+pad
+
+func clear_scenery():
+	clear_node(static_root)
+	points.clear()
+	trees.clear()
+	cabins.clear()
+	decor.clear()
+	footprints.clear()
+	rubble.clear()
+	scene_keys.clear()
+	tuft_cell=Vector2i(-100,-100)
 
 func setup(textures):
 	art=textures
@@ -132,18 +164,27 @@ func bake_ground(map):
 		cube(terrain,Vector3(F.N*0.5+v.x*25,-0.72,F.N*0.5+v.y*25),Vector3(1 if i%2==0 else 51,1.5,51 if i%2==0 else 1),"272638")
 
 func scenery(map):
-	clear_node(static_root)
-	points.clear()
-	trees.clear()
-	tuft_cell=Vector2i(-100,-100)
-	cabins.clear()
+	# Harvesting one tree used to recreate the entire district.
+	for c in scene_keys.keys():
+		if map.objects.get(c)==scene_keys[c]: continue
+		decor[c].queue_free()
+		decor.erase(c)
+		if footprints.has(c): footprints[c].queue_free()
+		footprints.erase(c)
+		points.erase(c)
+		cabins.erase(c)
+		trees.erase(c)
+		scene_keys.erase(c)
 	for c in map.objects:
+		if scene_keys.has(c): continue
+		scene_keys[c]=map.objects[c]
 		var pos=point(map.pos(c))
 		var key=map.objects[c]
 		if key=="hut":
 			var frame=Node3D.new()
 			static_root.add_child(frame)
 			cabins[c]=frame
+			decor[c]=frame
 			valley.lodge(self,frame,pos-Vector3(0,0,.5))
 			continue
 		var sp=billboard(static_root)
@@ -155,9 +196,15 @@ func scenery(map):
 			sp.texture=valley.tree(key,c)
 		sp.position=pos+Vector3.UP*(sp.texture.get_height()/256.-.058)
 		points[c]=sp
-		plane(static_root,pos+Vector3.UP*0.012,Vector2(1.32,0.85),shadow_tex,true)
+		decor[c]=sp
+		footprints[c]=plane(static_root,pos+Vector3.UP*0.012,Vector2(1.32,0.85),shadow_tex,true)
+	for c in rubble.keys():
+		if not map.scars.has(c):
+			rubble[c].queue_free()
+			rubble.erase(c)
 	for c in map.scars:
-		plane(static_root,point(map.pos(c),.01),Vector2.ONE,valley.tex("rubble"),true)
+		if rubble.has(c): continue
+		rubble[c]=plane(static_root,point(map.pos(c),.01),Vector2.ONE,valley.tex("rubble"),true)
 
 # A pickup from boxes, two cells long and facing east like the flat drawing.
 func pickup(at):
@@ -244,6 +291,7 @@ func set_view(p,mode,dir,map,close=false):
 	view=mode
 	heading=dir
 	focus=p
+	cam.far=72. if mode==1 or quality==0 else (32. if quality==1 else 25.)
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL if mode==1 else Camera3D.PROJECTION_PERSPECTIVE
 	cam.environment.fog_density=0.003 if mode==1 else 0.024
 	if mode==1:
@@ -259,10 +307,22 @@ func set_view(p,mode,dir,map,close=false):
 	for c in cabins:
 		var v=map.pos(c)-p
 		cabins[c].visible=not (mode==1 and v.dot(Vector2.ONE)>0 and v.length()<125 and absf(v.x-v.y)<87)
+	visible_cells.clear()
+	var far_sq=[5308416.,1081600.,672400.][quality]
 	for c in points:
 		var delta=map.pos(c)-p
-		var hide=mode==1 and delta.dot(Vector2.ONE)>0 and delta.length()<94 and absf(delta.x-delta.y)<44
-		points[c].visible=not hide
+		var d=delta.length_squared()
+		var show=d<far_sq and in_view(delta,100.)
+		if mode==1 and delta.dot(Vector2.ONE)>0 and d<8836. and absf(delta.x-delta.y)<44: show=false
+		var sp=points[c]
+		if show!=sp.visible:
+			sp.visible=show
+			if show:
+				sp.modulate=lighting.tint(delta+p)
+				if trees.has(c): last_wind=-1
+		var shadow=show and (quality==0 or d<(115600. if quality==1 else 40000.))
+		if footprints[c].visible!=shadow: footprints[c].visible=shadow
+		if show: visible_cells.append(c)
 
 func landscape(game,p):
 	var season=game.season
@@ -283,21 +343,23 @@ func landscape(game,p):
 				if offset!=Vector2.ZERO: tufts.append([c,k,map.pos(c)+offset])
 	for blade in tufts:
 		var c=blade[0]
-		if season.Fire.charred(s,c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or game.Water.depth(s,c)>0: continue
 		var v=blade[2]-p
-		if v.length_squared()>115600 or (view>=2 and v.dot(heading)< -100.): continue
+		if v.length_squared()>[115600,62500,28900][quality] or not in_view(v,28.): continue
+		if quality==2 and posmod(hash(c),2)==1: continue
+		if season.Fire.charred(s,c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or game.Water.depth(s,c)>0: continue
 		var distance=cam.position.distance_to(point(blade[2],.4))
 		var scale=smoothstep(.6,1.6,distance)
 		if scale<=.2: continue
-		if posmod(hash(c),5)<3:
+		if posmod(hash(c),5)<3-quality:
 			valley.brush(self,c,blade[2]+Vector2(6,2),season,scale)
 		show_sprite(season.grass(c,blade[1],true),blade[2],.14*scale,false,Color.WHITE,.25*scale)
 	if last_wind!=season.wind or last_storm!=season.storm:
 		last_wind=season.wind
 		last_storm=season.storm
-		for c in trees: points[c].texture=valley.tree(trees[c],c,season)
-		for c in points:
-			if map.objects.get(c)=="rock":
+		for c in visible_cells:
+			if trees.has(c):
+				points[c].texture=valley.tree(trees[c],c,season)
+			elif map.objects.get(c)=="rock":
 				points[c].texture=valley.part(season.coat("stone",c),160,128,posmod(hash(c),4))
 	for c in flames:
 		flames[c].texture=valley.fire(c,season)
@@ -318,7 +380,9 @@ func water_planes(game,cell):
 	var s=game.state
 	var season=game.season
 	var tick=floori(s.time*game.Water.HZ)
-	if surface_step==tick and surface_cell==cell and last_flow==season.flow: return
+	if surface_step==tick and surface_cell==cell and last_flow==season.flow and (quality==0 or (water_view==view and water_direction.dot(heading)>.996)): return
+	water_view=view
+	water_direction=heading
 	surface_cell=cell
 	surface_step=tick
 	last_flow=season.flow
@@ -329,6 +393,7 @@ func water_planes(game,cell):
 			for x in range(maxi(0,cell.x-19),mini(F.N,cell.x+20)):
 				var c=Vector2i(x,y)
 				if d[y*F.N+x]==0 and not s.builds.has(c): continue
+				if quality>0 and not in_view(game.map.pos(c)-focus,170.): continue
 				if not game.river.present(s,c): continue
 				if used==ponds.size(): ponds.append(plane(terrain,Vector3.ZERO,Vector2.ONE,null,true))
 				var obj=ponds[used]
@@ -348,7 +413,13 @@ func refresh(game,mode,dir):
 	var s=game.state
 	var hero=s.players[game.local_id]
 	var p=game.shown[str(game.local_id)+"players"]
+	if quality!=game.rendering.level:
+		quality=game.rendering.level
+		size=game.rendering.SIZES[quality]
+		surface_step=-1
+		palette_tick=-1
 	if current_map!=map:
+		clear_scenery()
 		parked=null
 		clear_node(vehicle)
 		current_map=map
@@ -372,12 +443,15 @@ func refresh(game,mode,dir):
 	var mist=lighting.mist.lerp(Color("d9ebff"),lighting.snow*.38)
 	cam.environment.fog_light_color=Color("d78166").lerp(Color("273555"),lighting.night).lerp(mist,maxf(lighting.haze,lighting.snow))
 	cam.environment.fog_density=(.003 if mode==1 else .024)*(1.+lighting.rain*.7)+depth*(.008 if mode==1 else .143)
-	for c in points:
-		var at=map.pos(c)
-		points[c].modulate=lighting.tint(at) if at.distance_squared_to(p)<225000 else lighting.ambient
-	for c in standards: standards[c].modulate=lighting.tint(map.pos(c))
-	for key in materials:
-		materials[key].albedo_color=Color(key)*lighting.ambient
+	var tick=floori(s.time*[60.,20.,12.][quality])
+	if tick!=palette_tick or not s.shots.is_empty() or lighting.flash>.01:
+		palette_tick=tick
+		for c in visible_cells:
+			var at=map.pos(c)
+			points[c].modulate=lighting.tint(at) if at.distance_squared_to(p)<225000 else lighting.ambient
+		for c in standards: standards[c].modulate=lighting.tint(map.pos(c))
+		for key in materials:
+			materials[key].albedo_color=Color(key)*lighting.ambient
 	index=0
 	shade_count=0
 	landscape(game,p)
@@ -387,7 +461,7 @@ func refresh(game,mode,dir):
 		if pos.distance_to(p)<530: torch(pos,1.1,c.x)
 	for c in s.loot:
 		var at=map.pos(c)
-		if at.distance_to(p)>650: continue
+		if at.distance_squared_to(p)>422500. or not in_view(at-p): continue
 		shade(at)
 		supply(at,s.loot[c],game.elapsed)
 
@@ -413,7 +487,7 @@ func refresh(game,mode,dir):
 		if not s.drops.has(id): continue
 		var bag=s.drops[id]
 		var at=bag[0]
-		if at.distance_to(p)>650: continue
+		if at.distance_squared_to(p)>422500. or not in_view(at-p): continue
 		shade(at)
 		var tier=Salvage.highest(bag[2])
 		show_sprite(valley.item(10+tier),at,.34,false,Color.WHITE,.25)
@@ -442,7 +516,7 @@ func refresh(game,mode,dir):
 			elif game.Helm.aboard(a): pos=a.pos-across*4.
 			elif a.has("aboard"): pos=s.camps[a.aboard].craft.pos+across*10.
 			elif a.has("sailor") and a.flood!="TO SHORE": pos=s.camps[a.kind].craft.pos-across*8.
-			if pos.distance_to(p)>650: continue
+			if pos.distance_squared_to(p)>422500. or not in_view(pos-p,90.): continue
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
 			shade(pos)
 			if group=="life" and a.kind==5:
@@ -480,8 +554,8 @@ func moving_actor(game,a,group,id,pos,mode,dir,color):
 	# and all actors within the visible district use the same pixel density.
 	var at=point(pos,.48)
 	if cam.is_position_behind(at): return
-	if not Rect2(-96,-100,832,560).has_point(cam.unproject_position(at)): return
-	var close_up=mode==1 or pos.distance_squared_to(focus)<=256.*256.
+	if not Rect2(-96,-100,832,560).has_point(screen_point(at)): return
+	var close_up=(mode==1 and quality==0) or pos.distance_squared_to(focus)<=[65536.,36864.,16384.][quality]
 	var texture=game.motion.texture(a,group,angle,f,close_up)
 	var factor=1.62 if a.has("boss") else (1.3 if group=="mobs" and a.kind==2 else 1.)
 	var pivot=game.Wildlife.PIVOT if group=="life" and a.kind in [3,4] else game.Poses.PIVOT

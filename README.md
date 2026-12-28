@@ -16,6 +16,8 @@ The [daily challenge](docs/PLAYING.md#daily-challenge) gives everyone the same d
 
 **[Get Skydive for Windows, Linux or macOS on itch.io](https://cptnope.itch.io/skydive)**. Unzip it and run it. Nothing to install. The downloads are not signed, so [Windows and macOS ask you to confirm the first time](docs/SETUP.md#download-and-play). Play with friends in the browser version through the same room codes.
 
+**Playing on a phone?** Hold it sideways. In **Settings**, leave **Graphics** on **Auto** or pick **Fast** for a steadier first-person view. Turn on **Show FPS** to see the active mode. [Touch controls and performance](docs/PLAYING.md#phones-and-tablets)
+
 ## Play from source
 
 1. [Get the source ZIP](https://github.com/CptNope/Skydive/archive/refs/heads/main.zip) and extract it, or clone [CptNope/Skydive](https://github.com/CptNope/Skydive).

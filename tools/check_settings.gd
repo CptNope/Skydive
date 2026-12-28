@@ -73,7 +73,7 @@ func screens():
 	g.choose(g.title_items().find("SETTINGS"))
 	check(g.screen=="settings","Settings from the title")
 	await draw()
-	check(g.buttons.size()==8,"%d rows"%g.buttons.size())
+	check(g.buttons.size()==Settings.ROWS.size()+1,"%d rows"%g.buttons.size())
 	press(KEY_RIGHT)
 	check(g.prefs.effects==4 and g.mixer.effects==4,"Volume up")
 	press(KEY_LEFT)
@@ -84,6 +84,13 @@ func screens():
 	for row in [[2,func():return g.mixer.muted],[3,func():return not g.fx.effects],[4,func():return not g.pads.assist],[5,func():return g.prefs.large]]:
 		click(g.buttons[row[0]].get_center())
 		check(row[1].call(),Settings.ROWS[row[0]]+" did not change")
+	click(g.buttons[7].get_center())
+	click(g.buttons[8].get_center())
+	var saved=Settings.new()
+	check(saved.quality==1 and saved.show_fps,"Graphics preferences not saved")
+	click(g.buttons[7].get_center(),MOUSE_BUTTON_RIGHT)
+	click(g.buttons[8].get_center())
+	check(g.prefs.quality==0 and not g.prefs.show_fps,"Restore auto mode")
 	press(KEY_ESCAPE)
 	check(g.screen=="menu" and g.title_items()[g.selected]=="SETTINGS","Back to the title")
 	# From a run, and back to the same place.

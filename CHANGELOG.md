@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Mobile web performance
+
+- Kept the browser canvas at layout resolution on high-density displays.
+- Added Auto, High, Balanced and Fast graphics modes and an optional frame counter. Reduced the cost of lighting, scenery, weather and animated gear.
+- Kept first-person sights and prompts aligned when the 3D resolution changes. Harvesting a tree now updates its own scenery without rebuilding the forest.
+
 ## Deck fights and shipwrecks
 
 - Added separate raft and skiff durability, leaks, water weight, deck fires, rain cooling and sinking.

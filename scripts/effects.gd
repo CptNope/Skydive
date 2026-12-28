@@ -84,7 +84,7 @@ func project(d,at,h=0.0):
 	var world=d.world3d
 	var q=world.point(at,h)
 	if world.cam.is_position_behind(q): return FAR
-	var pos=world.cam.unproject_position(q)
+	var pos=world.screen_point(q)
 	if not pos.is_finite() or pos.length()>2600: return FAR
 	return pos.round()
 

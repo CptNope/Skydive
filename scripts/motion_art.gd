@@ -62,8 +62,12 @@ func stamp(im,center,pivot,degrees=0):
 	var turn=deg_to_rad(degrees)
 	var d=Vector2(cos(turn),sin(turn))
 	var q=Vector2(-d.y,d.x)
+	# Helmets and guns occupy a fraction of a cell. Bound the rotated
+	# ink before the per-pixel loop, especially for uncached web frames.
+	var ink=im.get_used_rect()
+	if not ink.has_area(): return
 	var bounds=Rect2(Vector2(at),Vector2.ZERO)
-	for pt in [Vector2i.ZERO,Vector2i(im.get_width(),0),im.get_size(),Vector2i(0,im.get_height())]:
+	for pt in [ink.position,Vector2i(ink.end.x,ink.position.y),ink.end,Vector2i(ink.position.x,ink.end.y)]:
 		var v=pt-pivot
 		bounds=bounds.expand(Vector2(at)+d*v.x+q*v.y)
 	var crop=Rect2i(bounds.grow(1)).intersection(Rect2i(Vector2i.ZERO,canvas.get_size()))
@@ -72,7 +76,7 @@ func stamp(im,center,pivot,degrees=0):
 			var u=Vector2(x-at.x+.5,y-at.y+.5)
 			var sx=floori(u.dot(d))+pivot.x
 			var sy=floori(u.dot(q))+pivot.y
-			if sx>=0 and sy>=0 and sx<im.get_width() and sy<im.get_height():
+			if ink.has_point(Vector2i(sx,sy)):
 				var color=im.get_pixel(sx,sy)
 				if color.a>.5: canvas.set_pixel(x,y,color)
 

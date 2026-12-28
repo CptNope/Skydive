@@ -4,6 +4,14 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Mobile performance
+
+After import, run `godot --headless --path . --script res://tools/check_performance.gd`. It checks Auto transitions, manual overrides, scene and light map sizes, first-person aim and incremental tree removal.
+
+Serve an extracted web ZIP on loopback. Compare the same seed in landscape at 800 × 400 CSS pixels with device pixel ratio 2.5. The canvas should be 800 × 400. Start solo, tap VIEW twice, then walk and turn simultaneously. Compare median and 95th percentile frame times after startup. Test on hardware as well since software WebGL timing does not predict phone FPS.
+
+Turn on **Show FPS**. Cycle through Graphics and check aim, markers, water and touch targets. The 3D world uses 640 × 360, 512 × 288 and 384 × 216 for High, Balanced and Fast. The light maps use 784, 392 and 245 pixels per side. Auto steps down after two one-second samples below 44 FPS and recovers after ten at 57 FPS or more. Confirm that pausing does not count as a slow sample and settings persist on reload.
+
 ## Shipwreck checks
 
 Run `godot --headless --path . --script res://tools/check_wreck.gd` after import. The [wreck suite](../tools/check_wreck.gd) exercises dry and rainy fires, lightning, leaks, repair costs, cooldowns, passenger release, recovery of an intact gear bag, mutual consent, repelling a boarder, disconnection, crew repairs, rival interceptions, a captured tow sinking again and rejection of duplicate wreck loot.

@@ -1,6 +1,7 @@
 extends RefCounted
 # Each player's own choices, kept beside their saves and never sent to anyone.
 const Vault=preload("res://scripts/vault.gd")
+const PerformanceMode=preload("res://scripts/performance_mode.gd")
 const Controls=preload("res://scripts/controls.gd")
 # The key each action was written for. Rebinding maps another key onto it.
 const ACTIONS=[["MOVE UP",KEY_W],["MOVE LEFT",KEY_A],["MOVE DOWN",KEY_S],["MOVE RIGHT",KEY_D],["SPRINT",KEY_SHIFT],["USE AND LOOT",KEY_E],
@@ -9,9 +10,9 @@ const ACTIONS=[["MOVE UP",KEY_W],["MOVE LEFT",KEY_A],["MOVE DOWN",KEY_S],["MOVE 
 # The same for a controller. Triggers and buttons can trade places.
 const PADS=[["FIRE",Controls.RT],["MELEE",Controls.LT],["USE AND LOOT",JOY_BUTTON_A],["DODGE",JOY_BUTTON_B],["RELOAD",JOY_BUTTON_X],["SKILL",JOY_BUTTON_Y],["MEDKIT",JOY_BUTTON_LEFT_SHOULDER],
 	["HARVEST",JOY_BUTTON_RIGHT_SHOULDER],["SPRINT",JOY_BUTTON_LEFT_STICK],["START DEFENSE",JOY_BUTTON_DPAD_UP],["LOOK IN A BAG",JOY_BUTTON_DPAD_DOWN],["CAMERA",JOY_BUTTON_DPAD_LEFT],["BUILD",JOY_BUTTON_DPAD_RIGHT],["FIELD KIT",JOY_BUTTON_BACK]]
-const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE TEXT","CHANGE KEYS"]
+const ROWS=["EFFECTS VOLUME","AMBIENCE VOLUME","SOUND","SCREEN EFFECTS","AIMING HELP","LARGE TEXT","CHANGE KEYS","GRAPHICS","SHOW FPS"]
 const ABOUT=["GUNS, ZOMBIES AND FOOTSTEPS","BIRDS, WIND, RAIN AND FIRE","TURN EVERYTHING OFF AT ONCE","WEATHER, GLOW AND DARK NIGHTS","BENDS SHOTS TOWARD ENEMIES ON A CONTROLLER OR TOUCH SCREEN",
-	"BIGGER MENUS, PROMPTS, WARNINGS AND FIELD KIT","CHOOSE A KEY FOR EVERY ACTION"]
+	"BIGGER MENUS, PROMPTS, WARNINGS AND FIELD KIT","CHOOSE A KEY FOR EVERY ACTION","AUTO ADAPTS TO FRAME RATE. FAST REDUCES 3D DETAIL.","SHOW FRAME RATE AND ACTIVE GRAPHICS MODE"]
 # These keep their meaning in menus and building.
 const FIXED=[KEY_ESCAPE,KEY_ENTER,KEY_KP_ENTER,KEY_META,KEY_ALT,KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,
 	KEY_F1,KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_F6,KEY_F7,KEY_F8,KEY_F9,KEY_F10,KEY_F11,KEY_F12]
@@ -23,6 +24,8 @@ var muted=false
 var scenery=true
 var assist=true
 var large=false
+var quality=0
+var show_fps=false
 var full=false
 var binds={}
 var buttons={}
@@ -34,10 +37,12 @@ func _init():
 	large=["web_android","web_ios","mobile"].any(func(k):return OS.has_feature(k))
 	var config=ConfigFile.new()
 	if config.load(Vault.root+"settings.cfg")!=OK: return
+	var saved=config.get_value("play","quality",0)
+	if saved is int and saved in range(4): quality=saved
 	for k in ["effects","ambience"]:
 		var v=config.get_value("play",k,3)
 		if v is int and v>=0 and v<=4: set(k,v)
-	for k in ["muted","scenery","assist","large","full"]:
+	for k in ["muted","scenery","assist","large","full","show_fps"]:
 		var v=config.get_value("play",k,get(k))
 		if v is bool: set(k,v)
 	binds=layout(config.get_value("play","keys",{}),binds,func(k):return not k in FIXED and name_of(k)!="")
@@ -56,8 +61,9 @@ static func layout(saved,standard,allowed):
 
 func store():
 	var config=ConfigFile.new()
-	for k in ["effects","ambience","muted","scenery","assist","large","full"]: config.set_value("play",k,get(k))
+	for k in ["effects","ambience","muted","scenery","assist","large","full","show_fps"]: config.set_value("play",k,get(k))
 	config.set_value("play","keys",binds)
+	config.set_value("play","quality",quality)
 	config.set_value("play","buttons",buttons)
 	return config.save(Vault.root+"settings.cfg")==OK
 
@@ -93,6 +99,8 @@ func value(row):
 		3: return "ON" if scenery else "OFF"
 		4: return "ON" if assist else "OFF"
 		5: return "ON" if large else "OFF"
+		7: return PerformanceMode.NAMES[quality]
+		8: return "ON" if show_fps else "OFF"
 	return ""
 
 # The last row opens the list for whatever is being used. Fingers have none.
@@ -115,6 +123,8 @@ func change(g,row,step):
 		3: scenery=not scenery
 		4: assist=not assist
 		5: large=not large
+		7: quality=posmod(quality+step,4)
+		8: show_fps=not show_fps
 	apply(g)
 	store()
 
