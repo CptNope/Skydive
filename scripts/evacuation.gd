@@ -53,7 +53,7 @@ static func prepare(r):
 		if a.has("aid"): pending[a.aid]=true
 	for id in s.life:
 		var a=s.life[id]
-		if a.kind>=3: continue
+		if a.kind>=3 or a.has("sailor") or a.has("waiting") or a.has("aboard"): continue
 		var camp=s.camps[a.kind]
 		if not camp.has("guard"): continue
 		var b=minds[id]
@@ -91,7 +91,7 @@ static func prepare(r):
 		var route=[]
 		for id in s.life:
 			var a=s.life[id]
-			if a.kind!=person.kind or not a.has("flood") or a.has("trapped") or a.has("aid"): continue
+			if a.has("sailor") or a.has("waiting") or a.has("aboard") or a.kind!=person.kind or not a.has("flood") or a.has("trapped") or a.has("aid"): continue
 			var dist=a.pos.distance_squared_to(person.pos)
 			if dist>=best: continue
 			var cells=path(r,s.camps[a.kind],r.map.cell(a.pos),r.map.cell(person.pos))
@@ -108,7 +108,7 @@ static func prepare(r):
 static func walk(r,a,b,camp,step,target=null):
 	var start=r.map.cell(a.pos)
 	var route=b.get("exit_path",[])
-	if route.is_empty() or not clear(r,route[0]) or (target==null and not refuge(r,camp,route.back())):
+	if route.is_empty() or (target!=null and target!=route.back()) or not clear(r,route[0]) or (target==null and not refuge(r,camp,route.back())):
 		route=path(r,camp,start,target)
 		b.exit_path=route
 	while not route.is_empty() and a.pos.distance_to(r.map.pos(route[0]))<3.: route.pop_front()
@@ -123,7 +123,7 @@ static func walk(r,a,b,camp,step,target=null):
 
 static func act(r,id,a,b,step):
 	if not a.has("flood"): return false
-	if a.has("tow") or a.flood=="STRANDED": return true
+	if a.has("sailor") or a.has("waiting") or a.has("aboard") or a.has("tow") or a.flood=="STRANDED": return true
 	var s=r.state
 	var camp=s.camps[a.kind]
 	if a.has("aid"):

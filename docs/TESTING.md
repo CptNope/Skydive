@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Rescue craft and current tests
+
+Run `godot --headless --path . --script res://tools/check_fleet.gd` after import. The [fleet checks](../tools/check_fleet.gd) use still water as a control, then test drift, a fuse, a gear bag, building impacts, blocked movement, both craft budgets, boarding, save recovery, invalid routes, declining pickup and loss of a pilot. The fixed-depth drill isolates the cargo count. A separate live spring test pushes the passenger away and floods the launch point.
+
+On loopback compare stock, pilot, passenger, craft position, crate type, bag ID and the recovered count. Check the same trip in camp watch, overhead, isometric, first person and third person.
+
 ## Dam failure and evacuation
 
 Run `godot --headless --path . --script res://tools/check_flood.gd` after import. The [flood regression](../tools/check_flood.gd) compares balanced and sustained loads, measures water volume, blocks a surge with a bank, checks construction costs and tracks actual workers through an evacuation. It saves an active wave and a rescue, removes an escort in a separate run, then tests a second breach against crew-built levees.

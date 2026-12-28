@@ -1,6 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Supply=preload("res://scripts/water_supply.gd")
+const Current=preload("res://scripts/current.gd")
 const Flood=preload("res://scripts/flood.gd")
 const Water=preload("res://scripts/water.gd")
 const Fire=preload("res://scripts/wildfire.gd")
@@ -588,6 +589,7 @@ func interact(p,dt):
 		Salvage.collect(self,state.players.find_key(p),bag,-1,state.drops[bag][2])
 
 func player_tick(p,cmd,dt):
+	if p.has("aboard"): cmd=[Vector2.ZERO,cmd[1],0]
 	if p.hp==0:
 		return
 	if p.get("recent_time",0.)>0.:
@@ -771,6 +773,7 @@ func tick(dt):
 	Supply.update(self,dt)
 	hydrology.advance(state,map,dt)
 	Flood.advance(self,dt)
+	Current.advance(self,dt)
 	Fire.advance(self,sky,dt)
 	Breaks.prune(state)
 	if state.has("falls"):

@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Flood currents and rescue craft
+
+- Moving water pushes players, faction members, wildlife, zombies, gear bags and loose supplies. A breach can destroy structures in its path. Prolonged inundation damages buildings along the bank.
+- NPCs can build and reuse rafts or boats, take passengers to shore and recover cargo. A rising river can force the pilot to change landings.
+- Camp watch follows the boat and shows supplies recovered. Hand-drawn pixel layers put the crew between the sides of the hull in all four camera views.
+- Active trips, passengers and cargo travel in saves and host snapshots.
+
 ## Flash floods and rescues
 
 - Dams and levees take pressure damage. A breach releases existing water in a directional surge. Damage bars and spray show the failure in the world.

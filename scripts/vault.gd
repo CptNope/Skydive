@@ -58,6 +58,7 @@ static func valid(data):
 	if not preload("res://scripts/water_supply.gd").valid(s): return false
 	if not preload("res://scripts/irrigation.gd").valid(s): return false
 	if not preload("res://scripts/flood.gd").valid(s): return false
+	if not preload("res://scripts/fleet.gd").valid(s): return false
 	if not Fire.valid(s): return false
 	if s.players.size()!=1 or not s.players.get(1) is Dictionary: return false
 	if not valid_hero(s.players[1],data[7],data[8]): return false

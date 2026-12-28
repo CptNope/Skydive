@@ -16,8 +16,8 @@ const SPARES=[Vector2i(-2,-2),Vector2i(2,-2),Vector2i(-2,1),Vector2i(2,1),Vector
 const COST=[Vector3i(4,0,1),Vector3i(3,0,1),Vector3i(3,0,0),Vector3i(0,3,1)]
 const RECIPES=[Vector3i(1,1,2),Vector3i(1,2,1),Vector3i(0,1,1),Vector3i(2,0,1),Vector3i(1,0,1)]
 const ORDER=[[0,1,2,3,4],[3,4,1,0,2],[0,4,1,2,3]]
-const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING","SINKING WELL","COOPERING","DIGGING CANAL","PLANTING","HARVESTING","IRRIGATING","DIGGING POND","BUILDING DAM","FITTING SLUICE","OPENING GATE","CLOSING GATE","PATCHING DAM","REBUILDING DAM","RAISING LEVEE"]
-const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4,3.,2.,1.65,1.4,1.4,.85,1.8,2.4,2.,.65,.65,1.4,2.6,2.2]
+const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING","SINKING WELL","COOPERING","DIGGING CANAL","PLANTING","HARVESTING","IRRIGATING","DIGGING POND","BUILDING DAM","FITTING SLUICE","OPENING GATE","CLOSING GATE","PATCHING DAM","REBUILDING DAM","RAISING LEVEE","LASHING RAFT","BUILDING BOAT"]
+const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4,3.,2.,1.65,1.4,1.4,.85,1.8,2.4,2.,.65,.65,1.4,2.6,2.2,1.6,2.6]
 const SIDES=[Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP]
 
 static func setup(r):
@@ -55,6 +55,8 @@ static func enough(stock,cost):
 
 static func clear_site(r,c):
 	var s=r.state
+	for town in s.camps:
+		if town.get("craft",{}).get("dock")==c: return false
 	if s.get("fires",{}).has(c) or s.builds.has(c) or s.plots.has(c) or s.loot.has(c) or r.map.blocked.has(c): return false
 	if c in s.get("truck",{}).get("cans",[]): return false
 	for bag in s.drops.values():

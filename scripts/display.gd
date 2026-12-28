@@ -5,6 +5,7 @@ var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
 var canopy=preload("res://scripts/canopy.gd").new()
 var supply_art=preload("res://scripts/supply_art.gd").new()
+var vessels=preload("res://scripts/boat_art.gd").new()
 var river=preload("res://scripts/river_art.gd").new()
 const Water=preload("res://scripts/water.gd")
 const Forest = preload("res://scripts/forest.gd")
@@ -296,7 +297,10 @@ func update_camera(dt):
 	if screen=="watch":
 		var camp=state.camps[watch_kind]
 		camera=map.pos(camp.at)-Vector2(320,177)
-		if not watch_zoom and camp.get("works",{}).has("pond"):
+		if camp.get("craft",{}).has("trip"):
+			var follow=camp.craft.pos-map.pos(camp.at)
+			camera+=(follow*(.8 if watch_zoom else .5)).round()
+		elif not watch_zoom and camp.get("works",{}).has("pond"):
 			var offset=map.pos(camp.works.pond.dam)-map.pos(camp.at)
 			camera+=Vector2(clampf(offset.x*.5,-96.,96.),clampf(offset.y*.5,-60.,48.)).round()
 
@@ -406,13 +410,16 @@ func ground():
 		items.append([burst[0]-camera,"fragments",burst])
 	for dead in state.get("falls",[]):
 		items.append([dead.pos.round()-camera,"fall",dead])
+	for camp in state.get("camps",[]):
+		var boat=camp.get("craft",{})
+		if not boat.get("built",false): continue
+		for front in [false,true]:
+			items.append([boat.pos.round()-camera+Vector2(0,8 if front else -8),"hull",boat,front])
 	for id in visible_drops:
-		if screen=="watch": break
 		if not state.drops.has(id): continue
 		var bag=state.drops[id]
 		items.append([bag[0].round()-camera,"fallen",bag,id])
 	for c in state.loot:
-		if screen=="watch": break
 		items.append([map.pos(c)-camera,"loot"+str(state.loot[c])])
 	var truck=Truck.of(state)
 	if not truck.is_empty() and screen!="watch":
@@ -421,11 +428,19 @@ func ground():
 			if c!=null: items.append([map.pos(c)-camera,"loot8"])
 	for group in ["players","mobs","life"]:
 		for id in state[group]:
-			items.append([shown[str(id)+group].round()-camera,group,state[group][id],id])
+			var actor=state[group][id]
+			var point=shown[str(id)+group].round()-camera
+			if actor.has("aboard"): point=state.camps[actor.aboard].craft.pos.round()-camera+Vector2(10,-1)
+			elif actor.has("sailor") and actor.flood!="TO SHORE": point=state.camps[actor.kind].craft.pos.round()-camera+Vector2(-8,-1)
+			items.append([point,group,actor,id])
 	items.sort_custom(func(a,b):return a[0].y<b[0].y)
 	for item in items:
 		var p = item[0]
 		var key = item[1]
+		if key=="hull":
+			var tex=vessels.texture(item[2],item[3],state.time)
+			draw_texture(tex,p-Vector2(42,28 if item[3] else 12),lighting.tint(item[2].pos))
+			continue
 		if key=="wildfire":
 			fire_art.flat(self,item[3],p-Vector2(0,6),item[2])
 			continue
@@ -922,7 +937,8 @@ func scavenging():
 					var spark=foot+Vector2.from_angle(i*TAU/5.-.9)*(9.+age*22.)-Vector2(0,age*14)
 					box(spark.x-1,spark.y,3,1,col)
 					box(spark.x,spark.y-1,1,3,col)
-		if a.has("flood"):
+		if a.has("aboard"): continue
+		if a.has("flood") and not a.has("labor"):
 			text=a.flood
 			col=RED if text=="STRANDED" else Color("79daff")
 			progress=1. if text=="SHELTERED" else .5
@@ -991,6 +1007,10 @@ func camp_view():
 		label(508,51,"EVACUATE" if alarm else ("DAM AT RISK" if not g.damage.is_empty() else "FLOOD DEFENCE"),RED if alarm else GOLD)
 		label(508,63,"LEVEES %d  SAVED %d"%[count,g.saved],IVORY)
 		label(508,75,"REPAIRS DUE %d"%g.damage.size(),IVORY)
+	if camp.get("craft",{}).get("built",false):
+		var boat=camp.craft
+		box(500,93,130,19,DARK)
+		label(508,98,("BOAT" if boat.kind else "RAFT")+"  RECOVERED %d"%boat.get("recovered",0),Color("83e3de"))
 	label(460,342,"YOUR SURVIVOR IS EXPOSED",GOLD)
 
 func _draw():
@@ -1066,7 +1086,7 @@ func creature(p,a,id):
 	var col=Color(Life.COLORS[k])
 	if k<3:
 		draw_motion(p,a,"life",id)
-		if screen=="watch" or a.has("responding"):
+		if screen=="watch" or a.has("responding") or a.has("flood"):
 			box(p.x-4,p.y+1,8,2,col)
 		else:
 			box(p.x-25,p.y-48,50,11,PANEL)

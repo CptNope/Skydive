@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Rescue on the floodplain
+
+![Two Wardens returning to shore in a rescue boat](docs/images/boat-rescue.png)
+
+A surge can carry survivors, infected, animals and loot downstream. Fast water can knock out a timber wall or tear down a cabin. Watch a camp with **M**, then **V**. If a pilot can reach the bank, the crew can [build a boat or raft](docs/FIELDCRAFT.md#boats-and-rafts) to bring people and supplies ashore.
+
 ## When a dam breaks
 
 ![A Warden reaches a stranded teammate as a surge enters the outpost](docs/images/breach.png)

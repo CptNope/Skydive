@@ -194,6 +194,10 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## Getting out of floodwater
+
+Move across the current toward a nearby bank. A friendly faction with supplies may send a rescue craft if you stay still in deep floodwater for two seconds. Move before pickup to decline. **M** then **V** follows a camp's [rescue and salvage runs](FIELDCRAFT.md#boats-and-rafts). Look for recovered crates and bags at the landing.
+
 ## Following a rescue
 
 Open **M** then **V** after a breach. The upper right shows the evacuation, completed rescues and remaining repairs. A crew member can leave work to help a stranded teammate. Keep routes to dry ground open. A second wave can reach the camp before the crew finishes its [levees](FIELDCRAFT.md#dam-failure-and-levees).

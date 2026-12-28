@@ -103,9 +103,14 @@ static func surge(r,c,wave):
 	var v=wave.dir
 	var from=c-v
 	if not open(r,from) or wave.reach>=6: return false
-	for i in range(wave.reach+1):
+	# Only the leading edge strikes a building. Intact banks stop it.
+	for i in range(wave.reach):
 		if not open(r,c+v*i): return false
-	var to=c+v*wave.reach
+	var front=c+v*wave.reach
+	if wave.reach>0 and W.depth(s,from)>0:
+		r.Current.impact(r,front,mini(wave.power,W.depth(s,from))*2)
+	if not open(r,front): return false
+	var to=front
 	var depth=s.water.depth
 	var available=mini(W.depth(s,from),255-W.depth(s,to))
 	var amount=mini(available,wave.power-wave.reach)

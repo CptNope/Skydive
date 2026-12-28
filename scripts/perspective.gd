@@ -417,6 +417,14 @@ func refresh(game,mode,dir):
 		shade(at)
 		var tier=Salvage.highest(bag[2])
 		show_sprite(valley.item(10+tier),at,.34,false,Color.WHITE,.25)
+	var look=Vector2(-1,-1).normalized() if mode==1 else dir
+	var across=Vector2(-look.y,look.x)
+	for camp in s.get("camps",[]):
+		var craft=camp.get("craft",{})
+		if not craft.get("built",false) or p.distance_to(craft.pos)>650: continue
+		for front in [false,true]:
+			var hull=game.vessels.texture(craft,front,s.time)
+			show_sprite(hull,craft.pos+look*(-6. if front else 6.),.28,false,Color.WHITE,.85)
 	for dead in s.get("falls",[]):
 		if dead.pos.distance_to(p)>650: continue
 		var fade=clampf((Action.LINGER-game.motion_time()+dead.down_at)*4.,0.,1.)
@@ -425,6 +433,8 @@ func refresh(game,mode,dir):
 		for id in s[group]:
 			var a=s[group][id]
 			var pos=game.shown[str(id)+group]
+			if a.has("aboard"): pos=s.camps[a.aboard].craft.pos+across*10.
+			elif a.has("sailor") and a.flood!="TO SHORE": pos=s.camps[a.kind].craft.pos-across*8.
 			if pos.distance_to(p)>650: continue
 			if group=="players" and id==game.local_id and (mode==2 or cam.position.distance_to(point(p,0.67))<0.8): continue
 			shade(pos)

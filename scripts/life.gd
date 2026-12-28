@@ -1,4 +1,5 @@
 extends RefCounted
+const Fleet=preload("res://scripts/fleet.gd")
 const Evacuation=preload("res://scripts/evacuation.gd")
 const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
@@ -116,6 +117,7 @@ func update(r,dt):
 		news(r,["WARDENS UNDER SIEGE","FARM UNDER SIEGE","RAIDER CAMP OVERRUN"][site])
 	if s.has("spray"):
 		while not s.spray.is_empty() and s.time-s.spray[0][1]>.68: s.spray.pop_front()
+	Fleet.update(r,step)
 	Evacuation.prepare(r)
 	brigade.prepare(r)
 	for id in s.life.keys():

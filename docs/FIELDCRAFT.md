@@ -47,6 +47,33 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Boats and rafts
+
+![A raft carrying a passenger toward camp](images/raft-rescue.png)
+
+Each faction can keep one rescue craft at its camp. A pilot needs a walking route to the bank and a connected stretch of navigable water. Dispatch searches within ten tiles of camp. An active breach gets the immediate foot response first. Where deeper flooding persists, the crew can launch a rescue.
+
+| Craft | Materials | Build time | Travel speed |
+| --- | --- | --- | --- |
+| Log raft | 3 wood | 1.6 seconds | 55 pixels per second |
+| Rescue boat | 6 wood and 2 scrap | 2.6 seconds | 78 pixels per second |
+
+The crew uses the boat design when it can afford it. Materials come from the stockpile when construction finishes. The pilot can reuse that craft for later calls connected to the same landing. A new barrier can cut off a route. If the original landing floods, the crew looks for another reachable bank.
+
+### Passenger and supply runs
+
+A friendly crew checks for downed or stationary players in deep floodwater, then its own stranded people, then supplies. Stay still for two seconds to signal for a pickup. Move before boarding to decline. The pilot controls the return trip. Carrying a downed player to shore does not revive them.
+
+![The pilot has collected a supply crate and is returning to the landing](images/boat-salvage.png)
+
+A craft carries one passenger or one load per trip. The original supply stack or equipment bag returns to the bank, where survivors can collect it. The recovered count measures successful supply runs. If the crew cannot find room for a crate, it keeps the load aboard and retries.
+
+### How currents cause damage
+
+Deep moving water pushes bodies and bags in the direction of flow. Loose items travel tile by tile without overwriting other pickups. A breach adds a short, stronger push. Still water does not carry items away. Levees and walls block movement while intact.
+
+A surge can break a timber wall in one hit. Stone offers more protection. Standing floodwater against walls, bridges and cabins also wears them down. A crew can rebuild damaged settlement structures after the water retreats.
+
 ## Dam failure and levees
 
 ![A wave crosses the bank while Wardens evacuate and begin a rescue](images/breach.png)

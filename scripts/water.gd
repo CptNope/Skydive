@@ -169,6 +169,7 @@ func step(s,map,tick,front=null):
 	prepare(s,map)
 	var w=s.water
 	var d=w.depth
+	w.runoff=false
 	if w.springs.is_empty() and d.count(0)==SIZE: return
 	if front==null: front=Front.read(s)
 	var drought=front.drought
@@ -186,6 +187,7 @@ func step(s,map,tick,front=null):
 	flow.fill(0)
 	for n in SIZE:
 		if d[n]==0 or ground[n]==WALL: continue
+		if (ground[n]>0 and d[n]>=WET) or d[n]>=38: w.runoff=true
 		var level=ground[n]+d[n]
 		var left=d[n]
 		var strongest=0
