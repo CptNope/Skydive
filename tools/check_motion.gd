@@ -22,11 +22,15 @@ func _initialize():
 	var s=run.state
 	var p=s.players[1]
 	for k in 16:
-		var atlas=load("res://art/motion/%02d.png"%k).get_image()
+		var atlas=Image.new()
+		check(atlas.load_png_from_buffer(FileAccess.get_file_as_bytes("res://art/motion/%02d.png"%k))==OK,"Source sheet")
+		atlas.convert(Image.FORMAT_RGBA8)
 		check(atlas.get_size()==Vector2i(1024,2016),"Sheet shape")
 		for view in 3:
 			for frame in 48:
-				check(not atlas.get_region(P.rect(view,frame)).is_invisible(),"Empty body")
+				var original=atlas.get_region(P.rect(view,frame))
+				check(not original.is_invisible(),"Empty body")
+				check(original.get_data()==Motion.BODIES.read(k,view,frame).get_data(),"Body %d/%d/%d differs from source"%[k,view,frame])
 	print("Checked 2,304 baked poses")
 	for gun in 8:
 		for mod in 8:
@@ -35,6 +39,19 @@ func _initialize():
 					var image=painter.render(0,view,f,[gun,0,mod%6,mod,mod%5,3],Gear.EMPTY)
 					var area=image.get_used_rect()
 					check(area.position.x>0 and area.position.y>0 and area.end.x<P.WIDTH and area.end.y<P.HEIGHT,"Clipping gun %d mod %d view %d frame %d"%[gun,mod,view,f])
+	var gun_image=Image.create(24,12,false,Image.FORMAT_RGBA8)
+	gun_image.fill_rect(Rect2i(1,4,22,4),Color.RED)
+	var pivot=Vector2i(5,5)
+	var at=Vector2i(2,-6)
+	painter.canvas=Image.create(P.WIDTH,P.HEIGHT,false,Image.FORMAT_RGBA8)
+	painter.stamp(gun_image,at,pivot,-75)
+	check(not painter.canvas.is_invisible(),"Rotated part is visible")
+	var expected=painter.canvas.get_data()
+	for i in 2:
+		painter.canvas.fill(Color(0,0,0,0))
+		painter.stamp(gun_image,at,pivot,-75,true)
+		check(painter.canvas.get_data()==expected,"Cached gear retains pivot and pixels")
+	check(painter.turns.size()<=painter.TURN_LIMIT,"Equipment cache stays bounded")
 	print("Checked weapon clearance for eight frames and eight mods")
 	run.player_tick(p,[Vector2.RIGHT,Vector2.RIGHT,0],.016)
 	check(Action.frame(p,"players",s.time,p.moving,1) in range(4,12),"Walk")

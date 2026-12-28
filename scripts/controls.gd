@@ -600,16 +600,29 @@ func circle(g,at,r,text,on,color,part=1.):
 	if g.prefs.large:
 		# Wider than its circle, so a shadow keeps it readable over anything.
 		var x=clampf(at.x+1,text.length()*6+1,639-text.length()*6)
-		for off in [Vector2(2,0),Vector2(-2,0),Vector2(0,2),Vector2(0,-2)]: shadow(g,x+off.x,at.y-6+off.y,text)
-		g.center(x,at.y-6,text,color2,2)
+		ring_label(g,x,at.y-6,text,color2)
 	else: g.center(at.x+1,at.y-(7 if text=="HEAL" else 3),text,color2)
 
-# Kept out of the list that tests read, since it is meant to overlap.
-func shadow(g,x,y,text):
-	var ink=g.ink
-	g.ink=null
-	g.center(x,y,text,g.DARK,2)
-	g.ink=ink
+# A small fixed vocabulary. Cache each word at the font's native size so
+# the four outline passes do not each lay out and draw every glyph.
+var ring_words={}
+var letters:Image
+
+func ring_label(g,x,y,text,color):
+	var word=line(text)
+	if not ring_words.has(word):
+		if letters==null: letters=g.art.type.get_image()
+		var image=Image.create(6*word.length(),8,false,Image.FORMAT_RGBA8)
+		for i in word.length():
+			var glyph=g.CHARS.find(word[i])
+			if glyph>=0: image.blit_rect(letters,Rect2i(glyph*6,0,6,8),Vector2i(i*6,0))
+		ring_words[word]=ImageTexture.create_from_image(image)
+	var tex=ring_words[word]
+	var dest=Rect2(roundf(x-word.length()*6),roundf(y),word.length()*12,16)
+	if g.ink!=null: g.ink.append([word,dest])
+	for off in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]:
+		g.draw_texture_rect(tex,Rect2(dest.position+off*2,dest.size),false,g.DARK)
+	g.draw_texture_rect(tex,dest,false,color)
 
 func draw_stick(g,part,color):
 	var f=finger(part)

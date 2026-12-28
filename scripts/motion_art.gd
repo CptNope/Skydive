@@ -52,33 +52,54 @@ func segment(a,b,w,c,d):
 	stroke(a-Vector2i(1,1),b-Vector2i(1,1),maxi(1,w-2),c)
 	stroke(a-Vector2i(w/3,1),a+(b-a)*2/3-Vector2i(w/3,1),maxi(1,w/4),d)
 
+# Only immutable equipment from Motion.hardware uses this cache.
+# Bound the number of images retained as outfits and weapons change.
+const TURN_LIMIT=256
+var turns={}
+
 # Place a small part by its pivot. Rotated stamps are sampled on integer pixel
 # centers, so artwork stays sharp even for the intermediate fall poses.
-func stamp(im,center,pivot,degrees=0):
+func stamp(im:Image,center,pivot:Vector2i,degrees=0,reuse=false):
 	var at=origin+center
 	if degrees==0:
 		canvas.blend_rect(im,Rect2i(Vector2i.ZERO,im.get_size()),at-pivot)
 		return
-	var turn=deg_to_rad(degrees)
-	var d=Vector2(cos(turn),sin(turn))
+	var key=[im,pivot,degrees] if reuse else []
+	if reuse and turns.has(key):
+		var part=turns[key]
+		canvas.blit_rect_mask(part[0],part[0],part[1],at+part[2])
+		return
+	var d=Vector2.from_angle(deg_to_rad(degrees))
 	var q=Vector2(-d.y,d.x)
-	# Helmets and guns occupy a fraction of a cell. Bound the rotated
-	# ink before the per-pixel loop, especially for uncached web frames.
 	var ink=im.get_used_rect()
 	if not ink.has_area(): return
-	var bounds=Rect2(Vector2(at),Vector2.ZERO)
-	for pt in [ink.position,Vector2i(ink.end.x,ink.position.y),ink.end,Vector2i(ink.position.x,ink.end.y)]:
+	var bounds=Rect2(Vector2(ink.position-pivot).rotated(deg_to_rad(degrees)),Vector2.ZERO)
+	for pt in [Vector2i(ink.end.x,ink.position.y),ink.end,Vector2i(ink.position.x,ink.end.y)]:
 		var v=pt-pivot
-		bounds=bounds.expand(Vector2(at)+d*v.x+q*v.y)
-	var crop=Rect2i(bounds.grow(1)).intersection(Rect2i(Vector2i.ZERO,canvas.get_size()))
-	for y in range(crop.position.y,crop.end.y):
-		for x in range(crop.position.x,crop.end.x):
-			var u=Vector2(x-at.x+.5,y-at.y+.5)
-			var sx=floori(u.dot(d))+pivot.x
-			var sy=floori(u.dot(q))+pivot.y
-			if ink.has_point(Vector2i(sx,sy)):
-				var color=im.get_pixel(sx,sy)
-				if color.a>.5: canvas.set_pixel(x,y,color)
+		bounds=bounds.expand(d*v.x+q*v.y)
+	var crop=Rect2i(bounds.grow(2))
+	var width:int=im.get_width()
+	var height:int=im.get_height()
+	var src=im.get_data().to_int32_array()
+	var pixels=PackedInt32Array()
+	pixels.resize(crop.size.x*crop.size.y)
+	var i:int=0
+	for y:int in range(crop.position.y,crop.end.y):
+		for x:int in range(crop.position.x,crop.end.x):
+			var u=Vector2(x+.5,y+.5)
+			var sx:int=floori(u.dot(d))+pivot.x
+			var sy:int=floori(u.dot(q))+pivot.y
+			if sx>=0 and sx<width and sy>=0 and sy<height:
+				var pixel:int=src[sy*width+sx]
+				# RGBA8 alpha above half sets the sign bit.
+				if pixel<0: pixels[i]=pixel
+			i+=1
+	var piece=Image.create_from_data(crop.size.x,crop.size.y,false,Image.FORMAT_RGBA8,pixels.to_byte_array())
+	var rect=Rect2i(Vector2i.ZERO,crop.size)
+	if reuse:
+		if turns.size()>=TURN_LIMIT: turns.erase(turns.keys()[0])
+		turns[key]=[piece,rect,crop.position]
+	canvas.blit_rect_mask(piece,piece,rect,at+crop.position)
 
 func prepare(id,view,src):
 	index=id

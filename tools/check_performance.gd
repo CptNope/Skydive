@@ -44,13 +44,39 @@ func game():
 		var at=w.screen_point(w.point(g.state.players[1].pos+g.look*90.,.6))
 		if marker==null: marker=at
 		check(absf(at.x-320.)<1. and marker.distance_to(at)<1.,"Aim stays centered")
+	var base=g.district_texture()
+	check(base==g.district_texture() and base.get_size()==Vector2(69,69),"Minimap reuses the road layer")
+	var dry=g.Forest.CENTER
+	var water=g.state.water.depth
+	var original=water.duplicate()
+	water.fill(0)
+	w.surface_step=-1
+	w.water_planes(g,dry)
+	var count=w.water_batch.visible_instance_count
+	water[g.Water.index(dry)]=32
+	g.state.time+=.25
+	w.water_planes(g,dry)
+	check(w.water_batch.visible_instance_count==count+1,"New flood tile joins water batch")
+	water[g.Water.index(dry)]=0
+	g.state.time+=.25
+	w.water_planes(g,dry)
+	check(w.water_batch.visible_instance_count==count,"Drained water leaves the batch")
+	g.state.water.depth=original
 	var c=w.trees.keys()[0]
 	var other=w.trees.keys()[1]
 	var before=w.points[other]
 	g.map.destroy(c)
 	g._process(1./60.)
 	check(not w.points.has(c) and w.points[other]==before,"Harvest updates just the affected scenery")
+	check(w.props.size()==w.points.size() and c not in w.visible_cells,"Culling list follows terrain changes")
 	g.reset_net()
 	g.page("menu")
+	g.roll_seed=47311
+	g.start_run("SOLO")
+	check(g.district_texture()!=base,"A new map replaces the road layer")
+	g.reset_net()
+	g.page("menu")
+	g.mixer.silence()
+	await create_timer(.30).timeout
 	print("Performance failures ",errors)
 	quit(1 if errors else 0)

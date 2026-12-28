@@ -7,7 +7,7 @@ const Field=preload("res://scripts/fieldwork.gd")
 var work=Field.new()
 var nearby=preload("res://scripts/near_cast.gd").new()
 var wildlife=preload("res://scripts/wildlife.gd").new()
-var sheets={}
+const BODIES=preload("res://art/motion/bodies.res")
 var frames={}
 var clothes={}
 var custom={}
@@ -23,11 +23,7 @@ func body(actor,view,f,p,style,job):
 		if f>=Field.FIRST:
 			prepare(actor,view,wardrobe.dawn.actor(actor,view,0,2))
 			return draw_body(0,p)
-		if not sheets.has(actor):
-			var image=load("res://art/motion/%02d.png"%actor).get_image()
-			image.convert(Image.FORMAT_RGBA8)
-			sheets[actor]=image
-		return sheets[actor].get_region(P.rect(view,f))
+		return BODIES.read(actor,view,f)
 	var key=[style,job]
 	if not custom.has(key):
 		if custom.size()>=16: custom.erase(custom.keys()[0])
@@ -117,7 +113,7 @@ func firearm(kit,p,f,view):
 		tilt=-54+(f-20)*3
 		d=Vector2.from_angle(deg_to_rad(tilt))
 		muzzle=grip+Vector2i(d*kit.tip)
-	stamp(kit.gun,grip,Vector2i(11,14),tilt)
+	stamp(kit.gun,grip,Vector2i(11,14),tilt,true)
 	if loading and f>=27 and f<=32:
 		var at=p.wrists[1]
 		var dir=Vector2i(3 if f<30 else -2,9)
@@ -152,9 +148,9 @@ func render(actor,view,f,gun,worn,supplies=0,style=[],job=0):
 	var kit=hardware(gun,worn,supplies)
 	if not kit.boots.is_empty():
 		for i in 2:
-			stamp(kit.boots[i],p.feet[i],Vector2i(9,13),-64 if f in [45,46,47] else 0)
-	if not kit.jacket.is_empty(): stamp(kit.jacket[view],p.rib,Vector2i(40,42),p.roll)
-	if not kit.hat.is_empty(): stamp(kit.hat[view],p.head,Vector2i(40,21),p.pitch)
+			stamp(kit.boots[i],p.feet[i],Vector2i(9,13),-64 if f in [45,46,47] else 0,true)
+	if not kit.jacket.is_empty(): stamp(kit.jacket[view],p.rib,Vector2i(40,42),p.roll,true)
+	if not kit.hat.is_empty(): stamp(kit.hat[view],p.head,Vector2i(40,21),p.pitch,true)
 	if f>=Field.FIRST:
 		if view!=2: arm(p,0,0)
 		work.paint(self,p,view,f,wardrobe.dawn)
@@ -163,7 +159,7 @@ func render(actor,view,f,gun,worn,supplies=0,style=[],job=0):
 	elif not gun.is_empty() and f<40:
 		firearm(kit,p,f,view)
 	elif not gun.is_empty() and f<46:
-		stamp(kit.gun,p.wrists[0],Vector2i(11,14),[25,39,55,41,9,0][f-40])
+		stamp(kit.gun,p.wrists[0],Vector2i(11,14),[25,39,55,41,9,0][f-40],true)
 	return canvas
 
 func player_index(a):

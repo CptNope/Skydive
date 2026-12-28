@@ -1,9 +1,18 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 uniform sampler2D earth : source_color, filter_nearest, repeat_disable;
-uniform vec4 state; // depth, bank mask NESW, current direction, source
-uniform vec4 cell; // cell x,z, frame, excavated
+uniform float flow_frame;
 uniform bool storm;
+varying flat vec4 state;
+varying flat vec4 cell;
+
+void vertex() {
+	// Per-tile depth, bank mask, current and source. Bit 2 marks a cut.
+	state=INSTANCE_CUSTOM;
+	float cut=step(4.0,state.w);
+	state.w-=4.0*cut;
+	cell=vec4(floor(MODEL_MATRIX[3].xz),flow_frame,cut);
+}
 
 #include "res://scripts/current.gdshaderinc"
 

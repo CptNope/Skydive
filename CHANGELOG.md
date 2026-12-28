@@ -4,6 +4,12 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## First-person frame timing and downloads
+
+- Packed the standard character poses in small groups so a new encounter can load its animation without reading back a full sprite sheet. Exports omit the numbered source PNGs.
+- Reused the minimap background, touch lettering and rotated gear. Kept markers live and invalidated scenery visibility after terrain changes.
+- Combined nearby water tiles in one draw while preserving separate depth, current, shoreline and spring data.
+
 ## Mobile web performance
 
 - Kept the browser canvas at layout resolution on high-density displays.

@@ -12,6 +12,10 @@ Serve an extracted web ZIP on loopback. Compare the same seed in landscape at 80
 
 Turn on **Show FPS**. Cycle through Graphics and check aim, markers, water and touch targets. The 3D world uses 640 × 360, 512 × 288 and 384 × 216 for High, Balanced and Fast. The light maps use 784, 392 and 245 pixels per side. Auto steps down after two one-second samples below 44 FPS and recovers after ten at 57 FPS or more. Confirm that pausing does not count as a slow sample and settings persist on reload.
 
+For a second pass, repeat a turn near the bank of a lake and watch the shore, flow arrows and reflections. The water surface uses one instanced mesh for the local tiles. Dig and drain a channel and check that its tiles appear and disappear. Start a second seed to verify that the road layer on the minimap changes. Fire, loot and player markers should still update during a run.
+
+The [motion check](../tools/check_motion.gd) compares all 2,304 frames with the original sheets and checks cached weapon placement. See [sprite maintenance](SPRITES.md) for the repacking commands.
+
 ## Shipwreck checks
 
 Run `godot --headless --path . --script res://tools/check_wreck.gd` after import. The [wreck suite](../tools/check_wreck.gd) exercises dry and rainy fires, lightning, leaks, repair costs, cooldowns, passenger release, recovery of an intact gear bag, mutual consent, repelling a boarder, disconnection, crew repairs, rival interceptions, a captured tow sinking again and rejection of duplicate wreck loot.

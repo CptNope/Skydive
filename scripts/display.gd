@@ -679,12 +679,25 @@ func small_hud(p):
 	if not touch: box(490,328,140,22,PANEL)
 	if not touch: center(560,335,"DAILY  /  "+Daily.day(state.daily) if Daily.of(state)!="" else ("ROOM "+room_code if room_code!="" else mode)+"  /  #"+str(state.seed),DIM)
 
+# Roads and the central clearing are fixed for a seed. Keep the live
+# markers separate so a pickup, fire or player move appears immediately.
+var district_id=0
+var district_base:ImageTexture
+
+func district_texture():
+	if district_id!=map.get_instance_id():
+		var base=Image.create(69,69,false,Image.FORMAT_RGBA8)
+		base.fill(Color("273a3a"))
+		for c in map.terrain:
+			if map.terrain[c] in [3,4]:
+				base.fill_rect(Rect2i(roundi(559+c.x*1.37)-558,roundi(14+c.y*1.37)-13,2,2),Color("846751"))
+		district_base=ImageTexture.create_from_image(base)
+		district_id=map.get_instance_id()
+	return district_base
+
 func district(p):
 	box(555,10,75,75,DARK)
-	box(558,13,69,69,Color("273a3a"))
-	for c in map.terrain:
-		if map.terrain[c] in [3,4]:
-			box(559+c.x*1.37,14+c.y*1.37,2,2,Color("846751"))
+	draw_texture(district_texture(),Vector2(558,13))
 	for c in state.get("fires",{}):
 		var glow=Color("ffba45") if fx.effects and posmod(int(state.time*5.)+c.x+c.y,3)==0 else Color("ff5334")
 		box(558+c.x*1.37,13+c.y*1.37,3,3,glow)

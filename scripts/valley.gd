@@ -1,6 +1,5 @@
 extends RefCounted
 # Shared scenery for all cameras. Reuse regions across simulation ticks.
-const W=preload("res://scripts/water.gd")
 const Season=preload("res://scripts/season.gd")
 const Ground=preload("res://scripts/meadow.gdshader")
 const River=preload("res://scripts/stream.gdshader")
@@ -49,20 +48,12 @@ func ground(world,map,n):
 	var obj=world.plane(world.terrain,Vector3(n*.5,0,n*.5),Vector2(n,n),null)
 	obj.material_override=m
 
-func water(obj,game,c):
-	var s=game.state
-	var d=W.depth(s,c)
-	var m=obj.material_override
-	if not m is ShaderMaterial:
-		m=ShaderMaterial.new()
-		m.shader=River
-		m.set_shader_parameter("radiance",radiance)
-		m.set_shader_parameter("earth",tex("earth"))
-		obj.material_override=m
-	m.set_shader_parameter("state",Vector4(d,game.river.border(s,c,d==0),W.stream(s,c) if d>=W.WET else 0,W.source(s,c)))
-	m.set_shader_parameter("cell",Vector4(c.x,c.y,game.season.flow,int(W.cut(s,c))))
-	m.set_shader_parameter("storm",game.season.storm)
-	m.set_shader_parameter("front",game.lighting.surface)
+func river_material():
+	var m=ShaderMaterial.new()
+	m.shader=River
+	m.set_shader_parameter("radiance",radiance)
+	m.set_shader_parameter("earth",tex("earth"))
+	return m
 
 func face(parent,key,p,w,h,yaw=0.,tilt=0.,shade=1.):
 	var id=key+str(shade)

@@ -27,12 +27,11 @@ var points={}
 var trees={}
 var flames={}
 var standards={}
-var ponds=[]
+var water_batch=MultiMesh.new()
+var river_material:ShaderMaterial
 var surface_step=-1
-var water_direction=Vector2.ZERO
-var water_view=-1
+var water_revision=-1
 var surface_cell=Vector2i(-1,-1)
-var last_flow=-1
 var tufts=[]
 var tuft_cell=Vector2i(-100,-100)
 var last_wind=-1
@@ -49,6 +48,8 @@ var footprints={}
 var rubble={}
 var palette_tick=-1
 var visible_cells=[]
+var props=[]
+var last_cull=[]
 var scene_keys={}
 
 # All markers and touch targets live in 640x360 HUD space.
@@ -72,6 +73,8 @@ func clear_scenery():
 	footprints.clear()
 	rubble.clear()
 	scene_keys.clear()
+	props.clear()
+	last_cull.clear()
 	tuft_cell=Vector2i(-100,-100)
 
 func setup(textures):
@@ -155,7 +158,21 @@ func clear_node(node):
 
 func bake_ground(map):
 	clear_node(terrain)
-	ponds.clear()
+	water_batch=MultiMesh.new()
+	water_batch.transform_format=MultiMesh.TRANSFORM_3D
+	water_batch.use_custom_data=true
+	var tile=PlaneMesh.new()
+	tile.size=Vector2.ONE
+	water_batch.mesh=tile
+	# Preallocate the maximum 39 x 39 window once per map.
+	water_batch.instance_count=39*39
+	water_batch.visible_instance_count=0
+	var water=MultiMeshInstance3D.new()
+	water.multimesh=water_batch
+	river_material=valley.river_material()
+	water.material_override=river_material
+	water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	terrain.add_child(water)
 	surface_step=-1
 	cube(terrain,Vector3(24.5,-0.18,24.5),Vector3(120,0.25,120),"2b3937")
 	valley.ground(self,map,F.N)
@@ -198,6 +215,11 @@ func scenery(map):
 		points[c]=sp
 		decor[c]=sp
 		footprints[c]=plane(static_root,pos+Vector3.UP*0.012,Vector2(1.32,0.85),shadow_tex,true)
+	# Store the world coordinates and both nodes together. Avoid repeated
+	# dictionary lookups and cell conversion for every camera turn.
+	props.clear()
+	last_cull.clear()
+	for c in points: props.append([c,map.pos(c),points[c],footprints[c]])
 	for c in rubble.keys():
 		if not map.scars.has(c):
 			rubble[c].queue_free()
@@ -304,24 +326,29 @@ func set_view(p,mode,dir,map,close=false):
 		if mode==3: distance=clampf(map.trace(p,-dir,103.)-9.,0.,94.)
 		cam.position=point(p-dir*distance,0.67+distance/(95. if close else 67.))
 		cam.look_at(point(p+dir*(98. if mode==3 else 256.),0.46))
+	var cull=[p,mode,dir,quality]
+	if cull==last_cull: return
+	last_cull=cull
 	for c in cabins:
 		var v=map.pos(c)-p
 		cabins[c].visible=not (mode==1 and v.dot(Vector2.ONE)>0 and v.length()<125 and absf(v.x-v.y)<87)
 	visible_cells.clear()
 	var far_sq=[5308416.,1081600.,672400.][quality]
-	for c in points:
-		var delta=map.pos(c)-p
+	for prop in props:
+		var c:Vector2i=prop[0]
+		var delta:Vector2=prop[1]-p
 		var d=delta.length_squared()
 		var show=d<far_sq and in_view(delta,100.)
 		if mode==1 and delta.dot(Vector2.ONE)>0 and d<8836. and absf(delta.x-delta.y)<44: show=false
-		var sp=points[c]
+		var sp:Sprite3D=prop[2]
 		if show!=sp.visible:
 			sp.visible=show
 			if show:
 				sp.modulate=lighting.tint(delta+p)
 				if trees.has(c): last_wind=-1
 		var shadow=show and (quality==0 or d<(115600. if quality==1 else 40000.))
-		if footprints[c].visible!=shadow: footprints[c].visible=shadow
+		var foot:MeshInstance3D=prop[3]
+		if foot.visible!=shadow: foot.visible=shadow
 		if show: visible_cells.append(c)
 
 func landscape(game,p):
@@ -374,34 +401,34 @@ func landscape(game,p):
 		var h=(burst[2].y-burst[1].get_height()*.5)/32.
 		show_sprite(burst[1],burst[0],h)
 
-# Water levels change independently of the building revision. Reuse
-# flat meshes so a moving flood never rebuilds the district or its collision.
+# One draw for the river. The shader animates ripples independently of the
+# simulation, so turns and wind changes do not rebuild the instance list.
 func water_planes(game,cell):
 	var s=game.state
-	var season=game.season
 	var tick=floori(s.time*game.Water.HZ)
-	if surface_step==tick and surface_cell==cell and last_flow==season.flow and (quality==0 or (water_view==view and water_direction.dot(heading)>.996)): return
-	water_view=view
-	water_direction=heading
-	surface_cell=cell
+	river_material.set_shader_parameter("flow_frame",float(game.season.flow))
+	river_material.set_shader_parameter("storm",game.season.storm)
+	river_material.set_shader_parameter("front",game.lighting.surface)
+	if surface_step==tick and surface_cell==cell and water_revision==game.map.build_rev: return
 	surface_step=tick
-	last_flow=season.flow
+	surface_cell=cell
+	water_revision=game.map.build_rev
 	var used=0
 	if s.has("water"):
-		var d=s.water.depth
-		for y in range(maxi(0,cell.y-19),mini(F.N,cell.y+20)):
-			for x in range(maxi(0,cell.x-19),mini(F.N,cell.x+20)):
+		var depths:PackedByteArray=s.water.depth
+		for y:int in range(maxi(0,cell.y-19),mini(F.N,cell.y+20)):
+			for x:int in range(maxi(0,cell.x-19),mini(F.N,cell.x+20)):
 				var c=Vector2i(x,y)
-				if d[y*F.N+x]==0 and not s.builds.has(c): continue
-				if quality>0 and not in_view(game.map.pos(c)-focus,170.): continue
+				var d:int=depths[y*F.N+x]
+				if d==0 and not s.builds.has(c): continue
 				if not game.river.present(s,c): continue
-				if used==ponds.size(): ponds.append(plane(terrain,Vector3.ZERO,Vector2.ONE,null,true))
-				var obj=ponds[used]
-				obj.visible=true
-				obj.position=point(game.map.pos(c),.019)
-				valley.water(obj,game,c)
+				var flow=game.Water.stream(s,c) if d>=game.Water.WET else 0
+				var flags=game.Water.source(s,c)+4*int(game.Water.cut(s,c))
+				var data=Color(d,game.river.border(s,c,d==0),flow,flags)
+				water_batch.set_instance_transform(used,Transform3D(Basis.IDENTITY,Vector3(x+.5,.019,y+.5)))
+				water_batch.set_instance_custom_data(used,data)
 				used+=1
-	for n in range(used,ponds.size()): ponds[n].visible=false
+	water_batch.visible_instance_count=used
 
 func supply(at,k,t):
 	var h=.38+sin(t*4)*.04

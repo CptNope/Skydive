@@ -289,6 +289,15 @@ godot --headless --path . --import
 godot --headless --path . --script res://tools/check_motion.gd
 ```
 
+The baker also writes [bodies.res](../art/motion/bodies.res). The game reads a compressed row of eight poses at a time, then attaches the current gear. This keeps the full-size source sheets out of game memory and the exported downloads. Custom outfits still use the live compositor. If you edit an existing numbered PNG directly, repack the sheets without drawing over your edits.
+
+```sh
+godot --headless --path . --script res://tools/bake_motion.gd -- --pack-only
+godot --headless --path . --script res://tools/check_motion.gd
+```
+
+Commit the updated bank with the edited source sheets. The motion check compares every decoded pose with its source pixels.
+
 ## Choose an illustrated uniform
 
 On **Outfit**, choose **Job Uniform** to follow your current job. The Ranger wears Pilot. The other seven jobs have matching costumes. To keep one look when you switch jobs, choose a named costume from Pilot through Night Scout. These choices change appearance only.
