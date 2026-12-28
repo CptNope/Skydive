@@ -77,12 +77,54 @@ static func skiff(im,front):
 		block(im,7,20,5,3,"7888a0")
 		block(im,8,29,3,4,DARK)
 
+static func outfit(im,b,front):
+	var trim=preload("res://scripts/helm.gd").COLORS[b.paint]
+	if not front:
+		block(im,23,1,2,19,DARK)
+		block(im,24,2,1,16,ROPE)
+		var flag="ff374e" if b.duel else trim
+		for j in 7:
+			var w=15-absi(3-j)
+			block(im,24-w,1+j,w,1,DARK)
+			if j in range(1,6): block(im,25-w,1+j,w-2,1,flag)
+		if b.duel:
+			line(im,16,2,4,4,"fff5ce")
+			line(im,16,6,4,-4,"fff5ce")
+		if b.rig==1:
+			for y in 17:
+				var w=2+int(y*1.1)
+				block(im,24,y+1,w,1,DARK)
+				if w>3: block(im,25,y+1,w-3,1,trim if y%8<3 else "fff0bd")
+		if b.rig==4:
+			for x in [50,58]:
+				block(im,x,7,9,12,DARK)
+				block(im,x+1,8,7,10,"a75436")
+				block(im,x+1,10,7,2,ROPE)
+		return
+	var y=24 if b.kind else 26
+	block(im,16,y-1,49,4,DARK)
+	block(im,17,y,47,2,trim)
+	for x in range(20,64,7):
+		if b.rig==3:
+			block(im,x,y-3,7,9,DARK)
+			block(im,x+1,y-2,5,7,"59677d")
+			block(im,x+1,y-2,5,2,"b8d6d7")
+			block(im,x+3,y+2,1,1,ROPE)
+		else: block(im,x,y,2,1,"fff1cd")
+	if b.rig==2 or b.has("bite"):
+		line(im,55,21,15,-19,DARK)
+		line(im,56,21,15,-19,ROPE)
+		line(im,71,2,8,30,"cce4d5")
+		block(im,77,30,5,4,DARK)
+		block(im,78,30,3,2,"ff6242")
+		block(im,78,32,3,1,"fffbdb")
+
 func texture(boat,front,now):
 	var trip=boat.get("trip",{})
-	var moving=trip.get("stage","") in ["out","back","empty"]
+	var moving=boat.get("rowing",false) or trip.get("stage","") in ["out","back","empty"]
 	var frame=int(now*10.)%8 if moving else 8
-	var cargo=boat.has("crate") or (trip.get("group")=="drops" and trip.stage=="back")
-	var key=[boat.kind,front,frame,cargo]
+	var cargo=not boat.get("cargo",[]).is_empty() or boat.has("crate") or (trip.get("group")=="drops" and trip.stage=="back")
+	var key=[boat.kind,front,frame,cargo,boat.get("paint",-1),boat.get("rig",0),boat.get("duel",false),boat.has("bite")]
 	if frames.has(key): return frames[key]
 	var im=Image.create(84,40,false,Image.FORMAT_RGBA8)
 	if not front:
@@ -92,6 +134,7 @@ func texture(boat,front,now):
 			block(im,x,30+(i*7)%6,3+i%5,1,"91ebe4" if i%2 else "338aa8")
 	if boat.kind: skiff(im,front)
 	else: raft(im,front)
+	if boat.has("paint"): outfit(im,boat,front)
 	if front:
 		if cargo:
 			block(im,18,11,14,14,DARK)

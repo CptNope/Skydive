@@ -141,7 +141,23 @@ func update(r,dt):
 			a.running=false
 			speed*=1.+.005*r.Salvage.perk(a,4)
 			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
-		if Evacuation.act(r,id,a,b,step): continue
+		if Evacuation.act(r,id,a,b,step):
+			if a.has("sailor") and b.fire<=0 and Standing.hostile(s,k):
+				for captain in s.players.values():
+					if not r.Helm.aboard(captain) or captain.hp<=0: continue
+					var range_px=a.pos.distance_to(captain.pos)
+					if range_px>173. or r.map.trace(a.pos,a.pos.direction_to(captain.pos),range_px,s.builds)<range_px: continue
+					var weapon=r.Salvage.item(a.kit,0)
+					a.firing=a.pos.direction_to(captain.pos)
+					a.left=a.firing.x<0
+					a.until=s.time+.32
+					Action.mark(a,s.time,20,.26,a.firing)
+					s.shots.append([a.pos,captain.pos,s.time,r.Gear.TINT[weapon[2]]])
+					r.cue("gun",a.pos,weapon[0])
+					r.hurt(captain,roundi(8*Scavenge.power(weapon)))
+					b.fire=1.5*Scavenge.interval(weapon)
+					break
+			continue
 		if brigade.respond(r,id,a,b,speed,step): continue
 		var best=235. if k==5 else 173.
 		var target=null
@@ -203,7 +219,7 @@ func update(r,dt):
 				a.gait=3
 				if best<18 and group=="player": r.hurt(target,8)
 			speed=78*r.Water.pace(s,r.map.cell(a.pos))
-		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best)>=best:
+		elif target!=null and k not in [3,4] and r.map.trace(a.pos,a.pos.direction_to(target.pos),best,s.builds if r.Helm.aboard(target) else null)>=best:
 			if b.has("hunt"): Scavenge.stop(a,b)
 			if b.has("job"): Settlement.cancel(a,b)
 			a.left=target.pos.x<a.pos.x

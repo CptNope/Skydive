@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Player boat checks
+
+Run `godot --headless --path . --script res://tools/check_helm.gd` after import. The [helm checks](../tools/check_helm.gd) cover a generated lake and a fixed-depth course, material charges, dam collisions, channel passage, reboarding, fishing windows, cargo identity, save validation, both passenger types, reconnects, mutual PvP consent and hostile NPC damage.
+
+For a manual loopback check, host and join on 127.0.0.1. Build on opposite banks, paint the guest hull and change its rig. Confirm both displays agree. Fire with just the host flag raised, then with both raised. Only the second volley should hurt the guest. Lower both flags and ferry a bag to shore. Save and reload to check the restored hold and lowered flags.
+
 ## Rescue craft and current tests
 
 Run `godot --headless --path . --script res://tools/check_fleet.gd` after import. The [fleet checks](../tools/check_fleet.gd) use still water as a control, then test drift, a fuse, a gear bag, building impacts, blocked movement, both craft budgets, boarding, save recovery, invalid routes, declining pickup and loss of a pilot. The fixed-depth drill isolates the cargo count. A separate live spring test pushes the passenger away and floods the launch point.

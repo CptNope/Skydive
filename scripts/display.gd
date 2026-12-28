@@ -5,6 +5,8 @@ var lighting=preload("res://scripts/lighting.gd").new()
 var overlook=preload("res://scripts/overlook.gd").new()
 var canopy=preload("res://scripts/canopy.gd").new()
 var supply_art=preload("res://scripts/supply_art.gd").new()
+const Helm=preload("res://scripts/helm.gd")
+var helm_open=false
 var vessels=preload("res://scripts/boat_art.gd").new()
 var river=preload("res://scripts/river_art.gd").new()
 const Water=preload("res://scripts/water.gd")
@@ -410,9 +412,7 @@ func ground():
 		items.append([burst[0]-camera,"fragments",burst])
 	for dead in state.get("falls",[]):
 		items.append([dead.pos.round()-camera,"fall",dead])
-	for camp in state.get("camps",[]):
-		var boat=camp.get("craft",{})
-		if not boat.get("built",false): continue
+	for boat in Helm.visible(state):
 		for front in [false,true]:
 			items.append([boat.pos.round()-camera+Vector2(0,8 if front else -8),"hull",boat,front])
 	for id in visible_drops:
@@ -430,7 +430,9 @@ func ground():
 		for id in state[group]:
 			var actor=state[group][id]
 			var point=shown[str(id)+group].round()-camera
-			if actor.has("aboard"): point=state.camps[actor.aboard].craft.pos.round()-camera+Vector2(10,-1)
+			if actor.has("ferried"): point=actor.pos.round()-camera+Vector2(12,-1)
+			elif Helm.aboard(actor): point=actor.pos.round()-camera+Vector2(-4,-1)
+			elif actor.has("aboard"): point=state.camps[actor.aboard].craft.pos.round()-camera+Vector2(10,-1)
 			elif actor.has("sailor") and actor.flood!="TO SHORE": point=state.camps[actor.kind].craft.pos.round()-camera+Vector2(-8,-1)
 			items.append([point,group,actor,id])
 	items.sort_custom(func(a,b):return a[0].y<b[0].y)
@@ -516,8 +518,14 @@ func drop_markers():
 
 func prompt(p):
 	if p.hp<=0: return "DOWNED  /  WAIT FOR A REVIVE"
+	if Helm.aboard(p):
+		var b=p.boat
+		if b.has("bite"): return "[Y] REEL NOW!" if state.time>=b.bite else "LINE OUT / WAIT FOR A BITE"
+		if p.notice>0: return p.msg
+		if b.has("rider"): return "[J] 9  /  LAND SURVIVOR"
+		return "[J] HELM  /  [Y] CAST  /  "+("PVP" if b.duel else "%d:%d"%[b.cargo.size(),Helm.capacity(b)])
 	for a in state.players.values():
-		if a.hp==0 and p.pos.distance_to(a.pos)<43: return "HOLD E  /  REVIVE"
+		if a.hp==0 and not a.has("ferried") and p.pos.distance_to(a.pos)<43: return "HOLD E  /  REVIVE"
 	for c in state.loot:
 		if p.pos.distance_to(map.pos(c))<=32: return "[E]  TAKE "+Gear.LOOT[state.loot[c]]
 	var truck=Truck.prompt(state,p)
@@ -554,6 +562,11 @@ func prompt(p):
 		for c in state.builds:
 			if state.builds[c][0]==4 and p.pos.distance_to(map.pos(c))<66:
 				return "[G] DEFEND FIRE / RELIC REWARD"
+	if screen=="play":
+		var here=map.cell(p.pos)
+		for dx in range(-1,2):
+			for dy in range(-1,2):
+				if Water.depth(state,here+Vector2i(dx,dy))>=Water.WET: return "[J] BOATYARD"
 	if p.clip==0 and p.reserve==0: return "NO AMMO  /  SPACE TO STRIKE"
 	return ""
 
@@ -640,7 +653,7 @@ func small_hud(p):
 	if not touch:
 		var hint=Vector2i(384,81) if view_mode==2 and screen=="play" else Vector2i(463,306)
 		box(hint.x,hint.y,167,18,PANEL)
-		label(hint.x+7,hint.y+6,"TAB KIT / K GEAR / B BUILD" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
+		label(hint.x+7,hint.y+6,"TAB KIT / B BUILD / J BOAT" if pads.device or not prefs.custom() else "%s KIT / %s BUILD"%[prefs.label_of(KEY_TAB),prefs.label_of(KEY_B)],IVORY)
 	if screen=="play" and not touch and not close_bags.is_empty() and p.hp>0:
 		var bag=state.drops[close_bags[0]]
 		var tier=Salvage.highest(bag[2])
@@ -1061,6 +1074,9 @@ func _draw():
 		elif screen in ["settings","keys","pads"]: settings_page()
 		elif screen=="end": ending()
 		elif screen!="play": overlay()
+	if screen=="play" and helm_open:
+		boatyard(state.players[local_id])
+		return
 	if prefs.large and screen in ["play","build"]:
 		if elapsed<save_notice: BigHud.note(self,save_text,RED if save_failed else MINT)
 		if elapsed<sound_notice: BigHud.note(self,mixer.summary(),MINT)
@@ -1726,6 +1742,36 @@ func build_mode():
 
 func first_person_gun():
 	var p=state.players[local_id]
+	if Helm.aboard(p):
+		var bob=roundi(sin(state.time*4.)*3.)
+		for j in 12:
+			box(188+j*2,252+bob+j,264-j*4,2,[DARK,Color(Helm.COLORS[p.boat.paint]),GOLD,DARK,Color("723f31"),Color("9c5435")][int(j/2)])
+		for side in [-1,1]:
+			for j in range(0,110,2):
+				var x=320+side*(118+j*2)
+				box(x-13,255+j+bob,26,4,DARK)
+				box(x-10,254+j+bob,20,3,Color(Helm.COLORS[p.boat.paint]))
+				box(x-6,254+j+bob,12,2,GOLD)
+		if p.boat.has("bite"):
+			var at=Vector2(323,207+bob+(6 if state.time>=p.boat.bite else 0))
+			draw_line(Vector2(431,107),at,IVORY,1.)
+			box(at.x-4,at.y,9,10,DARK)
+			box(at.x-3,at.y,7,5,RED)
+			box(at.x-3,at.y+5,7,3,IVORY)
+			for j in range(0,255,2):
+				var x=430+int(j*.42)+bob
+				box(x-2,105+j,6+int(j*.048),4,DARK)
+				box(x,105+j,2+int(j*.04),3,GOLD if j%42<6 else Color("b46337"))
+			box(470,267,32,35,DARK)
+			box(474,270,24,26,Color("669694"))
+			box(478,274,16,18,GOLD)
+			for j in 80:
+				var x=473+int(j*.46)
+				var y=284+j
+				box(x-9,y,30,2,DARK)
+				box(x-6,y,23,2,Color("944e2d" if j%16<4 else "d59052") if j<34 else Color("345063"))
+				box(x-4,y,5,2,Color("efb76e" if j<34 else "4e7784"))
+			return
 	var f=motion_frame(p,"players",local_id)
 	if f in [20,21,22] and fx.effects:
 		fx.glow(self,Vector2(hands.muzzle(p,f))*2.,66,Color(Gear.TINT[p.gun[2]]),.62)
@@ -1736,3 +1782,77 @@ func first_person_gun():
 		draw_texture_rect(lighting.flame(local_id),Rect2(-51,-206,102,206),false)
 		draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
 	draw_texture_rect(hands.frame(p,f,wardrobe.forge),Rect2(0,0,640,360),false,lighting.tint(p.pos,true))
+
+func order_rect(i):
+	return Rect2(76+(i%2)*248,158+int(i/2)*26,240,23)
+
+func boatyard(p):
+	var b=p.get("boat",{})
+	var owned=not b.is_empty()
+	var active=Helm.aboard(p)
+	if not owned: b=Helm.make(p.pos,0)
+	var trim=Color(Helm.COLORS[b.paint])
+	var accent=RED if b.duel else MINT
+	var navy=Color("102034")
+	box(0,0,640,360,Color("07101bb5"))
+	box(61,32,524,298,DARK)
+	box(58,29,524,298,Color("45616c"))
+	box(59,30,522,296,navy)
+	box(59,30,522,3,accent)
+	label(76,44,"AT THE HELM" if active else "BOATYARD",IVORY,2)
+	label(296,48,"%d WOOD   %d SCRAP"%[p.bag[5],p.bag[0]],GOLD)
+	label(507,48,"[J] CLOSE",MINT)
+	box(76,70,186,78,Color("18394b"))
+	for j in 40:
+		var x=79+posmod(j*137-int(state.time*9),158)
+		box(x,95+j*19%49,4+j%17,1,Color("245468" if j%3 else "317484"))
+	for front in [false,true]:
+		draw_texture_rect(vessels.texture(b,front,state.time),Rect2(85,71+roundi(sin(state.time*3.)),168,80),false)
+	var title=("SKIFF" if b.kind else "RAFT")+"  /  "+Helm.PAINT[b.paint]
+	label(278,74,title if owned else "RAFT PREVIEW",trim,2)
+	label(278,98,Helm.RIG[b.rig]+"  /  "+Helm.BONUS[b.rig],IVORY)
+	label(278,115,"HOLD %d/%d    FISH %d    SAVED %d"%[b.cargo.size(),Helm.capacity(b),b.fish,b.saved],DIM)
+	var locator="BUILD NEXT TO WATER"
+	if not active:
+		var target=b.pos
+		if not owned or b.packed:
+			var nearest=INF
+			target=p.pos
+			for cell in state.get("water",{}).get("beds",{}):
+				if Water.depth(state,cell)<Water.WET: continue
+				var distance=map.pos(cell).distance_to(p.pos)
+				if distance<nearest:
+					nearest=distance
+					target=map.pos(cell)
+		var delta=target-p.pos
+		if delta.length()>54:
+			var bearing=["E","SE","S","SW","W","NW","N","NE"][posmod(roundi(delta.angle()*4./PI),8)]
+			locator=("WATER" if not owned or b.packed else "MOORED")+" / %d TILES %s"%[roundi(delta.length()/32.),bearing]
+		elif owned: locator="PACKED / READY TO LAUNCH" if b.packed else "MOORED / BOARD OR UNLOAD"
+	var status="PASSENGER ON BOARD" if b.has("rider") else ("RED FLAG / PVP ON" if b.duel else "CO-OP / PVP OFF")
+	if not active:
+		status=locator
+	if b.has("bite"): status="FISH ON / REEL NOW!" if state.time>=b.bite else "FISHING / WAIT FOR A BITE"
+	label(278,133,status,accent)
+	var titles=["RAFT","UPGRADE" if owned and not b.kind else "SKIFF","LAND" if active else "BOARD","PAINT","RIG","REEL" if b.has("bite") else "FISH","LOAD","UNLOAD","DROP OFF" if b.has("rider") else "RESCUE","PVP"]
+	var hints=["3 WOOD",("3" if owned else "6")+" WOOD + 2 SCRAP","DRY BANK" if active else "NEAR WATER",Helm.PAINT[b.paint],Helm.RIG[b.rig],"[Y] QUICK CAST","NEAREST LOOT","ONTO BANK","ONE SURVIVOR","LOWER FLAG" if b.duel else "RAISE RED FLAG"]
+	if owned:
+		hints[0]="OWNED" if not b.kind else "ONE HULL ONLY"
+		if b.kind: hints[1]="OWNED"
+	if b.has("bite"): hints[5]="[Y] REEL IN"
+	if not b.cargo.is_empty():
+		var item=b.cargo.front()
+		hints[7]=Gear.LOOT[item] if item is int else Salvage.NAMES[item[1]]+" BAG"
+	for i in 10:
+		var rect=order_rect(i)
+		var hover=rect.has_point(get_local_mouse_position())
+		var ink_color=RED if i==9 and b.duel else MINT
+		draw_rect(rect,Color("315464" if hover else "1b3043"))
+		var x=rect.position.x
+		var y=rect.position.y
+		box(x,y,22,23,ink_color if hover else Color("294256"))
+		label(x+8,y+8,str((i+1)%10),DARK if hover else ink_color)
+		label(x+31,y+8,titles[i],IVORY)
+		label(x+235-hints[i].length()*6,y+8,hints[i],GOLD if hover else DIM)
+	box(76,296,488,1,Color("405864"))
+	center(320,306,p.msg if p.notice>0 else "WASD STEER   /   Y CAST OR REEL   /   PVP REQUIRES BOTH FLAGS",GOLD if p.notice>0 else MINT)

@@ -2,6 +2,12 @@
 
 [Skydive](../README.md) / Engineering
 
+## Player vessels
+
+[Helm](../scripts/helm.gd) resolves an order number against the sending player's record on the host. Movement uses the regular steering command. [Fleet](../scripts/fleet.gd) supplies shared depth and gate rules. The pilot and any passenger skip independent flood drift while the hull samples the current. Occupied player craft share [layered hull art](../scripts/boat_art.gd) with faction craft.
+
+Each boat lives in its owner's survivor record. A load is either a loose supply number or the original drop ID, source, packed kit and release time. Loading removes the world copy. Landing a delivery restores it. Temporary rescue links use the actor group and ID. Only a host carrying an NPC can resume a rescue after loading a save. Connection-specific links and duel flags are cleared.
+
 ## Runtime map
 
 Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The main scene is a single Node2D. Its controller inherits the display script and creates the mixer and spatial viewport at runtime. Most of the game is built in code, so the editor scene tree is intentionally small.

@@ -9,6 +9,7 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 | Area | Available | Current limit |
 | --- | --- | --- |
 | Survival | Seeded districts, six cabins, rescue, campfire waves and Cinderhorn | One district. Two ways out, by [radio](docs/PLAYING.md#your-first-goals) or [truck](docs/PLAYING.md#escape-by-truck) |
+| Water travel | [Pilot a raft or skiff](docs/PLAYING.md#take-the-helm), fish, salvage, rescue and duel | One hull per survivor, one rescue seat. Weapons target occupants |
 | Characters | Mix a job, trait and skill, switch equipment and search stacked weapons | Limited progression across runs |
 | Settlement | Harvest, destroy, repair, dig, fill, build, plant and trade | Discrete terrain cells and preset building pieces |
 | Water | Dig channels, feed springs, dam rivers, operate sluices and irrigate crops | Tile-based depth and current. Water does not transport loose items |
@@ -59,6 +60,6 @@ Skydive has a playable rescue mission and an optional boss fight. Solo runs and 
 
 ## Open design questions
 
-Should competitive play live in a separate ruleset? How much of an abandoned settlement should persist? Would more districts or deeper faction stories make a second run more interesting? PvP, public servers and an endless map remain exploratory.
+Should competitive play live in a separate ruleset? How much of an abandoned settlement should persist? Would more districts or deeper faction stories make a second run more interesting? Competitive modes beyond boat duels, public servers and an endless map remain exploratory.
 
 To propose a change, describe a specific moment in a run, the choice the player would gain and a way to [test the result](docs/TESTING.md).

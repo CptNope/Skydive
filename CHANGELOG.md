@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## At the helm
+
+- Built a player boatyard with two hulls, five paint choices, five rigs and pixel art for all four views.
+- Added timed fishing, transferable deck cargo, water rescues, faction firefights and mutual red-flag duels.
+- Expanded the natural pool in new districts where the terrain permits. Existing saves retain their own riverbeds.
+- Added host validation, persistent boats and a [boating regression](tools/check_helm.gd).
+
 ## Flood currents and rescue craft
 
 - Moving water pushes players, faction members, wildlife, zombies, gear bags and loose supplies. A breach can destroy structures in its path. Prolonged inundation damages buildings along the bank.

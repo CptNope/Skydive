@@ -162,6 +162,7 @@ func shutdown():
 	get_tree().quit()
 
 func page(name):
+	helm_open=false
 	if name!="book":
 		loot_id=0
 		displayed_items=PackedByteArray()
@@ -178,6 +179,9 @@ func page(name):
 	if web: JavaScriptBridge.eval("window.skydiveBusy=%s"%("false" if state.is_empty() or name=="end" else "true"),true)
 
 func update_mouse():
+	if helm_open:
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if screen in ["play","build"] else Input.MOUSE_MODE_VISIBLE
 	if screen=="play" and view_mode>=2 and pads.device==0:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
@@ -610,6 +614,7 @@ func request_torch(automatic:bool):
 	if run and ready_ids.has(id): toggle_torch(id,automatic)
 
 func command():
+	if helm_open: return [Vector2.ZERO,state.players[local_id].aim,0]
 	if screen not in ["play","build"] or not DisplayServer.window_is_focused() and DisplayServer.get_name()!="headless":
 		return Run.IDLE
 	if pads.device: return pads.command(self)
@@ -1192,6 +1197,37 @@ func request_build(cell:Vector2i,index:int,remove:bool):
 	var id=multiplayer.get_remote_sender_id()
 	if run and ready_ids.has(id): run.build(id,cell,index,remove)
 
+@rpc("any_peer","call_remote","reliable",3)
+func request_helm(number:int):
+	var id=multiplayer.get_remote_sender_id()
+	if run and ready_ids.has(id): Helm.action(run,id,number)
+
+func helm_order(number):
+	if run: Helm.action(run,local_id,number)
+	elif peer: request_helm.rpc_id(1,number)
+
+func boat_input(event):
+	if screen!="play": return false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode==KEY_J or (helm_open and event.keycode==KEY_ESCAPE):
+			helm_open=not helm_open
+			buffered=0
+			update_mouse()
+			return true
+		if event.keycode==KEY_Y and Helm.aboard(state.players[local_id]):
+			helm_order(6)
+			return true
+		if helm_open and event.keycode>=KEY_0 and event.keycode<=KEY_9:
+			helm_order(event.keycode-KEY_0)
+			return true
+	if helm_open and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		for i in 10:
+			if order_rect(i).has_point(event.position): helm_order((i+1)%10)
+		if Rect2(504,34,76,32).has_point(event.position):
+			helm_open=false
+			update_mouse()
+	return helm_open
+
 func cycle_tool(step):
 	var tools=Forest.PLACEABLE
 	tool_index=tools[posmod(tools.find(tool_index)+step,tools.size())]
@@ -1212,6 +1248,7 @@ func _input(event):
 		prefs.keep(self)
 		sound_notice=elapsed+2.2
 		return
+	if boat_input(event): return
 	if screen=="watch":
 		if event is InputEventKey and event.pressed and not event.echo:
 			match event.keycode:
@@ -1239,6 +1276,10 @@ func _input(event):
 		if view_mode>=2 and event is InputEventMouseMotion:
 			look=look.rotated(event.screen_relative.x*0.0032).normalized()
 	if screen in ["play","build"] and event is InputEventKey and event.pressed and event.keycode==KEY_B and not event.echo:
+		if screen=="play" and Helm.aboard(state.players[local_id]):
+			helm_open=true
+			update_mouse()
+			return
 		page("play" if screen=="build" else "build")
 		buffered=0
 		return

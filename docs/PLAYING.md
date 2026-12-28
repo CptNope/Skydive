@@ -194,6 +194,35 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## Take the helm
+
+Open **J** on foot to find water. The bearing uses the overhead map, where north is up. Walk to a wet bank, aim toward the water and open **J** again. Use a number or click a row. Close the panel with **J** or **Esc** before moving. Time keeps running while the panel is open.
+
+![Boat panel showing an Ember skiff with a sail, one catch and one rescue](images/helm.png)
+
+| Key in the panel | Order | What happens |
+| --- | --- | --- |
+| 1 | Build raft | Spend 3 wood and board |
+| 2 | Build skiff | Spend 6 wood and 2 scrap, or 3 wood and 2 scrap to upgrade your raft |
+| 3 | Land or board | Step onto a dry bank or launch your packed hull. A loaded boat stays moored |
+| 4 | Paint | Cycle Lagoon, Ember, Saffron, Iris and Pearl |
+| 5 | Change rig | Cycle oars, sail, tackle, plating and rack |
+| 6 | Fish | Cast or reel. Use Y with the panel closed for a better view |
+| 7 | Load | Take the nearest loose supply or dropped gear bag within reach |
+| 8 | Unload | Deliver the oldest item to an open dry tile |
+| 9 | Rescue | Pick up one stranded friendly NPC or downed teammate. Press again at shore to land them |
+| 0 | Duel | Raise or lower your red flag. Both captains must opt in |
+
+Steer with **WASD**. Aim, fire, reload, use a medkit or strike as usual. Water can push you off course. Follow the channel through bridges and open sluices. A dam, closed gate, fire or dry bank stops your boat. Land to build, sprint or use a class skill. If the water recedes, land beside dry ground and relaunch at the next wet bank.
+
+![A fishing float and reel prompt viewed from the bow](images/helm-fishing.png)
+
+**First catch.** Stop rowing. Tap **Y** once and wait until the prompt reads REEL NOW. Tap **Y** again within 2.6 seconds. Each catch gives one meat and every fourth catch gives two. Moving under power, attacking or reeling too early pulls the line in. Tackle shortens the wait by 1.5 seconds.
+
+**Water rescue.** Lower the red flag. Approach a stranded ally before a rescue crew takes charge. Use **J**, **9**, then **J** again. Row to dry ground. Deliver with **9** or land together with **3**. A downed teammate returns with 35 HP. A rescued NPC earns the squad three standing with their faction. A rescue seat cannot carry a healthy second gunner.
+
+**Boat duels.** In multiplayer both pilots must raise the flag. Your normal gun and melee attacks can then hurt the other pilot. Plating and personal armor reduce damage. Lower the flag to withdraw. Landing, going down, leaving or reloading a save ends consent. Hostile NPCs can fire on you regardless of the flag. Damage goes to the crew. Hulls have no separate health bar.
+
 ## Getting out of floodwater
 
 Move across the current toward a nearby bank. A friendly faction with supplies may send a rescue craft if you stay still in deep floodwater for two seconds. Move before pickup to decline. **M** then **V** follows a camp's [rescue and salvage runs](FIELDCRAFT.md#boats-and-rafts). Look for recovered crates and bags at the landing.

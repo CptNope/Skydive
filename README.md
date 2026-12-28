@@ -120,6 +120,14 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Take the helm
+
+![A player carrying a Warden and a crate across a flooded valley](docs/images/player-skiff.png)
+
+Press **J** for the boatyard and a bearing to water. At the bank, build a log raft for three wood or a skiff for six wood and two scrap. Close the panel and steer with **WASD**. Cast with **Y** and press it again on the bite.
+
+Carry loot, bring a downed teammate ashore or fight hostile factions from the deck. Player duels require both captains to raise the red flag. See [boat controls](docs/PLAYING.md#take-the-helm) and [equipment and cargo](docs/FIELDCRAFT.md#outfitting-your-boat).
+
 ## Rescue on the floodplain
 
 ![Two Wardens returning to shore in a rescue boat](docs/images/boat-rescue.png)
@@ -201,4 +209,4 @@ Skydive is free. If you enjoy it, [a small donation on itch.io](https://cptnope.
 
 ## Project status
 
-This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Four instances have been tested together on loopback for appearance sync. Online rooms have been tested with four instances through a local relay and with two browsers. Long sessions between distant players have not been verified. There is no PvP mode, account service, public matchmaking or persistent multiplayer world.
+This is a playable cooperative prototype. The host supports three clients over direct ENet connections. Four instances have been tested together on loopback for appearance sync. Online rooms have been tested with four instances through a local relay and with two browsers. Long sessions between distant players have not been verified. Boat duels are opt-in. There is no account service, public matchmaking or persistent multiplayer world.

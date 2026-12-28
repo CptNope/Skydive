@@ -94,7 +94,23 @@ static func landscape(r):
 		var c=best[i]
 		s.water.beds[c]=true
 		s.water.depth[W.index(c)]=14+i
-	s.water.springs[best.back()]=1
+	# Grow a connected basin off the original pool. Keep obstacles, camps,
+	# loot, the radio clearing and the seeded stream's headwater intact.
+	var queue=best.slice(0,4)
+	var pool=best[0]
+	var head=best.back()
+	s.water.beds.erase(head)
+	while not queue.is_empty() and s.water.beds.size()<64:
+		var c=queue.pop_front()
+		for step in W.SIDE:
+			var q=c+step
+			if q==head or s.water.beds.has(q) or q.distance_squared_to(pool)>36: continue
+			if not natural(r,q): continue
+			s.water.beds[q]=true
+			s.water.depth[W.index(q)]=21
+			queue.append(q)
+	s.water.beds[head]=true
+	s.water.springs[head]=1
 
 static func natural(r,c):
 	if not W.inside(c) or c.distance_squared_to(r.Forest.CENTER)<49: return false

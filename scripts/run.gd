@@ -1,6 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Supply=preload("res://scripts/water_supply.gd")
+const Helm=preload("res://scripts/helm.gd")
 const Current=preload("res://scripts/current.gd")
 const Flood=preload("res://scripts/flood.gd")
 const Water=preload("res://scripts/water.gd")
@@ -80,6 +81,7 @@ func join(id):
 		return
 
 func leave(id):
+	Helm.depart(self,id)
 	controls.erase(id)
 	state.players.erase(id)
 
@@ -125,7 +127,7 @@ func unpark(id,record):
 				break
 	if p.slot in used: return false
 	# The world moved on. They may now be inside a wall that was built meanwhile.
-	if not map.open(p.pos): p.pos=SPAWN
+	if not Helm.aboard(p) and not map.open(p.pos): p.pos=SPAWN
 	for k in ["revive","swing","dash","notice"]: p[k]=0.
 	p.moving=false
 	if p.hp>0: p.shield=maxf(p.shield,3.)
@@ -165,13 +167,20 @@ func undead(at,kind,boss=false):
 
 func hurt(p,amount):
 	if p.hurt>0 or p.shield>0 or p.hp==0 or p.dash>0: return
+	if Helm.aboard(p) and p.boat.rig==3: amount=roundi(amount*.7)
 	if p.job==3: amount=roundi(amount*0.7)
 	if amount>0:
 		amount=maxi(1,roundi(amount*(1.-Gear.bonus(p.worn[0])*.01)))
 	var block=mini(amount,p.armor)
 	p.armor-=block
 	p.hp=maxi(0,p.hp-amount+block)
-	if p.hp==0: p.down_at=state.time
+	if p.hp==0:
+		p.down_at=state.time
+		if Helm.aboard(p):
+			Helm.drop(self,p.boat)
+			p.boat.rowing=false
+			p.boat.duel=false
+			p.boat.erase("bite")
 	p.hurt=0.82
 	cue("bite",p.pos)
 
@@ -278,17 +287,20 @@ func fight(p,melee):
 	for j in shots:
 		var dir=p.aim.rotated((j-(shots-1)*0.5)*(0.045 if g[3]==5 else 0.085))
 		var max_range=42. if melee else p.stats[3]
-		var reach=map.trace(p.pos,dir,max_range)
+		var waterline=state.builds if Helm.aboard(p) else null
+		var reach=map.trace(p.pos,dir,max_range,waterline)
 		var impact=p.pos+dir*reach
 		var hits=[]
-		for group in ["mobs","life"]:
+		for group in (["mobs","life","players"] if Helm.armed(p) else ["mobs","life"]):
 			for id in state[group]:
 				var a=state[group][id]
+				if group=="players" and (a.slot==p.slot or not Helm.armed(a)): continue
+				if a.has("ferried"): continue
 				if group=="life" and (a.kind==5 or (a.kind<3 and not Standing.hostile(state,a.kind))): continue
 				var diff=a.pos-p.pos
 				var dist=diff.length()
 				if melee:
-					if dist<42 and (dist<15 or diff.normalized().dot(dir)>0.18) and map.trace(p.pos,diff.normalized(),dist)>=dist:
+					if dist<42 and (dist<15 or diff.normalized().dot(dir)>0.18) and map.trace(p.pos,diff.normalized(),dist,waterline)>=dist:
 						hits.append([id,group])
 				elif dist<reach and (dist<10 or (diff.dot(dir)>0 and absf(diff.cross(dir))<11)):
 					reach=dist
@@ -303,6 +315,9 @@ func fight(p,melee):
 		for hit in hits:
 			var id=hit[0]
 			var power=(4.0 if p.job==6 else 2.0) if melee else p.stats[0]
+			if hit[1]=="players":
+				hurt(state.players[id],clampi(roundi(power*5.),5,40))
+				continue
 			if hit[1]=="life":
 				ecology.hit(self,id,power,p)
 				continue
@@ -460,7 +475,7 @@ func toggle_gate(p,c):
 
 func interact(p,dt):
 	for other in state.players.values():
-		if other.hp==0 and p.pos.distance_to(other.pos)<43:
+		if other.hp==0 and not other.has("ferried") and p.pos.distance_to(other.pos)<43:
 			other.revive += dt*(2 if p.job==2 else 1)
 			if other.revive>=1.6:
 				other.hp = 60
@@ -595,7 +610,9 @@ func player_tick(p,cmd,dt):
 	if p.get("recent_time",0.)>0.:
 		p.recent_time-=dt
 		if p.recent_time<=0.: p.erase("recent")
+	var sailing=Helm.aboard(p)
 	var keys = cmd[2]
+	if sailing: keys&=1|4|16|32
 	if keys&256: Beacon.start(self,p)
 	p.recover=maxf(0.,p.recover-dt)
 	p.dash=maxf(0.,p.dash-dt)
@@ -604,13 +621,16 @@ func player_tick(p,cmd,dt):
 		p.dash=0.21
 		p.recover=1.25
 		p.roll=cmd[0] if cmd[0]!=Vector2.ZERO else cmd[1]
-	var sprint = keys&2 and p.energy>1 and cmd[0]!=Vector2.ZERO
+	var sprint = not sailing and keys&2 and p.energy>1 and cmd[0]!=Vector2.ZERO
 	p.energy = clampf(p.energy + ((-15 if p.trait==1 else -31) if sprint else 16*(1.+Gear.bonus(p.worn[1])*.01))*dt,0,100)
 	var motion=cmd[0]*(145 if sprint else 92)*(1.15 if p.job==0 else 1.0)*(1.35 if p.haste>0 else 1.)
 	if p.dash>0: motion=p.roll*360.
 	if p.dash<=0: motion*=1.+Gear.bonus(p.worn[3])*.01
-	p.pos=map.slide(p.pos,motion*dt*Water.pace(state,map.cell(p.pos))*Front.traction(sky,state,map.cell(p.pos)))
-	p.moving = cmd[0]!=Vector2.ZERO or p.dash>0
+	if sailing:
+		Helm.steer(self,p,cmd[0],keys,dt)
+	else:
+		p.pos=map.slide(p.pos,motion*dt*Water.pace(state,map.cell(p.pos))*Front.traction(sky,state,map.cell(p.pos)))
+	p.moving = not sailing and (cmd[0]!=Vector2.ZERO or p.dash>0)
 	p.running=bool(sprint) or p.dash>0
 	p.reverse=cmd[0].dot(cmd[1])<-.4
 	p.aim = cmd[1]
@@ -878,6 +898,7 @@ func unpack(data):
 			bag.stacks=record[2]
 			bag.refresh(mate)
 			parked[owner]={"player":mate,"bag":bag}
+	Helm.restore(self)
 	return true
 
 func structure(c,type,hp=0):
@@ -923,7 +944,7 @@ func occupied(c):
 func build(id,c,i,remove):
 	if not state.players.has(id) or i not in Forest.PLACEABLE or not map.terrain.has(c): return
 	var p=state.players[id]
-	if p.hp==0 or state.result!="" or p.action>0: return
+	if p.hp==0 or state.result!="" or p.action>0 or Helm.aboard(p): return
 	if map.pos(c).distance_to(p.pos)>137:
 		message(p,"OUT OF REACH")
 		return

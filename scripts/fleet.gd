@@ -98,6 +98,7 @@ static func location(r,job):
 	var s=r.state
 	var id=job.target
 	if not s[job.group].has(id): return null
+	if job.group=="players" and (s.players[id].get("boat",{}).get("pilot",false) or s.players[id].has("ferried")): return null
 	match job.group:
 		"loot": return id if s.loot[id]==job.item else null
 		"drops": return r.map.cell(s.drops[id][0])
@@ -121,7 +122,7 @@ static func request(r,k,group,id):
 	if not boat.has("dock") and not res.enough(camp.stock,RAFT): return false
 	for who in s.life:
 		var worker=s.life[who]
-		if worker.kind!=k or worker.has("trapped") or worker.has("aid") or worker.has("tow") or worker.has("responding") or worker.has("waiting"): continue
+		if worker.has("ferried") or worker.kind!=k or worker.has("trapped") or worker.has("aid") or worker.has("tow") or worker.has("responding") or worker.has("waiting"): continue
 		if group=="life" and who==id: continue
 		if r.map.cell(worker.pos).distance_squared_to(camp.at)>100 or W.wet(s,r.map.cell(worker.pos)): continue
 		var path=launch(r,worker,c,boat.get("dock"))
@@ -165,7 +166,7 @@ static func dispatch(r,k):
 			if not p.has("aboard") and (p.hp<=0 or s.time>=p.get("adrift",INF)) and request(r,k,"players",id): return
 	for id in s.life:
 		var a=s.life[id]
-		if a.kind!=k or a.has("tow") or a.has("aid") or a.has("waiting") or a.has("sailor") or a.has("aboard"): continue
+		if a.has("ferried") or a.kind!=k or a.has("tow") or a.has("aid") or a.has("waiting") or a.has("sailor") or a.has("aboard"): continue
 		if W.depth(s,r.map.cell(a.pos))>=9 and request(r,k,"life",id): return
 	for c in s.loot:
 		if W.depth(s,c)>=W.WET and request(r,k,"loot",c): return
@@ -339,7 +340,7 @@ static func update(r,dt):
 		if p.has("aboard"):
 			var trip=s.camps[p.aboard].get("craft",{}).get("trip",{})
 			if trip.get("group")!="players" or trip.target!=id: p.erase("aboard")
-		if p.get("moving",false) or W.depth(s,r.map.cell(p.pos))<9: p.erase("adrift")
+		if p.has("ferried") or p.get("boat",{}).get("pilot",false) or p.get("moving",false) or W.depth(s,r.map.cell(p.pos))<9: p.erase("adrift")
 		elif not p.has("adrift"): p.adrift=s.time+2.
 	for k in s.camps.size():
 		var camp=s.camps[k]

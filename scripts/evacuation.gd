@@ -53,7 +53,7 @@ static func prepare(r):
 		if a.has("aid"): pending[a.aid]=true
 	for id in s.life:
 		var a=s.life[id]
-		if a.kind>=3 or a.has("sailor") or a.has("waiting") or a.has("aboard"): continue
+		if a.kind>=3 or a.has("ferried") or a.has("sailor") or a.has("waiting") or a.has("aboard"): continue
 		var camp=s.camps[a.kind]
 		if not camp.has("guard"): continue
 		var b=minds[id]
@@ -91,7 +91,7 @@ static func prepare(r):
 		var route=[]
 		for id in s.life:
 			var a=s.life[id]
-			if a.has("sailor") or a.has("waiting") or a.has("aboard") or a.kind!=person.kind or not a.has("flood") or a.has("trapped") or a.has("aid"): continue
+			if a.has("ferried") or a.has("sailor") or a.has("waiting") or a.has("aboard") or a.kind!=person.kind or not a.has("flood") or a.has("trapped") or a.has("aid"): continue
 			var dist=a.pos.distance_squared_to(person.pos)
 			if dist>=best: continue
 			var cells=path(r,s.camps[a.kind],r.map.cell(a.pos),r.map.cell(person.pos))
@@ -123,7 +123,7 @@ static func walk(r,a,b,camp,step,target=null):
 
 static func act(r,id,a,b,step):
 	if not a.has("flood"): return false
-	if a.has("sailor") or a.has("waiting") or a.has("aboard") or a.has("tow") or a.flood=="STRANDED": return true
+	if a.has("ferried") or a.has("sailor") or a.has("waiting") or a.has("aboard") or a.has("tow") or a.flood=="STRANDED": return true
 	var s=r.state
 	var camp=s.camps[a.kind]
 	if a.has("aid"):

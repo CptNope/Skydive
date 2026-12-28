@@ -65,7 +65,7 @@ static func advance(r,dt):
 	if not s.has("water") or (not s.water.get("runoff",true) and not s.has("surges")): return
 	for group in ["players","mobs","life"]:
 		for a in s[group].values():
-			if a.has("aboard") or a.has("tow") or a.has("sailor") or (group=="life" and a.kind==5): continue
+			if a.has("ferried") or a.get("boat",{}).get("pilot",false) or a.has("aboard") or a.has("tow") or a.has("sailor") or (group=="life" and a.kind==5): continue
 			var next=drift(r,a.pos,dt)
 			if a.has("aid") and s.life.has(a.aid) and s.life[a.aid].has("tow"):
 				var partner=s.life[a.aid]

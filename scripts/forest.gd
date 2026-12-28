@@ -125,9 +125,11 @@ func slide(p,motion):
 		p.y += motion.y
 	return p
 
-func trace(p,dir,reach):
+func trace(p,dir,reach,waterline=null):
 	for i in range(0,int(reach),4):
-		if blocked.has(cell(p+dir*i)):
+		var c=cell(p+dir*i)
+		if blocked.has(c):
+			if waterline!=null and waterline.has(c) and waterline[c][0]==6: continue
 			return float(i)
 	return reach
 

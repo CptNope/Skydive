@@ -71,6 +71,7 @@ static func valid(data):
 	return true
 
 static func valid_hero(p,order,stacks):
+	if not preload("res://scripts/helm.gd").valid(p): return false
 	if not matches(p,HERO) or p.gun.size()!=6 or p.bag.size()!=7: return false
 	if order.size()!=stacks.size(): return false
 	for item in order:

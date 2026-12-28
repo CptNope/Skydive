@@ -47,6 +47,16 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Outfitting your boat
+
+A survivor owns one craft. A log raft carries two loads and travels at 88 pixels per second in still water. A skiff carries four at 127 pixels per second. Upgrading keeps the paint, rig, cargo and catch history.
+
+Choose one free rig at a time in the [J panel](PLAYING.md#take-the-helm). Oars are standard. The sail adds 30% speed. Tackle speeds up fishing. Plating reduces incoming damage by 30% before personal protection. A rack adds two loads. Unload excess cargo before switching away from the rack.
+
+**Try a delivery.** Approach floating ammunition and press J then 7. A crate appears on deck. Close J, cross the water and stop at a clear bank. Use J then 8 to unload. Pick up the delivery on foot. Whole gear bags keep their original contents. Mission fuses remain in the world. Land with an empty hold to pack the craft automatically. If you land with cargo, use J to find the mooring. Unloading the final item packs the hull.
+
+The following faction rescue crews use their own camp supplies, build times and travel speeds.
+
 ## Boats and rafts
 
 ![A raft carrying a passenger toward camp](images/raft-rescue.png)
