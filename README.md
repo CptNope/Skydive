@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Saving water for a dry day
+
+![A Warden outpost releasing stored water through one sluice while the river gate stays closed](docs/images/sluices.png)
+
+Watch a settlement with **M**, then **V**. After a harvest, workers can dig a [side reservoir](docs/FIELDCRAFT.md#dams-and-reservoirs), build a dam and fit sluices. When the river rises, a crew member heads for the inlet. During a drought, watch the pond level fall as stored water reaches the field. You can take the controls yourself for 30 seconds.
+
 ## From river to field
 
 ![A Warden canal bends around a dam, runs under a road bridge and reaches the farm](docs/images/canals.png)

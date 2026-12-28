@@ -4,7 +4,7 @@ const FIRST=48
 enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE,DOUSE,PAIL,DIP,PASS}
 const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone","douse","pail","dip","pass"]
 const FPS=[12,12,12,9,10,12,11,9,9,10,11,15,13]
-const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW,BUILD,BUILD,MINE,SOW,REAP,DOUSE]
+const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW,BUILD,BUILD,MINE,SOW,REAP,DOUSE,MINE,BUILD,BUILD,LOOT,LOOT]
 const COUNT=104
 const SWING=[
 	# Lean, knee compression, tool hand x/y, rotation from upright

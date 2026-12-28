@@ -194,6 +194,10 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## Reading the sluices
+
+Open **M**, then **V**. At an expanded farm, look for the panel in the upper left. **INLET** controls river access and **POND** controls the side reservoir. A dash means the site has no gate there yet. **FLOOD** warns of high water or an approaching surge. During **DROUGHT**, watch the reserve and the wet or dry indicator below. Use **E** at a managed gate for a 30-second manual override. See [dams and reservoirs](FIELDCRAFT.md#dams-and-reservoirs) for storage and construction costs.
+
 ## Watching a farm
 
 Press **M** then **V** and switch camps with the arrow keys. Look for **SINKING WELL**, **DIGGING CANAL** and **IRRIGATING**. A dry district can still grow food from well water and rain. [Fieldcraft](FIELDCRAFT.md#faction-irrigation) explains the costs, route limits and firefighting reserves. Your survivor remains exposed while you watch.

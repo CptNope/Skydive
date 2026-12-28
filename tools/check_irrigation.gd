@@ -79,7 +79,7 @@ func river_farm():
 	check(saved,"No canal construction")
 	if not camp.has("works"): return
 	var f=camp.works
-	check(W.kind(s,f.well)==11 and W.kind(s,f.barrel)==12 and camp.stock.z==14,"Unpaid waterworks")
+	check(W.kind(s,f.well)==11 and W.kind(s,f.barrel)==12 and camp.stock.z+s.water.get("controls",{}).size()==14,"Unpaid waterworks")
 	check(W.kind(s,wall)==7 and s.plots.has(Vector2i(25,20)),"Dam or crops lost")
 	check(f.harvests>0 and s.food>2 and I.REAP in work,"No farm harvest")
 	check(f.route.size()==1 and W.depth(s,f.sump)>5 and W.moisture(s,f.plot)==1,"River never reached farm")
@@ -88,7 +88,7 @@ func river_farm():
 	s.water.depth.fill(0)
 	for tick in 520: r.hydrology.step(s,r.map,tick)
 	check(W.depth(s,f.sump)>5,"No flow from spring")
-	var block=Vector2i(21,21)
+	var block=Vector2i(23,21)
 	check(W.kind(s,block)==6,"Missing cut")
 	r.structure(block,7)
 	s.water.depth.fill(0)

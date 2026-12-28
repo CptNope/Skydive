@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Reservoir operations
+
+Run `godot --headless --path . --script res://tools/check_reservoir.gd` after import. The [reservoir checks](../tools/check_reservoir.gd) follow workers through wet and dry cycles, check construction bills, save a gate operator mid-task, reject malformed pond coordinates and confirm a player override. A second district tests inland rain collection, an empty spring in drought and conservation on release.
+
+On loopback compare gate positions, pond depths, water grid, harvests, stock and weather at both ends. Confirm a closing gate leaves the farm side below flood level and a drought release reduces the reserve.
+
 ## Faction canals
 
 Run `godot --headless --path . --script res://tools/check_irrigation.gd` after import. The [irrigation regression](../tools/check_irrigation.gd) runs workers in a river district and a dry one. It checks stock use, a road crossing, a protected plot and dam, save recovery, malformed routes, harvests, reserve policy and firefighting. The flow check empties the grid and runs only the hydraulic solver so rain and buckets cannot hide a broken connection.

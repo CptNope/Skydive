@@ -82,6 +82,11 @@ static func valid(w):
 	if not w is Dictionary or not w.get("springs") is Dictionary or not w.get("cuts") is Dictionary: return false
 	for name in ["depth","flow"]:
 		if not w.get(name) is PackedByteArray or w[name].size()!=SIZE: return false
+	if not w.get("pools",{}) is Dictionary or not w.get("controls",{}) is Dictionary: return false
+	for c in w.get("pools",{}):
+		if not c is Vector2i or not inside(c) or not w.pools[c] is Vector2i or not inside(w.pools[c]): return false
+	for c in w.get("controls",{}):
+		if not c is Vector2i or not inside(c) or w.controls[c] not in [0,1,2]: return false
 	if not w.get("lined",{}) is Dictionary: return false
 	for c in w.get("lined",{}):
 		if not c is Vector2i or not inside(c) or w.lined[c] not in [0,1,2]: return false
@@ -108,6 +113,8 @@ static func change(s,map,c,k):
 	var w=s.water
 	var channel=cut(s,c)
 	if w.has("beds"): w.beds.erase(c)
+	if w.has("controls") and k not in [2,10]: w.controls.erase(c)
+	if w.has("pools") and k!=6: w.pools.erase(c)
 	if w.has("lined") and k not in [6,9,7,2,10]: w.lined.erase(c)
 	if k in [2,7,10] and channel: w.cuts[c]=true
 	else: w.cuts.erase(c)
@@ -124,6 +131,14 @@ static func change(s,map,c,k):
 		if inside(to) and (not map.blocked.has(to) or kind(s,to)==6):
 			if cut(s,to): neighbors.push_front(to)
 			else: neighbors.append(to)
+	# Closing a managed blade pushes its contents back toward the
+	# source, never preferentially down the canal into the farm.
+	if k==2 and w.get("controls",{}).has(c):
+		var p=s.camps[w.controls[c]].works.pond
+		var back=p.pool[0] if c==p.gate else p.get("upstream",c)
+		if back in neighbors:
+			neighbors.erase(back)
+			neighbors.push_front(back)
 	for to in neighbors:
 		var q=index(to)
 		var take=mini(amount,HEAD[2]-w.depth[q])
@@ -150,15 +165,22 @@ func prepare(s,map):
 
 # Compute flux from the same surface levels on every edge. New water can
 # advance just one cell per step, even if its destination comes later in scan order.
-func step(s,map,tick):
+func step(s,map,tick,front=null):
 	prepare(s,map)
 	var w=s.water
 	var d=w.depth
 	if w.springs.is_empty() and d.count(0)==SIZE: return
+	if front==null: front=Front.read(s)
+	var drought=front.drought
 	for c in w.springs:
+		# Natural headwaters recede. A player-controlled spring keeps its setting.
+		var natural=w.get("beds",{}).has(c)
+		if drought and natural: continue
 		var mode=w.springs[c]
 		var n=index(c)
-		if d[n]<HEAD[mode]: d[n]=mini(HEAD[mode],d[n]+FEED[mode])
+		var cap=HEAD[mode]
+		if natural and mode==1 and front.storm>.75 and front.rain>.6: cap=48
+		if d[n]<cap: d[n]=mini(cap,d[n]+FEED[mode])
 	var next=d.duplicate()
 	var flow=w.flow
 	flow.fill(0)
@@ -189,9 +211,17 @@ func step(s,map,tick):
 				flow[n]=dir+1
 			if left==0: break
 		# Exposed ground drains faster than a dug channel.
-		if next[n]>0 and (tick+n)%(HZ*3 if ground[n]==0 else HZ)==0:
-			# Stone-lined channels lose one unit every twelve seconds.
-			if (tick+n)%(HZ*12)==0 or not w.has("lined") or not w.lined.has(Vector2i(x,n/N)): next[n]-=1
+		if next[n]>0:
+			var period=HZ
+			if ground[n]==0:
+				var cell=Vector2i(x,n/N)
+				period=HZ*3
+				if w.has("lined") and w.lined.has(cell): period=HZ*12
+				if drought:
+					var dam=w.get("pools",{}).get(cell)
+					if dam==null or kind(s,dam)!=7:
+						period=HZ*2 if period==HZ*12 else HZ+HZ/2
+			if (tick+n)%period==0: next[n]-=1
 	w.depth=next
 	for c in s.plots:
 		var crop=s.plots[c]
@@ -226,4 +256,4 @@ func advance(s,map,delta):
 	var front=Front.read(s)
 	for tick in range(before+1,after+1):
 		precipitation(s,front,tick)
-		if s.has("water"): step(s,map,tick)
+		if s.has("water"): step(s,map,tick,front)

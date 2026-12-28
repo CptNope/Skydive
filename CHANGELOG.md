@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Dams and droughts
+
+- Established farms can excavate side ponds, build banks and fit working sluices. Operators walk to gates and recheck levels before acting.
+- Storms raise natural headwaters. Droughts pause their recharge and increase evaporation. Dams help retain stored water.
+- Camp watch shows the reserve in usable pails and both gate positions. A player can override automatic control for 30 seconds.
+- World saves retain the pond layout, gate ownership and unfinished work. Older fields can expand after loading.
+
 ## Faction irrigation
 
 - Wardens, Growers and Raiders can spend their stores on a field well, rain barrel, stone-lined basin and canal. Workers travel to each job, bridge roads and harvest their crop.

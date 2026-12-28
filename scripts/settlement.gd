@@ -15,8 +15,8 @@ const SPARES=[Vector2i(-2,-2),Vector2i(2,-2),Vector2i(-2,1),Vector2i(2,1),Vector
 const COST=[Vector3i(4,0,1),Vector3i(3,0,1),Vector3i(3,0,0),Vector3i(0,3,1)]
 const RECIPES=[Vector3i(1,1,2),Vector3i(1,2,1),Vector3i(0,1,1),Vector3i(2,0,1),Vector3i(1,0,1)]
 const ORDER=[[0,1,2,3,4],[3,4,1,0,2],[0,4,1,2,3]]
-const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING","SINKING WELL","COOPERING","DIGGING CANAL","PLANTING","HARVESTING","IRRIGATING"]
-const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4,3.,2.,1.65,1.4,1.4,.85]
+const LABELS=["LOGGING","QUARRYING","UNLOADING","BUILDING","MASONRY","CRAFTING","DOUSING","REBUILDING","REPAIRING","REPLANTING","SINKING WELL","COOPERING","DIGGING CANAL","PLANTING","HARVESTING","IRRIGATING","DIGGING POND","BUILDING DAM","FITTING SLUICE","OPENING GATE","CLOSING GATE"]
+const DELAY=[2.,2.5,.7,2.2,3.,2.6,.82,2.7,1.6,1.4,3.,2.,1.65,1.4,1.4,.85,1.8,2.4,2.,.65,.65]
 const SIDES=[Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP]
 
 static func setup(r):
@@ -189,6 +189,7 @@ static func choose(r,a,b):
 	var builder=false
 	var smith=false
 	var farming=false
+	var tending=false
 	var pending=Vector3i.ZERO
 	for other in r.ecology.minds.values():
 		if not other.has("job"): continue
@@ -198,8 +199,10 @@ static func choose(r,a,b):
 		if j.kind in [3,4,7,8,9]: builder=true
 		if j.kind==5: smith=true
 		if j.kind>=Irrigation.WELL: farming=true
+		if j.kind>=Irrigation.R.OPEN: tending=true
 		if j.kind==0: pending.x+=5
 		if j.kind==1: pending.y+=5
+	if not tending and Irrigation.R.operate(r,a,b,claimed): return true
 	var restoring=false
 	for e in s.get("recovery",{}).values():
 		if e.team==k:
@@ -259,6 +262,7 @@ static func finish(r,a,b):
 		3,4: place(r,a,c,j.data)
 		7,8,9: Recovery.finish(r,a,j)
 		10,11,12,13,14,15: Irrigation.finish(r,a,j)
+		16,17,18,19,20: Irrigation.R.finish(r,a,j)
 		5:
 			if craft(r,a,c,j.data): b.pause_until=r.state.time+AI.SHOW
 

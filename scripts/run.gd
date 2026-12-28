@@ -450,6 +450,8 @@ func toggle_gate(p,c):
 		return
 	structure(c,10 if gate[0]==2 else 2,gate[1])
 	if Water.cut(state,c):
+		var team=state.water.get("controls",{}).get(c,-1)
+		if team>=0: state.camps[team].works.pond.manual=state.time+30.
 		message(p,"SLUICE OPEN" if gate[0]==2 else "SLUICE CLOSED")
 		cue("metal",map.pos(c),.62)
 	p.action=.7

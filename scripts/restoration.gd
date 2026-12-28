@@ -23,11 +23,13 @@ static func remember(r,c,kind):
 	if tile.size()>=4:
 		team=tile[2]
 		role=tile[3]
+	var operator=s.get("water",{}).get("controls",{}).get(c,-1)
+	if operator>=0: team=operator
 	if not s.has("recovery"): s.recovery={}
 	var seed=-1 if crop.is_empty() else crop[0]
 	if s.recovery.has(c) and s.recovery[c].type==type: return
 	s.recovery[c]={"team":team,"type":type,"role":role,"seed":seed,"grower":not crop.is_empty() and crop[2],
-		"burned":s.time,"span":crop[3] if crop.size()>3 else 16.}
+		"managed":operator>=0,"burned":s.time,"span":crop[3] if crop.size()>3 else 16.}
 
 static func valid(entries):
 	if not entries is Dictionary or entries.size()>W.SIZE: return false
@@ -140,6 +142,7 @@ static func finish(r,a,j):
 			s.builds[c][1]=F.TOOLS[e.type][4]
 		else:
 			r.structure(c,e.type)
+			if e.get("managed",false) and e.type in [2,10] and W.cut(s,c): s.water.controls[c]=a.kind
 			if e.role>=0:
 				s.builds[c].append_array([a.kind,e.role])
 				r.Life.Settlement.recount(r,a.kind)

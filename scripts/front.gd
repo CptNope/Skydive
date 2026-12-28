@@ -14,6 +14,7 @@ static func read(s):
 	var day=floori(s.time/PERIOD)
 	var key=posmod(s.get("seed",0)+day*7919,65521)
 	var drift=3.*sin(key*.411)
+	var drought=day%2==1 and t<50. and s.get("event",{}).is_empty()
 	var night=band(t,32.,77.,122.,167.)
 	var fog=band(t+drift,15.,27.,39.,55.)*(.8+.2*cos(key))
 	var rain=band(t+drift,53.,63.,111.,121.)
@@ -36,12 +37,13 @@ static func read(s):
 	# storm passes. The quiet intervals keep the rain and snow continuous.
 	var reversal=band(t,32.+drift,40.+drift,114.,119.)
 	var wind=(1.-2.*reversal)*(.46+.27*gust+.65*storm)*(-1. if key%2 else 1.)
-	return {"phase":t,"night":night,"fog":fog,"rain":rain,"storm":storm,"snow":snow,"pack":pack,"melt":melt,"wind":wind,"dry":dry}
+	return {"phase":t,"drought":drought,"night":night,"fog":fog,"rain":rain,"storm":storm,"snow":snow,"pack":pack,"melt":melt,"wind":wind,"dry":dry}
 
 static func label(w,otherwise):
 	if w.storm>.45: return "STORM"
 	if w.snow>.14: return "SNOW"
 	if w.rain>.14: return "RAIN"
+	if w.get("drought",false): return "DROUGHT"
 	if w.fog>.19: return "FOG"
 	if w.melt>.3: return "THAW"
 	return otherwise

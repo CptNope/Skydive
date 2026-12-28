@@ -47,6 +47,31 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Dams and reservoirs
+
+![A filled reservoir behind a dam with the canal inlet open and the storage gate shut](images/sluice-normal.png)
+
+Once the first harvest is in and canal digging has paused or finished, a crew at an outpost or fort can survey a pond beside its canal. An inland farm can dig a short extension and collect rain. The crew needs a safe route around each new obstacle. A cramped district may only have room for the original well and barrel.
+
+| Work | Materials | Purpose |
+| --- | --- | --- |
+| Excavate one or two lined pond tiles | 1 stone each | Store water that the fire brigade can scoop directly. |
+| Build the end dam | 2 stone | Block flow through the bank and help the pond retain water during drought. |
+| Fit a pond sluice | 3 wood, 1 scrap | Admit surplus canal water or release reserves when the farm runs low. |
+| Fit an upstream sluice | 3 wood, 1 scrap | Isolate the field from the river where an upstream cut is available. Crews leave bridges and player springs alone. |
+
+### From storm to drought
+
+During a storm, natural springs can rise from 34 to 48 depth units. Crews watch sustained rain, river height and local flooding. They close the inlet before a surge when possible. Once the river is safe, they can reopen it to refill the canal. An operator needs time to reach the lever, and an occupied gate stays open. Water can still reach the base over land or through a second cut.
+
+![The crew has closed the river inlet and opened the pond to water the field](images/sluices.png)
+
+A dry spell covers the first 50 seconds of every second 190-second weather cycle, beginning at 3 minutes 10 seconds. A beacon storm takes precedence. Natural springs stop feeding the river. Player springs keep their setting. A lined canal loses one unit every two seconds in drought. A pond with an intact dam loses one every twelve seconds. The stores can run out.
+
+When the farm basin falls to 10 units or less, the crew can release a higher pond. Once levels approach balance the gate can close again. When water returns, the same gate can refill the pond. The water moves downhill through open tiles, so an empty pond cannot save a dry farm. **RESERVE** counts full scoops in pond tiles. The separate **WATER** total tracks the field well and barrel.
+
+**E** at a managed sluice switches the whole site's gates to manual control for 30 seconds. Breaking a gate removes automatic control of that gate. A crew can rebuild on its own exposed cut. A replacement gate you install remains yours.
+
 ## Faction irrigation
 
 ![Workers digging a dry channel toward the river before connecting the last tiles](images/canal-dig.png)
@@ -57,7 +82,7 @@ At **Outpost** or **Fort**, a crew looks for five clear tiles in a cross near ho
 | --- | --- | --- |
 | Sink well | 3 wood, 5 stone, 2 scrap | Starts empty. One bucket every 12 seconds, up to 6. |
 | Build rain barrel | 3 wood, 1 scrap | Starts empty. Collects up to 5 buckets in rain. |
-| Dig basin or canal | 1 stone per tile | A lined cut loses one unit every 12 seconds. |
+| Dig basin or canal | 1 stone per tile | Outside drought a lined cut loses one unit every 12 seconds. |
 | Bridge a cut | 2 extra wood | Keeps roads and narrow crossings open. |
 | Plant and harvest | Worker time | A crop takes 24 seconds at the base rate and adds one food to the shared supply. |
 

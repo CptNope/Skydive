@@ -293,7 +293,12 @@ func update_camera(dt):
 					walking_until[key]=state.time+.18
 			shown[key] = target
 	camera = (shown[str(local_id)+"players"]-Vector2(320,190)).round()
-	if screen=="watch": camera=map.pos(state.camps[watch_kind].at)-Vector2(320,177)
+	if screen=="watch":
+		var camp=state.camps[watch_kind]
+		camera=map.pos(camp.at)-Vector2(320,177)
+		if not watch_zoom and camp.get("works",{}).has("pond"):
+			var offset=map.pos(camp.works.pond.dam)-map.pos(camp.at)
+			camera+=Vector2(clampf(offset.x*.5,-96.,96.),clampf(offset.y*.5,-60.,48.)).round()
 
 func shadow(p,w):
 	box(p.x-w,p.y-3,w*2,6,Color("0c192291"))
@@ -955,6 +960,20 @@ func camp_view():
 		var moisture=Water.moisture(state,f.plot)
 		var status="FLOOD" if moisture<0 else ("WET" if moisture>0 else "DRY")
 		label(391,322,"%s  WATER %d/11  CANAL %d  YIELD %d"%[status,water,f.steps,f.harvests],Color("67d6de") if moisture>0 else GOLD)
+		if f.has("pond"):
+			var p=f.pond
+			var control=Life.Settlement.Irrigation.R
+			var reserve=control.buckets(state,p)
+			var mode="DROUGHT" if Water.Front.read(state).drought else ("FLOOD" if control.flood(state,f) else "NORMAL")
+			var held=Water.kind(state,p.dam)==7
+			var inlet=Water.kind(state,p.get("inlet",Vector2i.ZERO))
+			var gate=Water.kind(state,p.gate)
+			box(9,44,117,58,DARK)
+			box(9,44,2,58,color)
+			label(17,51,"%s  %s"%["MANUAL" if p.manual>state.time else "AUTO",mode],GOLD if mode!="NORMAL" else color)
+			label(17,63,"RESERVE %d PAILS"%reserve,Color("67d6de") if held else GOLD)
+			label(17,75,"INLET   "+("OPEN" if inlet==10 else "CLOSED" if inlet==2 else "-"),IVORY)
+			label(17,87,"POND    "+("OPEN" if gate==10 else "CLOSED" if gate==2 else "-"),IVORY)
 	label(460,342,"YOUR SURVIVOR IS EXPOSED",GOLD)
 
 func _draw():

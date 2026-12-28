@@ -1,6 +1,7 @@
 extends RefCounted
 # A field has a lined sump, a plot and two adjacent collection points.
 # Plans are saved with the camp. No terrain changes until a worker arrives.
+const R=preload("res://scripts/reservoir.gd")
 const Supply=preload("res://scripts/water_supply.gd")
 const W=preload("res://scripts/water.gd")
 const F=preload("res://scripts/forest.gd")
@@ -10,6 +11,12 @@ const RESERVE=2
 
 static func valid(s):
 	if not s.get("camps",[]) is Array: return false
+	for c in s.get("water",{}).get("controls",{}):
+		var team=s.water.controls[c]
+		if team>=s.get("camps",[]).size() or not s.camps[team] is Dictionary: return false
+		var field=s.camps[team].get("works")
+		if not field is Dictionary or not field.get("pond") is Dictionary: return false
+		if c not in [field.pond.get("inlet"),field.pond.get("gate")] or W.kind(s,c) not in [2,10]: return false
 	for camp in s.get("camps",[]):
 		if not camp is Dictionary: return false
 		if not camp.has("works"): continue
@@ -22,6 +29,7 @@ static func valid(s):
 		if not f.get("harvests") is int or f.harvests<0: return false
 		if not f.get("steps") is int or f.steps<0 or f.steps+f.route.size()>REACH+1: return false
 		if not f.get("search") is float or not f.get("water_at") is float: return false
+		if f.has("pond") and not R.valid(f.pond): return false
 		var prev=f.tip
 		for c in f.route:
 			if not c is Vector2i or not W.inside(c) or c.distance_squared_to(prev)!=1: return false
@@ -31,6 +39,7 @@ static func valid(s):
 static func reserved(camp,c):
 	if not camp.has("works"): return false
 	var f=camp.works
+	if f.has("pond") and R.reserved(f.pond,c): return true
 	return c in [f.sump,f.plot,f.well,f.barrel]
 
 static func clear(r,c):
@@ -152,13 +161,16 @@ static func choose(r,a,b,claimed):
 	if W.depth(s,f.sump)<W.WET and s.time>=f.water_at and not claimed.has(f.sump):
 		var q=tap(s,f)
 		if q!=null and jobs.assign(r,a,b,POUR,f.sump,q): return true
-	if camp.stock.y<1 or W.kind(s,f.tip) not in [6,9]: return false
-	if f.route.size()==1 and not source(s,f.route[0]) and s.time>=f.search:
+	if f.has("pond") and R.build(r,a,b,claimed): return true
+	if f.has("pond") and f.steps==0: return false
+	if W.kind(s,f.tip) not in [6,9]: return false
+	if f.route.size()==1 and not source(s,f.route[0]) and s.time>=f.search and not r.sky.get("drought",false):
 		f.route.clear()
-	if f.route.is_empty() and s.time>=f.search:
+	if f.route.is_empty() and s.time>=f.search and not r.sky.get("drought",false):
 		f.search=s.time+35.
 		f.route=route(r,f)
-	if f.route.size()<2: return false
+	if f.route.size()<2: return false if f.has("pond") else R.build(r,a,b,claimed)
+	if camp.stock.y<1: return false
 	var tile=f.route.front()
 	if not vacant(r,tile) or not source(s,f.route.back()):
 		f.route.clear()
