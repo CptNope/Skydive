@@ -1217,12 +1217,15 @@ func boat_input(event):
 		if event.keycode==KEY_Y and Helm.aboard(state.players[local_id]):
 			helm_order(6)
 			return true
+		if helm_open and event.keycode in [KEY_R,KEY_D,KEY_G,KEY_S]:
+			helm_order(10+[KEY_R,KEY_D,KEY_G,KEY_S].find(event.keycode))
+			return true
 		if helm_open and event.keycode>=KEY_0 and event.keycode<=KEY_9:
 			helm_order(event.keycode-KEY_0)
 			return true
 	if helm_open and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
-		for i in 10:
-			if order_rect(i).has_point(event.position): helm_order((i+1)%10)
+		for i in 14:
+			if order_rect(i).has_point(event.position): helm_order((i+1)%10 if i<10 else i)
 		if Rect2(504,34,76,32).has_point(event.position):
 			helm_open=false
 			update_mouse()

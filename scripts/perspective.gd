@@ -419,11 +419,16 @@ func refresh(game,mode,dir):
 		show_sprite(valley.item(10+tier),at,.34,false,Color.WHITE,.25)
 	var look=Vector2(-1,-1).normalized() if mode==1 else dir
 	var across=Vector2(-look.y,look.x)
+	for wreck in s.get("wrecks",{}).values():
+		if p.distance_to(wreck.pos)<=650: show_sprite(game.vessels.wreck(wreck,s.time),wreck.pos,.24,false,Color.WHITE,.85)
 	for craft in game.Helm.visible(s):
 		if p.distance_to(craft.pos)>650 or (mode==2 and game.Helm.aboard(s.players[game.local_id]) and craft.pos==p): continue
 		for front in [false,true]:
 			var hull=game.vessels.texture(craft,front,s.time)
 			show_sprite(hull,craft.pos+look*(-6. if front else 6.),.28,false,Color.WHITE,.85)
+			if front:
+				var fx=game.vessels.effects(craft,s.time)
+				if fx!=null: show_sprite(fx,craft.pos-look*7.,.39,false,Color.WHITE,.85)
 	for dead in s.get("falls",[]):
 		if dead.pos.distance_to(p)>650: continue
 		var fade=clampf((Action.LINGER-game.motion_time()+dead.down_at)*4.,0.,1.)
@@ -432,7 +437,8 @@ func refresh(game,mode,dir):
 		for id in s[group]:
 			var a=s[group][id]
 			var pos=game.shown[str(id)+group]
-			if a.has("ferried"): pos=a.pos+across*12.
+			if a.has("boarding"): pos=a.pos+across*12.
+			elif a.has("ferried"): pos=a.pos+across*12.
 			elif game.Helm.aboard(a): pos=a.pos-across*4.
 			elif a.has("aboard"): pos=s.camps[a.aboard].craft.pos+across*10.
 			elif a.has("sailor") and a.flood!="TO SHORE": pos=s.camps[a.kind].craft.pos-across*8.

@@ -221,7 +221,30 @@ Steer with **WASD**. Aim, fire, reload, use a medkit or strike as usual. Water c
 
 **Water rescue.** Lower the red flag. Approach a stranded ally before a rescue crew takes charge. Use **J**, **9**, then **J** again. Row to dry ground. Deliver with **9** or land together with **3**. A downed teammate returns with 35 HP. A rescued NPC earns the squad three standing with their faction. A rescue seat cannot carry a healthy second gunner.
 
-**Boat duels.** In multiplayer both pilots must raise the flag. Your normal gun and melee attacks can then hurt the other pilot. Plating and personal armor reduce damage. Lower the flag to withdraw. Landing, going down, leaving or reloading a save ends consent. Hostile NPCs can fire on you regardless of the flag. Damage goes to the crew. Hulls have no separate health bar.
+**Boat duels.** In multiplayer both pilots must raise the flag. Your normal gun and melee attacks can then hurt the other pilot. Plating and personal armor reduce damage. Lower the flag to withdraw. Landing, going down, leaving or reloading a save ends consent. Hostile NPCs can fire on you regardless of the flag. Hits can damage the pilot and the hull. A shot that misses the crew can still hit exposed planks.
+
+## Damage control and boarding
+
+![The boatyard panel with repair, bailing, grapple and salvage actions](images/deck-control.png)
+
+**Open J first.** The four letters below are helm orders. In the field, R still reloads and D and S still steer. Click a row or use its key. The world keeps moving.
+
+| Panel key | Order | Result |
+| --- | --- | --- |
+| D | Douse and bail | Extinguish the deck and remove up to 45 points of water for free |
+| R | Patch | Spend 1 wood to restore up to 32 hull points |
+| G | Grapple or return | Board a nearby enemy deck, or return early to your own boat |
+| S | Salvage | Raise one load, then strip the empty wreck for materials |
+
+**When hit**, check both bars. A raft starts with 60 hull points and a skiff with 100. A boat leaks at 60% health or below. Water slows you down and keeps rising until you patch above the threshold. Douse flames first, patch the hole, then bail the remaining water. Allow a second after bailing or 1.2 seconds after a patch before the next repair. At zero hull or 100% water the boat sinks. The crew goes into the water and the cargo stays at the wreck.
+
+![A rival player crossing from a skiff onto a raft](images/deck-raid.png)
+
+**To board**, leave the rescue seat empty. Approach a hostile craft within 48 pixels, about a tile and a half. Two player pilots must both have raised the red flag. Open J, press G and close J to fight. Both hulls stop while the attacker crosses. The defender can hit the boarder with **Space** or **right click** to repel them. Either player can lower the flag to end a player duel.
+
+Hold the deck for **3.5 seconds** to take one load. With an empty target or a full hold you sabotage the hull instead. You return to your own boat after the raid. The grapple needs five seconds to reset. Boarding never changes ownership of a custom hull.
+
+**To salvage**, approach the broken mast on foot or by boat. Wait for the wreck to settle, then open J and press S. Each press raises one load. Gear recovered on foot appears at your feet. Aboard, it goes in your hold. A recovered mission fuse counts immediately. Once empty, press S again to recover wood and scrap. Wrecks persist in saves, and faction crews may reach them before you do.
 
 ## Getting out of floodwater
 

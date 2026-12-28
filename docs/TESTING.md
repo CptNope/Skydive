@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Shipwreck checks
+
+Run `godot --headless --path . --script res://tools/check_wreck.gd` after import. The [wreck suite](../tools/check_wreck.gd) exercises dry and rainy fires, lightning, leaks, repair costs, cooldowns, passenger release, recovery of an intact gear bag, mutual consent, repelling a boarder, disconnection, crew repairs, rival interceptions, a captured tow sinking again and rejection of duplicate wreck loot.
+
+For a loopback check, place both hulls on the same channel. Use the guest helm to douse, patch, raise the flag and board the consenting host. Compare the two holds after the timer expires. Sink the loaded host hull and salvage its cargo from the guest, then strip the frame. Both clients should agree on the final material counts and the removal of the wreck.
+
 ## Player boat checks
 
 Run `godot --headless --path . --script res://tools/check_helm.gd` after import. The [helm checks](../tools/check_helm.gd) cover a generated lake and a fixed-depth course, material charges, dam collisions, channel passage, reboarding, fishing windows, cargo identity, save validation, both passenger types, reconnects, mutual PvP consent and hostile NPC damage.

@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## Keep your boat afloat
+
+![Fire and spray on a damaged skiff alongside a hostile raft](docs/images/deck-fire.png)
+
+Watch hull strength and water aboard. Open **J**, then press **D** to douse and bail or **R** to patch with wood. Close alongside a hostile craft and use **G** in the panel to board. Hit an attacker with melee to repel them. When the hull goes under, return with **J** then **S** for the cargo and finally the frame. [Deck combat and salvage](docs/PLAYING.md#damage-control-and-boarding) covers the risks.
+
 ## Take the helm
 
 ![A player carrying a Warden and a crate across a flooded valley](docs/images/player-skiff.png)

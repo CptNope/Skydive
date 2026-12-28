@@ -1,6 +1,7 @@
 extends RefCounted
 # The host dispatches one reusable rescue craft per camp. The dock, crew,
 # passenger and cargo are part of the normal save and multiplayer snapshot.
+const Hull=preload("res://scripts/hull.gd")
 const W=preload("res://scripts/water.gd")
 const RAFT=Vector3i(3,0,0)
 const BOAT=Vector3i(6,0,2)
@@ -16,13 +17,14 @@ static func valid(s):
 		if not camp.has("craft"): continue
 		var b=camp.craft
 		if not b is Dictionary or b.get("kind") not in [0,1] or not s.has("water"): return false
+		if not Hull.valid(b): return false
 		if not b.get("dock") is Vector2i or not W.inside(b.dock): return false
 		if not b.get("pos") is Vector2 or not b.pos.is_finite(): return false
 		if not W.inside(Vector2i((b.pos/32.).floor())): return false
 		if not b.get("recovered",0) is int or b.get("crate",0) not in range(8): return false
 		if not b.has("trip"): continue
 		var j=b.trip
-		if not j is Dictionary or j.get("group") not in ["life","players","drops","loot"]: return false
+		if not j is Dictionary or j.get("group") not in ["life","players","drops","loot","wrecks","raids"]: return false
 		if not j.get("pilot") is int or not j.get("until") is float or not j.get("item") is int: return false
 		if j.get("stage") not in ["bank","build","out","back","empty"]: return false
 		if j.group=="loot":
@@ -97,7 +99,10 @@ static func afloat(r,from,goal):
 static func location(r,job):
 	var s=r.state
 	var id=job.target
-	if not s[job.group].has(id): return null
+	if job.group=="raids":
+		var p=s.players.get(id)
+		return r.map.cell(p.boat.pos) if p!=null and p.hp>0 and r.Helm.aboard(p) else null
+	if not s.get(job.group,{}).has(id): return null
 	if job.group=="players" and (s.players[id].get("boat",{}).get("pilot",false) or s.players[id].has("ferried")): return null
 	match job.group:
 		"loot": return id if s.loot[id]==job.item else null
@@ -168,10 +173,17 @@ static func dispatch(r,k):
 		var a=s.life[id]
 		if a.has("ferried") or a.kind!=k or a.has("tow") or a.has("aid") or a.has("waiting") or a.has("sailor") or a.has("aboard"): continue
 		if W.depth(s,r.map.cell(a.pos))>=9 and request(r,k,"life",id): return
+	for id in s.get("wrecks",{}):
+		if s.time>=s.wrecks[id].at+5. and request(r,k,"wrecks",id): return
 	for c in s.loot:
 		if W.depth(s,c)>=W.WET and request(r,k,"loot",c): return
 	for id in s.drops:
 		if W.depth(s,r.map.cell(s.drops[id][0]))>=W.WET and request(r,k,"drops",id): return
+	if r.Standing.hostile(s,k) and s.time>=camp.get("raid_at",0.):
+		for id in s.players:
+			if r.Helm.aboard(s.players[id]) and request(r,k,"raids",id):
+				camp.raid_at=s.time+30.
+				return
 
 static func landing(r,start):
 	var seen={start:true}
@@ -218,6 +230,7 @@ static func release(r,camp,landed):
 		pilot.erase("flood")
 		pilot.erase("labor")
 		r.ecology.minds[j.pilot].plan=0.
+	if landed: Hull.Wreck.deliver(r,camp)
 	if j.group in ["players","life"] and s[j.group].has(j.target):
 		var a=s[j.group][j.target]
 		a.erase("waiting")
@@ -230,7 +243,7 @@ static func release(r,camp,landed):
 				var guard=r.Flood.guard(camp)
 				guard.saved+=1
 				r.ecology.news(r,"RESCUE / SAFE ASHORE")
-	elif landed and (boat.has("crate") or (j.group=="drops" and s.drops.has(j.target))):
+	elif landed and (boat.has("crate") or (j.group=="wrecks" and j.stage=="back") or (j.group=="drops" and s.drops.has(j.target))):
 		if not deposit(r,boat):
 			boat.pending=true
 			boat.erase("trip")
@@ -244,6 +257,7 @@ static func step(r,camp,dt):
 	var s=r.state
 	var boat=camp.craft
 	var j=boat.trip
+	if Hull.locked(boat): return
 	var pilot=s.life.get(j.pilot)
 	var target=location(r,j)
 	if pilot==null:
@@ -284,7 +298,23 @@ static func step(r,camp,dt):
 		j.stage="out"
 		pilot.flood="ROWING"
 	if j.stage=="out":
+		# Rescue missions keep priority. Outbound salvage crews can intercept
+		# a rival that is returning with cargo on the same stretch of water.
+		if j.group in ["loot","drops","wrecks"] and navigable(r,r.map.cell(boat.pos)):
+			for other in s.camps.size():
+				var rival=s.camps[other].get("craft",{})
+				if rival.get("trip",{}).get("stage")!="back": continue
+				if not (rival.has("haul") or rival.has("crate") or rival.trip.group=="drops"): continue
+				if Hull.grapple(r,-1-pilot.kind,-1-other):
+					pilot.flood="BOARDING"
+					return
 		if target==null or s.time>j.until or not navigable(r,target) or (j.group=="players" and s.players[j.target].hp>0 and s.players[j.target].get("moving",false)):
+			j.stage="empty"
+		elif j.group=="raids" and navigable(r,r.map.cell(boat.pos)) and boat.pos.distance_to(s.players[j.target].pos)<=Hull.REACH:
+			var k=pilot.kind
+			if Hull.grapple(r,-1-k,j.target):
+				pilot.flood="BOARDING"
+				return
 			j.stage="empty"
 		elif boat.pos.distance_to(r.map.pos(target))<12.:
 			if j.group in ["players","life"]:
@@ -295,6 +325,7 @@ static func step(r,camp,dt):
 				if j.group=="life": passenger.flood="ASSISTED"
 				pilot.flood="RESCUING"
 			else:
+				if j.group=="wrecks": Hull.Wreck.collect(s,boat,j.target)
 				if j.group=="loot":
 					boat.crate=s.loot[j.target]
 					s.loot.erase(j.target)
@@ -324,7 +355,7 @@ static func step(r,camp,dt):
 			if alternate!=null: boat.dock=alternate
 		return
 	var point=r.map.pos(j.route[0])
-	boat.pos=boat.pos.move_toward(point,dt*(78. if boat.kind else 55.))
+	boat.pos=boat.pos.move_toward(point,dt*(78. if boat.kind else 55.)*(1.-boat.get("bilge",0.)*.006))
 	if boat.pos==point: j.route.pop_front()
 	pilot.pos=boat.pos
 	if j.stage=="back":
@@ -344,6 +375,7 @@ static func update(r,dt):
 		elif not p.has("adrift"): p.adrift=s.time+2.
 	for k in s.camps.size():
 		var camp=s.camps[k]
+		if Hull.locked(camp.get("craft",{})): continue
 		if camp.get("craft",{}).has("pending"):
 			if deposit(r,camp.craft):
 				camp.craft.recovered=camp.craft.get("recovered",0)+1

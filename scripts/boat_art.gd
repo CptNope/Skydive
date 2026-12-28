@@ -119,12 +119,112 @@ static func outfit(im,b,front):
 		block(im,78,30,3,2,"ff6242")
 		block(im,78,32,3,1,"fffbdb")
 
+const Hull=preload("res://scripts/hull.gd")
+
+# Keep the transient effects separate from the paint/rig/oar cache.
+static func blaze(im,x,y,f):
+	# A folding sheet of fire with separate tongues, hot cores and embers.
+	for i in 5:
+		var base=x-8+i*4
+		var h=7+(f*3+i*11)%8+(5 if i==2 else 0)
+		for j in h:
+			var drift=int(j*.2)+roundi(sin((j-f)*.6+i)*1.3)
+			var radius=clampi(int((h-j)*.28),0,3)
+			var at=base+drift-radius
+			block(im,at,y-j,radius*2+1,1,"e43d24" if j<h-2 else "ff8226")
+			if radius>0: block(im,at+1,y-j,radius*2-1,1,"ff9b21")
+			if radius>1 and j<h*.55: block(im,at+2,y-j,radius*2-3,1,"fff59a")
+		block(im,base+6,y-h-3,1,2,"ffb436")
+	for i in 4: block(im,x-7+i*5,y-1,4,2,"ffd346" if i%2 else "fff498")
+
+func bow_fire(now,side):
+	var frame=(int(now*10.)+side*3)%8
+	var key=["bow",frame]
+	if frames.has(key): return frames[key]
+	var im=Image.create(36,32,false,Image.FORMAT_RGBA8)
+	blaze(im,16,30,frame)
+	frames[key]=ImageTexture.create_from_image(im)
+	return frames[key]
+
+func effects(b,now):
+	var heat=b.get("flame",0.)>0.
+	var leak=Hull.leaking(b)
+	var frame=int(now*9.)%8
+	var level=mini(5,int(b.get("bilge",0.)/20.))
+	var repair=b.get("worked",0.)>now
+	var link=Hull.locked(b)
+	var hit=b.get("impact_at",0.)>now
+	if not (heat or leak or repair or level or link or hit or b.get("damage",0.)>0.): return null
+	var key=["fx",frame,heat,leak,level,link,repair,hit]
+	if frames.has(key): return frames[key]
+	var im=Image.create(84,48,false,Image.FORMAT_RGBA8)
+	if leak:
+		for x in [31,58]:
+			line(im,x,29,3,4,DARK)
+			line(im,x+3,33,-2,4,DARK)
+			for i in 5:
+				var j=(frame+i*3)%9
+				block(im,x-j-1,33+int((j-4)*(j-4)*.4)+i%3,2,2,"9ceaff" if i%2 else "388ec8")
+	for j in level:
+		for i in 4: block(im,14+i*14+frame,39-j*2+i%2,9,1,"69cddb" if j%2 else "2b719e")
+	if heat:
+		blaze(im,20,31,frame)
+		blaze(im,62,31,frame+3)
+		for i in 4:
+			var y=(i*7+frame*2)%18
+			block(im,22+i%2*41+int(y*.35),19-y,4+i,3,Color("57465cba"))
+	if link:
+		for i in [0,1]:
+			var dx=15 if i==0 else -15
+			line(im,41-dx/2,40,dx,-14,DARK)
+			line(im,42-dx/2,40,dx,-14,"ffd689")
+	if repair or hit:
+		for i in 7:
+			var x=48+int(sin(i*9.)*(frame+4))
+			block(im,x,27-(i*11+frame)%13,2,2,"6affdf" if repair else "fff8b1")
+	frames[key]=ImageTexture.create_from_image(im)
+	return frames[key]
+
+func wreck(w,now):
+	var phase=clampi(int((now-w.at)*10.),0,12)
+	var frame=int(now*7.)%8
+	var cargo=not w.cargo.is_empty()
+	var key=["wreck",phase,frame,cargo,w.kind]
+	if frames.has(key): return frames[key]
+	var im=Image.create(84,40,false,Image.FORMAT_RGBA8)
+	var y=9+phase
+	for i in 5:
+		var start=10+i*13
+		var h=7+posmod(i*3,5)
+		block(im,start,y-1+i%3,12,h+1,DARK)
+		block(im,start+1,y+i%3,10,h-1,"724037" if w.kind else "9f5932")
+		block(im,start+1,y+i%3,10,1,"e7a455")
+		line(im,start+4,y+1,4,4,"442b32")
+	for i in 3:
+		line(im,30+i,y+6,-9,-mini(y,21),ROPE if i==1 else DARK)
+	for i in 6: block(im,24+i/2,maxi(2,y-14)+i,13-absi(3-i),1,"e05435" if i!=3 else "ffe6bc")
+	if cargo:
+		block(im,42,y-6,14,14,DARK)
+		block(im,43,y-5,12,12,"ad5f32")
+		line(im,44,y-4,9,9,ROPE)
+		line(im,44,y+5,9,-9,ROPE)
+	for i in 9:
+		var x=5+posmod(19*i+frame*2,61)
+		block(im,x,25+(i*5)%13,6+i,1,"75d7da" if i%2 else "1a6787")
+		block(im,x+4,24-posmod(i*7+frame*2,14),2,1,"b3fdff")
+	if phase==12:
+		var x=55
+		block(im,x-3,10+frame/4,7,1,"ffe177")
+		block(im,x,7+frame/4,1,7,"fffcd1")
+	frames[key]=ImageTexture.create_from_image(im)
+	return frames[key]
+
 func texture(boat,front,now):
 	var trip=boat.get("trip",{})
 	var moving=boat.get("rowing",false) or trip.get("stage","") in ["out","back","empty"]
 	var frame=int(now*10.)%8 if moving else 8
-	var cargo=not boat.get("cargo",[]).is_empty() or boat.has("crate") or (trip.get("group")=="drops" and trip.stage=="back")
-	var key=[boat.kind,front,frame,cargo,boat.get("paint",-1),boat.get("rig",0),boat.get("duel",false),boat.has("bite")]
+	var cargo=boat.has("haul") or boat.has("timber") or not boat.get("cargo",[]).is_empty() or boat.has("crate") or (trip.get("group")=="drops" and trip.stage=="back")
+	var key=[boat.kind,front,frame,cargo,boat.get("paint",-1),boat.get("rig",0),boat.get("duel",false),boat.has("bite"),boat.get("damage",0.)>0.]
 	if frames.has(key): return frames[key]
 	var im=Image.create(84,40,false,Image.FORMAT_RGBA8)
 	if not front:
@@ -135,6 +235,9 @@ func texture(boat,front,now):
 	if boat.kind: skiff(im,front)
 	else: raft(im,front)
 	if boat.has("paint"): outfit(im,boat,front)
+	if front and boat.get("damage",0.)>0.:
+		line(im,34,22,3,4,DARK)
+		line(im,37,26,-4,3,DARK)
 	if front:
 		if cargo:
 			block(im,18,11,14,14,DARK)

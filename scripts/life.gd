@@ -142,7 +142,17 @@ func update(r,dt):
 			speed*=1.+.005*r.Salvage.perk(a,4)
 			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
 		if Evacuation.act(r,id,a,b,step):
-			if a.has("sailor") and b.fire<=0 and Standing.hostile(s,k):
+			if a.has("sailor") and b.fire<=0:
+				var deck=s.camps[k].craft
+				if deck.has("invader"):
+					var attacker=r.Hull.captain(s,deck.invader)
+					if attacker!=null:
+						Action.mark(a,s.time,34,.42,Vector2.RIGHT)
+						if deck.invader>0: r.hurt(attacker,9)
+						else: hit(r,s.camps[-deck.invader-1].craft.trip.pilot,1.7)
+						b.fire=1.6
+					continue
+				if not Standing.hostile(s,k) or deck.get("raid",1)<0: continue
 				for captain in s.players.values():
 					if not r.Helm.aboard(captain) or captain.hp<=0: continue
 					var range_px=a.pos.distance_to(captain.pos)
@@ -154,7 +164,7 @@ func update(r,dt):
 					Action.mark(a,s.time,20,.26,a.firing)
 					s.shots.append([a.pos,captain.pos,s.time,r.Gear.TINT[weapon[2]]])
 					r.cue("gun",a.pos,weapon[0])
-					r.hurt(captain,roundi(8*Scavenge.power(weapon)))
+					r.hurt(captain,roundi(8*Scavenge.power(weapon)),weapon[2])
 					b.fire=1.5*Scavenge.interval(weapon)
 					break
 			continue
@@ -249,7 +259,7 @@ func update(r,dt):
 				if k==5 or best>=26: s.shots.append([a.pos,target.pos,s.time,tint])
 				if group=="z": r.zap(key,1.6*power,null)
 				if group=="npc": hit(r,key,1.4*power)
-				if group=="player": r.hurt(target,roundi(8*power))
+				if group=="player": r.hurt(target,roundi(8*power),r.Salvage.item(a.kit,0)[2] if k<3 else 0)
 			if best<54: dir=target.pos.direction_to(a.pos)
 		elif k!=5:
 			if k in [3,4]:

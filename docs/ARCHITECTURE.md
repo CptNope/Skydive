@@ -8,6 +8,12 @@
 
 Each boat lives in its owner's survivor record. A load is either a loose supply number or the original drop ID, source, packed kit and release time. Loading removes the world copy. Landing a delivery restores it. Temporary rescue links use the actor group and ID. Only a host carrying an NPC can resume a rescue after loading a save. Connection-specific links and duel flags are cleared.
 
+## Hulls, boarding and wrecks
+
+[Hull](../scripts/hull.gd) tracks damage, water and flame time. Missing fields on older boats mean zero damage. Boarding links use positive peer IDs and negative camp references. The pilot moves to the defending deck while the original hull remains at its anchor. Release on disconnect or reload clears the temporary link and restores the attacker to the original hull.
+
+[Wreck](../scripts/wreck.gd) transfers cargo from the hold, a faction crate or the world drop being towed. A gear bag keeps its original ID and packed kit. Salvage removes an item from the wreck only after placing it. Faction trips carry the recovered load back to the dock and can sink again before delivery. The save validator rejects duplicate submerged gear IDs.
+
 ## Runtime map
 
 Start at [project.godot](../project.godot) and [Main.tscn](../Main.tscn). The main scene is a single Node2D. Its controller inherits the display script and creates the mixer and spatial viewport at runtime. Most of the game is built in code, so the editor scene tree is intentionally small.

@@ -1,6 +1,7 @@
 extends RefCounted
 # Only the host resolves the numbered actions. Hull and hold travel with the
 # survivor record, including while a disconnected guest is parked.
+const Hull=preload("res://scripts/hull.gd")
 const W=preload("res://scripts/water.gd")
 const Fleet=preload("res://scripts/fleet.gd")
 const RIG=["OARS","SAIL","TACKLE","PLATING","RACK"]
@@ -34,7 +35,8 @@ static func valid(p):
 	if not W.inside(Vector2i((b.pos/32.).floor())): return false
 	for key in ["pilot","packed","duel","rowing"]:
 		if not b.get(key) is bool: return false
-	if b.pilot and (b.packed or p.get("pos")!=b.pos): return false
+	if not Hull.valid(b): return false
+	if b.pilot and (b.packed or (not b.has("raid") and p.get("pos")!=b.pos)): return false
 	for key in ["kind","paint","rig","fish","saved","casts"]:
 		if not b.get(key) is int or b[key]<0: return false
 	if b.kind>1 or b.paint>=PAINT.size() or b.rig>=RIG.size(): return false
@@ -86,7 +88,7 @@ static func board(p,b):
 
 static func action(r,id,n):
 	var s=r.state
-	if s.result!="" or not s.players.has(id) or n<0 or n>9: return
+	if s.result!="" or not s.players.has(id) or n<0 or n>13: return
 	var p=s.players[id]
 	if p.hp<=0 or p.has("aboard") or p.has("ferried") or s.time<p.get("helm_at",0.): return
 	p.helm_at=s.time+.14
@@ -97,6 +99,8 @@ static func action(r,id,n):
 static func perform(r,p,n):
 	var s=r.state
 	var b=p.get("boat",{})
+	if Hull.locked(b) and n not in [0,10,11,12]: return "DECK FIGHT / MELEE OR G"
+	if n>=10: return Hull.order(r,p,n)
 	var near=not b.is_empty() and (b.packed or (p.pos.distance_to(b.pos)<=54 and clear(r,p.pos,b.pos)))
 	if n in [1,2]:
 		if not b.is_empty() and (n==1 or b.kind==1): return "ONE HULL / 3 TO BOARD"
@@ -118,6 +122,7 @@ static func perform(r,p,n):
 	if not near: return "RETURN TO YOUR HULL"
 	if n==3:
 		if b.pilot:
+			if b.get("flame",0.)>0.: return "DOUSE WITH D BEFORE LANDING"
 			var land=site(r,p,false)
 			if land==null: return "ROW CLOSER TO DRY LAND"
 			drop(r,b,land)
@@ -167,6 +172,10 @@ static func perform(r,p,n):
 			return "SURVIVOR ASHORE"
 		0:
 			if b.has("rider"): return "LAND PASSENGER FIRST"
+			if Hull.locked(b):
+				var other=b.get("invader",b.get("raid"))
+				if other<0: return "HOSTILE CREW / FIGHT BACK"
+				Hull.release(s,s.players.find_key(p))
 			b.duel=not b.duel
 			return "RED FLAG / PVP ON" if b.duel else "PVP OFF"
 	return "UNKNOWN ORDER"
@@ -204,7 +213,7 @@ static func unload(r,p,b):
 		if r.state.drops.has(item[0]): return "BAG ALREADY ASHORE"
 		r.state.drops[item[0]]=[r.map.pos(c),item[1],item[2],maxf(item[3],r.state.time+3.)]
 	b.cargo.pop_front()
-	if not b.pilot and b.cargo.is_empty(): b.packed=true
+	if not b.pilot and b.cargo.is_empty() and b.get("flame",0.)<=0.: b.packed=true
 	return "DELIVERED / %d LEFT"%b.cargo.size()
 
 static func pickup(r,b):
@@ -268,6 +277,7 @@ static func drop(r,b,land=null):
 static func depart(r,id):
 	if not r.state.players.has(id): return
 	var p=r.state.players[id]
+	Hull.release(r.state,id)
 	if p.has("boat"):
 		p.boat.duel=false
 		drop(r,p.boat)
@@ -277,6 +287,7 @@ static func depart(r,id):
 
 # Guest IDs are session-local. Only an active host and NPC can resume a tow.
 static func restore(r):
+	for owner in Hull.afloat(r.state): Hull.clear_link(r.state,owner)
 	var b=r.state.players[1].get("boat",{})
 	if b.has("rider") and b.group=="players": drop(r,b)
 	if not b.is_empty(): b.duel=false
@@ -284,6 +295,9 @@ static func restore(r):
 		var guest=record.player
 		guest.erase("ferried")
 		if guest.has("boat"):
+			if guest.boat.has("raid"): guest.pos=guest.boat.pos
+			guest.erase("boarding")
+			for key in ["raid","invader","board_end"]: guest.boat.erase(key)
 			guest.boat.duel=false
 			guest.boat.erase("rider")
 			guest.boat.erase("group")
@@ -299,7 +313,9 @@ static func steer(r,p,motion,keys,dt):
 	var b=p.boat
 	var s=r.state
 	var c=r.map.cell(b.pos)
+	if Hull.locked(b): return
 	var speed=(127. if b.kind else 88.)*(1.3 if b.rig==1 else 1.)
+	speed*=1.-b.get("bilge",0.)*.006
 	var delta=motion.limit_length()*speed+r.Current.velocity(s,c)*.34
 	var start=b.pos
 	if Fleet.navigable(r,c):

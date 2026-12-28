@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Deck fights and shipwrecks
+
+- Added separate raft and skiff durability, leaks, water weight, deck fires, rain cooling and sinking.
+- Added patching and bailing, timed boarding, melee defense and theft of a single load. Player duels still require two red flags.
+- Added persistent wrecks, cargo recovery, salvage crews, resource-funded NPC repairs and raids on rival boats.
+- Added animated damage and wreck sprites, first-person bow effects and [simulation checks](tools/check_wreck.gd).
+
 ## At the helm
 
 - Built a player boatyard with two hulls, five paint choices, five rigs and pixel art for all four views.

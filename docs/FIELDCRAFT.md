@@ -57,6 +57,14 @@ Choose one free rig at a time in the [J panel](PLAYING.md#take-the-helm). Oars a
 
 The following faction rescue crews use their own camp supplies, build times and travel speeds.
 
+## Surviving a naval fight
+
+Fire rounds and lightning can ignite a deck. Frost hits quench flames and heavy rain shortens a burn. Strong breach currents can batter a hull. Plating cuts impact damage by 30%. A patch repairs the hull but leaves water in the bottom. A badly flooded craft loses up to 60% of its speed.
+
+Faction pilots can spend a wood from camp stock for each patch and bail without supplies. Nearby crew also service moored boats. A hostile faction can send a boarding party toward a player boat within ten tiles of camp. Rescue takes priority over salvage. Outbound salvage crews can intercept a rival returning with a prize.
+
+Crew recovery runs raise one cargo load at a time, bringing intact bags and supplies to the landing. After the cargo is gone they tow the frame materials back to stock. A raft yields one wood. A skiff yields two wood and one scrap. See [helm orders](PLAYING.md#damage-control-and-boarding).
+
 ## Boats and rafts
 
 ![A raft carrying a passenger toward camp](images/raft-rescue.png)

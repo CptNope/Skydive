@@ -60,6 +60,8 @@ static func exposed(s,pos):
 static func strike(r):
 	var s=r.state
 	r.Fire.ignite(r,r.map.cell(s.bolt.pos))
+	for b in r.Helm.visible(s):
+		if exposed(s,b.pos): r.Hull.strike(r,b,24.,2)
 	for p in s.players.values():
 		if exposed(s,p.pos): r.hurt(p,12)
 	for id in s.mobs.keys():

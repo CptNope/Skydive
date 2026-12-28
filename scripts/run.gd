@@ -1,6 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Supply=preload("res://scripts/water_supply.gd")
+const Hull=preload("res://scripts/hull.gd")
 const Helm=preload("res://scripts/helm.gd")
 const Current=preload("res://scripts/current.gd")
 const Flood=preload("res://scripts/flood.gd")
@@ -165,8 +166,9 @@ func undead(at,kind,boss=false):
 	Salvage.issue(state,state.mobs[serial],serial,6 if boss else 3+kind)
 	paths[serial]={"next":at,"cool":0.}
 
-func hurt(p,amount):
+func hurt(p,amount,element=-1):
 	if p.hurt>0 or p.shield>0 or p.hp==0 or p.dash>0: return
+	if element>=0 and Helm.aboard(p): Hull.contact(self,p,amount,element)
 	if Helm.aboard(p) and p.boat.rig==3: amount=roundi(amount*.7)
 	if p.job==3: amount=roundi(amount*0.7)
 	if amount>0:
@@ -177,6 +179,7 @@ func hurt(p,amount):
 	if p.hp==0:
 		p.down_at=state.time
 		if Helm.aboard(p):
+			Hull.release(state,state.players.find_key(p))
 			Helm.drop(self,p.boat)
 			p.boat.rowing=false
 			p.boat.duel=false
@@ -305,20 +308,29 @@ func fight(p,melee):
 				elif dist<reach and (dist<10 or (diff.dot(dir)>0 and absf(diff.cross(dir))<11)):
 					reach=dist
 					hits=[[id,group]]
+		var deck=null
+		if hits.is_empty() and (state.get("camps",[]).any(func(c):return c.has("craft")) or Helm.armed(p)):
+			deck=Hull.aim(self,p,dir,reach,melee)
+			if deck!=null:
+				reach=p.pos.distance_to(deck.pos)
+				Hull.strike(self,deck,9. if melee else p.stats[0]*5.,0 if melee else g[2])
 		if not melee:
 			var contact=p.pos+dir*reach
 			if not hits.is_empty(): contact=state[hits[0][1]][hits[0][0]].pos
 			Fire.shot(self,p.pos,contact,g[2])
 			state.shots.append([p.pos,p.pos+dir*reach,state.time,Gear.TINT[g[2]]])
-		if hits.is_empty() and reach<max_range:
+		if deck==null and hits.is_empty() and reach<max_range:
 			strike_cell(map.cell(impact),2. if melee else p.stats[0],false,null,p)
 		for hit in hits:
 			var id=hit[0]
 			var power=(4.0 if p.job==6 else 2.0) if melee else p.stats[0]
 			if hit[1]=="players":
-				hurt(state.players[id],clampi(roundi(power*5.),5,40))
+				var victim=state.players[id]
+				Hull.contact(self,victim,clampf(power*5.,5.,40.),0 if melee else g[2],melee)
+				hurt(victim,clampi(roundi(power*5.),5,40))
 				continue
 			if hit[1]=="life":
+				if state.life.has(id): Hull.contact(self,state.life[id],power*5.,0 if melee else g[2],melee)
 				ecology.hit(self,id,power,p)
 				continue
 			if not state.mobs.has(id): continue
@@ -751,7 +763,7 @@ func mob_tick(id,z,dt):
 		elif victim.hurt<=0:
 			if not z.has("act") or state.time>=z.act[0]+z.act[2]:
 				Action.mark(z,state.time,34,.44,z.pos.direction_to(victim.pos))
-			hurt(victim,[14,10,25][z.kind])
+			hurt(victim,[14,10,25][z.kind],0)
 			if victim.trait==7: zap(id,1.,victim)
 	var nav = paths.get(id)
 	if nav==null: return
@@ -813,6 +825,7 @@ func tick(dt):
 		player_tick(p,controls[id],dt)
 	Beacon.update(self)
 	ecology.update(self,dt)
+	Hull.advance(self,dt)
 	timer -= dt
 	if timer<=0 and state.mobs.size()<52 and state.event.is_empty():
 		spawn()
