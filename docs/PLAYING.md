@@ -194,6 +194,10 @@ With **Large text** on, the field kit fills the screen and has a button for ever
 
 By touch, tapping a gun, recipe or item only selects it, so you can see what it does or costs first. Then press **EQUIP**, **KEEP**, **SCRAP**, **CRAFT** or **TAKE**. Keys and controller buttons work as they do in the normal kit.
 
+## Following a rescue
+
+Open **M** then **V** after a breach. The upper right shows the evacuation, completed rescues and remaining repairs. A crew member can leave work to help a stranded teammate. Keep routes to dry ground open. A second wave can reach the camp before the crew finishes its [levees](FIELDCRAFT.md#dam-failure-and-levees).
+
 ## Reading the sluices
 
 Open **M**, then **V**. At an expanded farm, look for the panel in the upper left. **INLET** controls river access and **POND** controls the side reservoir. A dash means the site has no gate there yet. **FLOOD** warns of high water or an approaching surge. During **DROUGHT**, watch the reserve and the wet or dry indicator below. Use **E** at a managed gate for a 30-second manual override. See [dams and reservoirs](FIELDCRAFT.md#dams-and-reservoirs) for storage and construction costs.

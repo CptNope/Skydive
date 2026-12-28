@@ -882,11 +882,12 @@ func save_list():
 	label(130,317,status if status!="" else "UP/DOWN CHOOSE   /   ENTER "+("SAVE" if saving else ("HOST" if host_saved else "LOAD"))+"   /   ESC BACK",RED if status!="" else DIM)
 
 func scavenging():
+	ResponseArt.flood(self)
 	ResponseArt.spray(self)
 	var hero=state.players[local_id]
 	for id in state.life:
 		var a=state.life[id]
-		if not a.has("responding") and not a.has("upgrade") and not a.has("searching") and not a.has("labor") and not a.has("cargo"): continue
+		if not a.has("flood") and not a.has("responding") and not a.has("upgrade") and not a.has("searching") and not a.has("labor") and not a.has("cargo"): continue
 		var pos=shown[str(id)+"life"]
 		var d=hero.pos.distance_to(pos)
 		if (screen!="watch" and d>410) or (spatial() and map.trace(hero.pos,hero.pos.direction_to(pos),d)<d): continue
@@ -921,6 +922,11 @@ func scavenging():
 					var spark=foot+Vector2.from_angle(i*TAU/5.-.9)*(9.+age*22.)-Vector2(0,age*14)
 					box(spark.x-1,spark.y,3,1,col)
 					box(spark.x,spark.y-1,1,3,col)
+		if a.has("flood"):
+			text=a.flood
+			col=RED if text=="STRANDED" else Color("79daff")
+			progress=1. if text=="SHELTERED" else .5
+			if a.has("tow"): continue
 		var w=6*text.length()+10
 		var x=clampi(roundi(top.x),w/2,640-w/2)
 		var y=roundi(top.y)-16
@@ -974,6 +980,17 @@ func camp_view():
 			label(17,63,"RESERVE %d PAILS"%reserve,Color("67d6de") if held else GOLD)
 			label(17,75,"INLET   "+("OPEN" if inlet==10 else "CLOSED" if inlet==2 else "-"),IVORY)
 			label(17,87,"POND    "+("OPEN" if gate==10 else "CLOSED" if gate==2 else "-"),IVORY)
+	if camp.has("guard"):
+		var g=camp.guard
+		var alarm=g.until>state.time
+		var count=0
+		for c in g.banks:
+			if Water.kind(state,c)==7: count+=1
+		box(500,44,130,46,DARK)
+		box(628,44,2,46,RED if alarm else color)
+		label(508,51,"EVACUATE" if alarm else ("DAM AT RISK" if not g.damage.is_empty() else "FLOOD DEFENCE"),RED if alarm else GOLD)
+		label(508,63,"LEVEES %d  SAVED %d"%[count,g.saved],IVORY)
+		label(508,75,"REPAIRS DUE %d"%g.damage.size(),IVORY)
 	label(460,342,"YOUR SURVIVOR IS EXPOSED",GOLD)
 
 func _draw():

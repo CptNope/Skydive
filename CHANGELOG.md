@@ -4,6 +4,13 @@
 
 Entries describe the public source tree. The project has no numbered release associated with these entries.
 
+## Flash floods and rescues
+
+- Dams and levees take pressure damage. A breach releases existing water in a directional surge. Damage bars and spray show the failure in the world.
+- Nearby factions can patch banks, rebuild breached dams and spend stone on up to three levee sections. Roads and escape routes stay clear.
+- Residents evacuate flooded camps. A reachable teammate can escort a stranded survivor to shelter. Camp watch counts successful rescues, levees and pending repairs.
+- Saves keep active surges, emergency duties and construction plans.
+
 ## Dams and droughts
 
 - Established farms can excavate side ponds, build banks and fit working sluices. Operators walk to gates and recheck levels before acting.

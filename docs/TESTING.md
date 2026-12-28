@@ -4,6 +4,12 @@
 
 Back up any valued solo save before manual checks. Copies using the same Godot user directory share the same slots. The automated suites use temporary files and never open player saves. [The checks workflow](../.github/workflows/checks.yml) runs them on Linux and Windows for each pull request and each push to `main`.
 
+## Dam failure and evacuation
+
+Run `godot --headless --path . --script res://tools/check_flood.gd` after import. The [flood regression](../tools/check_flood.gd) compares balanced and sustained loads, measures water volume, blocks a surge with a bank, checks construction costs and tracks actual workers through an evacuation. It saves an active wave and a rescue, removes an escort in a separate run, then tests a second breach against crew-built levees.
+
+On loopback compare the dam tile, wave direction and reach, depth grid, rescue partner IDs, camp stock, levee coordinates and repair state. The guest should see the same actors reach shelter as the host.
+
 ## Reservoir operations
 
 Run `godot --headless --path . --script res://tools/check_reservoir.gd` after import. The [reservoir checks](../tools/check_reservoir.gd) follow workers through wet and dry cycles, check construction bills, save a gate operator mid-task, reject malformed pond coordinates and confirm a player override. A second district tests inland rain collection, an empty spring in drought and conservation on release.

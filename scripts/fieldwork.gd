@@ -4,7 +4,7 @@ const FIRST=48
 enum {CHOP,MINE,FORGE,SOW,REAP,BUILD,LOOT,TIMBER,STONE,DOUSE,PAIL,DIP,PASS}
 const LABELS=["chop","mine","forge","plant","harvest","build","loot","timber","stone","douse","pail","dip","pass"]
 const FPS=[12,12,12,9,10,12,11,9,9,10,11,15,13]
-const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW,BUILD,BUILD,MINE,SOW,REAP,DOUSE,MINE,BUILD,BUILD,LOOT,LOOT]
+const JOBS=[CHOP,MINE,LOOT,BUILD,BUILD,FORGE,DOUSE,BUILD,BUILD,SOW,BUILD,BUILD,MINE,SOW,REAP,DOUSE,MINE,BUILD,BUILD,LOOT,LOOT,BUILD,BUILD,BUILD]
 const COUNT=104
 const SWING=[
 	# Lean, knee compression, tool hand x/y, rotation from upright
@@ -33,6 +33,8 @@ static func job(a,now,moving):
 		var cycles=maxi(1,roundi(work[2]*FPS[task]/8.))
 		var phase=clampf((now-work[1])/work[2],0.,.99999)
 		return FIRST+task*8+int(phase*cycles*8)%8
+	if a.get("flood")=="STRANDED": return FIRST+PASS*8+4+int(now*6.)%4
+	if a.has("tow"): return FIRST+LOOT*8+3
 	if a.get("duty")=="FILLING":
 		return FIRST+DIP*8+clampi(int((now-a.bucket_at)*16.),0,7)
 	if a.get("duty")=="PASSING":

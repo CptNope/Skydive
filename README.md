@@ -120,6 +120,12 @@ Press **F4** during play for a closer overhead, isometric or third-person view. 
 
 ![Third-person survivor carrying a carbine by the spring](docs/images/vista-trail.png)
 
+## When a dam breaks
+
+![A Warden reaches a stranded teammate as a surge enters the outpost](docs/images/breach.png)
+
+A sustained difference in water level can crack a dam. When it fails, the stored water rushes toward the low side. Press **M**, then **V** to follow the evacuation. Watch a rescuer reach a stranded teammate, then see the crew [rebuild the dam and reinforce the bank](docs/FIELDCRAFT.md#dam-failure-and-levees).
+
 ## Saving water for a dry day
 
 ![A Warden outpost releasing stored water through one sluice while the river gate stays closed](docs/images/sluices.png)

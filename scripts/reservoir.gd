@@ -177,7 +177,7 @@ static func build(r,a,b,claimed):
 			return r.Life.Settlement.assign(r,a,b,EXCAVATE,p.tap)
 		return false
 	if p.has("inlet") and W.kind(s,p.inlet)==6: tasks.append([SLUICE,p.inlet])
-	if W.kind(s,p.dam)!=7: tasks.append([DAM,p.dam])
+	if W.kind(s,p.dam)!=7 and not camp.get("guard",{}).get("damage",{}).has(p.dam): tasks.append([DAM,p.dam])
 	for c in p.pool:
 		if W.kind(s,c)!=6: tasks.append([EXCAVATE,c])
 	if W.kind(s,p.gate) not in [2,10]: tasks.append([SLUICE,p.gate])

@@ -47,6 +47,24 @@ Press **B** to enter placement mode. Pick a tool with the number row or wheel. L
 
 The tile center must be within 137 world pixels. Clear props, loot and plots first. You cannot place a solid through a player, animal, NPC or zombie. The central radio footprint is reserved. A tool that finishes dismantling a structure returns its material cost. Enemies can damage defenses. Use Fill Ground for water. Terrain changes affect individual cells inside a fixed 49 × 49 district.
 
+## Dam failure and levees
+
+![A wave crosses the bank while Wardens evacuate and begin a rescue](images/breach.png)
+
+Every quarter second, the host compares water depth on opposite sides of each dam or levee. A difference above 37 units damages the bank. At half durability or less, the threshold falls to 26. A larger difference wears it down faster. Equal water levels exert no net load in this model. A colored bar over a damaged bank shows its remaining strength.
+
+When the bank fails, a dam across a cut leaves the channel open. A short wave moves toward the low side, drawing from the upstream water. It can travel up to six tiles including the breach. The normal water simulation carries the flood farther and around obstacles. A levee blocks the direct surge, but water can still pass around the ends.
+
+### Protecting a settlement
+
+A camp responds to damage within eight tiles or at its own reservoir dam. A breach or deep surface flooding near the base triggers an evacuation. Watch **M** then **V** for **STRANDED**, **RESCUING**, **ESCORTING** and **SHELTERED**. Rescuers need a walkable path and must reach their teammate before moving together. The rescue counter advances when both reach dry ground. If the escort dies, another available teammate can take over.
+
+![Workers raising a stone levee across the path of an earlier breach](images/levee.png)
+
+After the water recedes, crews can patch a damaged bank for one stone or rebuild a failed one for two. They wait for the surge and dangerous pressure to subside before rebuilding. Each of up to three levee sections costs another two stone. Crews look for dry, unoccupied sites on the threatened side and preserve roads and paths. A site without enough room or stone may remain exposed.
+
+To reduce the load yourself, close an upstream inlet or stop a player spring with the dig tool. Keep an escape route open and avoid standing on planned repairs.
+
 ## Dams and reservoirs
 
 ![A filled reservoir behind a dam with the canal inlet open and the storage gate shut](images/sluice-normal.png)

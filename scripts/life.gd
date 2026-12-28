@@ -1,4 +1,5 @@
 extends RefCounted
+const Evacuation=preload("res://scripts/evacuation.gd")
 const Field=preload("res://scripts/fieldwork.gd")
 const Action=preload("res://scripts/action_clock.gd")
 const Settlement=preload("res://scripts/settlement.gd")
@@ -115,6 +116,7 @@ func update(r,dt):
 		news(r,["WARDENS UNDER SIEGE","FARM UNDER SIEGE","RAIDER CAMP OVERRUN"][site])
 	if s.has("spray"):
 		while not s.spray.is_empty() and s.time-s.spray[0][1]>.68: s.spray.pop_front()
+	Evacuation.prepare(r)
 	brigade.prepare(r)
 	for id in s.life.keys():
 		if not s.life.has(id): continue
@@ -137,6 +139,7 @@ func update(r,dt):
 			a.running=false
 			speed*=1.+.005*r.Salvage.perk(a,4)
 			if a.has("upgrade") and s.time>=a.upgrade[0]+Scavenge.SHOW: a.erase("upgrade")
+		if Evacuation.act(r,id,a,b,step): continue
 		if brigade.respond(r,id,a,b,speed,step): continue
 		var best=235. if k==5 else 173.
 		var target=null

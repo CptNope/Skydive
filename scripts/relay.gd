@@ -104,7 +104,7 @@ func recruit(r,brain,id,target):
 	var team=[]
 	for other in s.life:
 		var worker=s.life[other]
-		if worker.kind!=a.kind or worker.has("responding") or worker.hp<=0: continue
+		if worker.has("flood") or worker.kind!=a.kind or worker.has("responding") or worker.hp<=0: continue
 		if loaded!=null and other!=id: continue
 		if loaded==null and worker.get("pail",false): continue
 		var spot=r.map.cell(worker.pos)
@@ -202,7 +202,7 @@ func progress(r,brain,line):
 	for who in ids:
 		if not s.life.has(who) or not minds[who].has("station"): return false
 		var a=s.life[who]
-		if a.hp<=0 or a.get("responding")!=line.target or s.fires.has(r.map.cell(a.pos)): return false
+		if a.has("flood") or a.hp<=0 or a.get("responding")!=line.target or s.fires.has(r.map.cell(a.pos)): return false
 		if a.get("pail",false): carried+=1
 	var supplied=line.source!=null and Supply.available(s,line.source)
 	if carried==0 and not supplied: return false
@@ -289,7 +289,7 @@ func update(r,brain):
 	for loaded in [true,false]:
 		for id in s.life:
 			var a=s.life[id]
-			if a.kind>=3 or assigned.has(id) or a.get("pail",false)!=loaded: continue
+			if a.has("flood") or a.kind>=3 or assigned.has(id) or a.get("pail",false)!=loaded: continue
 			var target=brain.pick(r,a,id)
 			if target==null or s.time<retry.get(target,0.): continue
 			if not recruit(r,brain,id,target) and not loaded: retry[target]=s.time+.6

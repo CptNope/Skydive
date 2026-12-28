@@ -1,6 +1,7 @@
 extends RefCounted
 const Breaks=preload("res://scripts/breaks.gd")
 const Supply=preload("res://scripts/water_supply.gd")
+const Flood=preload("res://scripts/flood.gd")
 const Water=preload("res://scripts/water.gd")
 const Fire=preload("res://scripts/wildfire.gd")
 const Front=preload("res://scripts/front.gd")
@@ -769,6 +770,7 @@ func tick(dt):
 	Front.lightning(self,sky)
 	Supply.update(self,dt)
 	hydrology.advance(state,map,dt)
+	Flood.advance(self,dt)
 	Fire.advance(self,sky,dt)
 	Breaks.prune(state)
 	if state.has("falls"):
